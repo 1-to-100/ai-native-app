@@ -84,6 +84,7 @@ SYSTEM_FILES = {
     "question-journal.md": "system/question-journal",
     "management-checklist.md": "system/management-checklist",
     "work-layer.md": "system/work-layer",
+    "proactive-runs.md": "system/proactive-runs",
 }
 RESERVED = [
     "AGENTS.md",
@@ -172,6 +173,7 @@ BACKLOG_REQUIRED_REQUEST_FIELDS = [
     "Mechanisms and Records Affected",
 ]
 
+CONTACT_EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PRICE_RE = re.compile(r"^\d+(?:\.\d+)? [A-Z]{3}$")
@@ -193,7 +195,7 @@ STAGE_CITATION_RE = re.compile(r"(?<![\w#])Stage ([2-9]|\d{2,})(?![\w])")
 STALE_ISSUES_RE = re.compile(r"(?<![\w-])open-issues(?:\.md|(?= #\d))")
 LIFECYCLE_TITLE_RE = re.compile(r"^# Lifecycle Stage: ([a-z0-9-]+) \(version (\d+)\)$")
 STAGE_HEADING_RE = re.compile(r"^Stage (\d+): \S.*$")
-AUTOMATION_RE = re.compile(r"^Automation: (?:On-Demand|Recurring \((?P<schedule>.+)\))$")
+AUTOMATION_RE = re.compile(r"^Automation: (?:On-Demand|Recurring \((?P<schedule>.+)\)|On Trigger \((?P<trigger>.+)\))$")
 TARGET_SCOPES = {"Client", "Prospect", "Management", "Application"}
 DEFAULT_CADENCES = {"On Demand", "Daily", "Weekly", "Monthly", "Quarterly", "Annually"}
 MANAGEMENT_FILE = "management.md"
@@ -207,6 +209,10 @@ WORK_LAYER_FIELDS = {
 WORK_LAYER_TYPES = ["Open Issue", "In Flight Run", "Backlog Item"]
 WORK_LAYER_COLUMNS = ["Type", "Source", "Title Format", "Closes When"]
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+RUN_OUTCOMES = {"Proposed", "Accepted", "Corrected", "Rejected", "Failed", "Skipped"}
+RUN_COLUMNS = ["#", "Date", "Process", "Stage", "Skill", "Trigger", "Outcome", "Proposal"]
+ELIGIBLE_WINDOW_DAYS = 30
+ELIGIBLE_MIN_ACCEPTED = 3
 CHECKLIST_COLUMNS = ["#", "Process", "Period", "Completed", "Completed By", "Report"]
 PROCESS_SECTIONS = [
     "Purpose",
@@ -604,6 +610,77 @@ def lint_work_layer(body: str, findings: list[str], where: str) -> None:
         findings.append(f"ERROR {where} -> ## Content Rules: must say an issue never holds a credential or a personal contact detail")
     if has_secret(body):
         findings.append(f"ERROR {where}: must not contain a credential")
+
+
+def proactive_stages() -> dict[tuple[str, str], tuple[str, str, str]]:
+    """Automation stages bound to a schedule or trigger: (process, stage) -> (mode, detail, skill). Reports nothing."""
+    found: dict[tuple[str, str], tuple[str, str, str]] = {}
+    for path in lifecycle_files():
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for name, body in parse_sections("\n".join(lines[1:]), 1):
+            for stage_name, stage_body in parse_sections(dict(parse_sections(body, 2)).get("Stages", ""), 3):
+                h4 = dict(parse_sections(stage_body, 4))
+                match = AUTOMATION_RE.match(h4.get("Owner", "").strip())
+                if not match or (not match.group("schedule") and not match.group("trigger")):
+                    continue
+                value = h4.get("Stage Skill", h4.get(LEGACY_STAGE_SKILL, ""))
+                skills = re.findall(r"`([a-z0-9-]+)`", value)
+                mode = "Recurring" if match.group("schedule") else "On Trigger"
+                found[(name, stage_name)] = (mode, match.group("schedule") or match.group("trigger"), skills[0] if skills else "")
+    return found
+
+
+def stage_eligibility(rows: list[list[str]], process_name: str, stage_name: str, day: dt.date) -> tuple[bool, str]:
+    """Whether a stage may run proactively: enough Accepted runs in the window and no Corrected, Rejected, or Failed run."""
+    start = day - dt.timedelta(days=ELIGIBLE_WINDOW_DAYS)
+    accepted = 0
+    for _, run_day, process, stage, _, _, outcome, _ in rows:
+        if process != process_name or stage != stage_name or not valid_date(run_day):
+            continue
+        if not start < dt.date.fromisoformat(run_day) <= day:
+            continue
+        if outcome in {"Corrected", "Rejected", "Failed"}:
+            return False, f"a run in the last {ELIGIBLE_WINDOW_DAYS} days was {outcome}"
+        if outcome == "Accepted":
+            accepted += 1
+    if accepted < ELIGIBLE_MIN_ACCEPTED:
+        return False, f"{accepted} of {ELIGIBLE_MIN_ACCEPTED} accepted runs in the last {ELIGIBLE_WINDOW_DAYS} days"
+    return True, f"{accepted} accepted runs in the last {ELIGIBLE_WINDOW_DAYS} days and none corrected, rejected, or failed"
+
+
+def lint_proactive_runs(body: str, findings: list[str], where: str) -> None:
+    secs = parse_sections(body, 1)
+    if [heading for heading, _ in secs] != ["Runs"]:
+        findings.append(f"ERROR {where}: # sections must be ['Runs']")
+        return
+    rows = parse_table(secs[0][1], RUN_COLUMNS, findings, f"{where} -> # Runs")
+    if not rows:
+        return
+    stages = proactive_stages()
+    seen: set[int] = set()
+    for number_text, day, process_name, stage_name, skill, trigger, outcome, proposal in rows:
+        try:
+            number = int(number_text)
+            if number <= 0 or number in seen:
+                raise ValueError
+            seen.add(number)
+        except ValueError:
+            findings.append(f"ERROR {where}: # {number_text!r} is duplicate or not a positive integer")
+        if not valid_date(day):
+            findings.append(f"ERROR {where}: Date must be YYYY-MM-DD")
+        bound = stages.get((process_name, stage_name))
+        if bound is None:
+            findings.append(f"ERROR {where}: {process_name!r} / {stage_name!r} is not a Recurring or On Trigger Automation stage")
+        elif bound[2] != skill:
+            findings.append(f"ERROR {where}: Skill {skill!r} is not the skill {bound[2]!r} named by {stage_name!r}")
+        if outcome not in RUN_OUTCOMES:
+            findings.append(f"ERROR {where}: Outcome {outcome!r} is not a run outcome")
+        if " " in proposal:
+            findings.append(f"ERROR {where}: Proposal must have no spaces")
+        if proposal == "None" and outcome not in {"Failed", "Skipped"}:
+            findings.append(f"ERROR {where}: Proposal cannot be None for a {outcome} run")
+        if has_secret(" ".join([trigger, proposal])) or CONTACT_EMAIL_RE.search(trigger) or CONTACT_EMAIL_RE.search(proposal):
+            findings.append(f"ERROR {where}: a run row must not hold a credential or an email address")
 
 
 def lint_checklist(body: str, findings: list[str], where: str) -> None:
@@ -1346,6 +1423,8 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
     user_status = lint_users(bodies.get("users.md", "None"), role_status, findings, "system/users.md")
     lint_external(bodies.get("external-systems.md", "None"), set(user_status), findings, "system/external-systems.md")
     lint_backlog(bodies.get("application-backlog.md", "None"), findings, "system/application-backlog.md", user_status)
+    if "proactive-runs.md" in bodies:
+        lint_proactive_runs(bodies["proactive-runs.md"], findings, "system/proactive-runs.md")
     if "work-layer.md" in bodies:
         lint_work_layer(bodies["work-layer.md"], findings, "system/work-layer.md")
     if "management-checklist.md" in bodies:

@@ -1,4 +1,4 @@
-# Format: system/process (version 5)
+# Format: system/process (version 6)
 
 ## Purpose
 
@@ -54,7 +54,7 @@ One `### Stage N: <Stage Name>` section per discrete stage in execution order (s
 What must be true, and which artifacts or approvals must exist, before work may enter this stage.
 
 #### Owner
-Who owns this stage. Either a bullet list of role slugs, one `- <role-slug>` per line, each an `Active` heading in `system/user-roles.md`, where the first role owns the stage and users of that role are its default assignees, and every later role is a backup the owning role coordinates outside the system; or the single line `Automation: On-Demand` or `Automation: Recurring (<schedule>)`, where the stage is executed by an agent with no human interaction, on request or on the written schedule.
+Who owns this stage. Either a bullet list of role slugs, one `- <role-slug>` per line, each an `Active` heading in `system/user-roles.md`, where the first role owns the stage and users of that role are its default assignees, and every later role is a backup the owning role coordinates outside the system; or the single line `Automation: On-Demand`, `Automation: Recurring (<schedule>)`, or `Automation: On Trigger (<trigger>)`, where the stage is executed by an agent with no human interaction, on request, on the written schedule, or when the written trigger occurs.
 
 #### Description
 What happens during this stage, what decisions are made, and what artifact or state change is produced.
@@ -90,7 +90,7 @@ Required for a Management process, otherwise omitted. Two bullets: `- Recipient:
 - Every stage is governed by its process section and sized so a fresh-context agent can run it from its `Entry Criteria` to its `Graduation Criteria` and stop.
 - The first role under `#### Owner` owns the stage. Users whose `## Primary Role` is that role are the default assignees, and `find-next-steps` offers the stage to them first. Later roles are backups and are offered second. The owning role coordinates backups outside the system.
 - `## Supervisor Role` names the one role that checks the process is executed properly. It may also own stages.
-- An Automation stage is executed by an agent independently. `On-Demand` runs when a person or a preceding stage calls for it. `Recurring` runs on the schedule written in the parentheses, carried by the agent environment's scheduled task; the repository records the schedule and does not run it. An Automation stage cannot be `Manual (Gap)`.
+- An Automation stage is executed by an agent independently. `On-Demand` runs when a person or a preceding stage calls for it. `Recurring` runs on the schedule written in the parentheses, carried by the agent environment's scheduled task; the repository records the schedule and does not run it. `On Trigger` runs when the event written in the parentheses occurs, such as a new transcript, a new file in a client folder, or a date in a plan, carried by the agent environment; the repository records the trigger and does not run it. A Recurring or On Trigger run proposes its result for a person to review and logs itself in `system/proactive-runs.md`; it never edits a governed record unreviewed. An Automation stage cannot be `Manual (Gap)`.
 - A process never copies the full field list of a format or the internal step list of a skill. It names the format or skill and states the business intent.
 - When a process is modeled in `Repository Markdown`, every skill slug under `#### Stage Skill` (unless marked `Manual (Gap)`) must exist in `.agents/skills/<skill-slug>/SKILL.md` and in `.agents/skills/README.md`.
 - When a process is modeled in an `External System`, `### Location` under `## System of Record` must include an `https://` link.
@@ -134,6 +134,7 @@ Automation Modes:
 | --- | --- | --- |
 | On-Demand | `Automation: On-Demand` | The agent executes the stage when a person or a preceding stage calls for it. |
 | Recurring | `Automation: Recurring (<schedule>)` | The agent executes the stage on the schedule in the parentheses, run as a scheduled task in the agent environment. |
+| On Trigger | `Automation: On Trigger (<trigger>)` | The agent executes the stage when the trigger in the parentheses occurs, run by the agent environment. |
 
 ## Checks
 
@@ -144,7 +145,7 @@ Automation Modes:
 - `## Supervisor Role` is one role slug that resolves to an `Active` record in `system/user-roles.md`.
 - `## System of Record` contains `### Mode` and `### Location`, and `### Mode` is `Repository Markdown` or `External System`. If `External System`, `### Location` contains an `https://` URL.
 - `## Stages` contains at least one `### Stage N: <Name>` section, numbered sequentially from `Stage 1`, and every stage contains `#### Entry Criteria`, `#### Owner`, `#### Description`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Stage Skill` in exact order, none empty. A stage that still has `#### Implementing Skills` in the sixth place is accepted with a warning.
-- `#### Owner` is a bullet list of unique role slugs that each resolve to an `Active` record in `system/user-roles.md`, or exactly `Automation: On-Demand`, or `Automation: Recurring (<schedule>)` with a non-empty schedule.
+- `#### Owner` is a bullet list of unique role slugs that each resolve to an `Active` record in `system/user-roles.md`, or exactly `Automation: On-Demand`, `Automation: Recurring (<schedule>)` with a non-empty schedule, or `Automation: On Trigger (<trigger>)` with a non-empty trigger.
 - An Automation-owned stage's `#### Stage Skill` is not `Manual (Gap)`.
 - `#### Stage Skill` names exactly one skill, or `Manual (Gap)`, or `External (<System Name>)`, and the skill resolves to an existing `.agents/skills/<slug>/SKILL.md`.
 - `## Process Skill`, when present, is `None` or one skill whose `SKILL.md` has `## Modes` naming `open`, `resume`, and `status`, and `## Progress Record`.

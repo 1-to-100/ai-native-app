@@ -551,7 +551,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -585,22 +585,26 @@ Never write a credential into a schedule or trigger definition. A governed recor
 It waits until a stage has a track record of passing verification and review without correction.
 
 ### Open Points
-- Where schedules and triggers are defined and what runs them. Refinement would answer this.
+None
 
 ## Refined Requirement
-None
+Skills can run on a schedule or a trigger with nobody typing them. A schedule or trigger is defined on an Automation stage in process/ (Automation: Recurring (<schedule>) or Automation: On Trigger (<trigger>)) and run by the agent environment, which the repository records but does not install. A run's result lands as a proposed change (a branch or pull request) for a person to review and never as an unreviewed edit to a governed record. Each run is logged in system/proactive-runs.md with its date, stage, skill, trigger, outcome, and proposal, and a run that lacks access fails loudly with a non-zero exit. A stage becomes eligible once it has at least 3 Accepted runs in the last 30 days and none Corrected, Rejected, or Failed, reported by scripts/proactive-runs.py.
 
 ## Acceptance Criteria
-None
+- An Automation stage can be owned by On Trigger and is accepted by check.py.
+- A run row for a stage that is not a Recurring or On Trigger Automation stage, or with a bad outcome, missing proposal, or an email or credential in a cell, fails check.py.
+- proactive-runs.py reports a stage eligible after 3 accepted runs in 30 days, and not eligible after a corrected, rejected, or failed run or when runs age out.
+- check.py and the tests pass.
+- Not delivered: no scheduler or trigger is installed, so the row's end-to-end check (a client folder gaining a proposed update after a trigger) needs the operator to wire one in their agent environment.
 
 ## Plan
-None
+1. Process format version 6 with the On Trigger owner form. 2. Proactive-runs format and record. 3. check.py lint_proactive_runs and eligibility. 4. scripts/proactive-runs.py. 5. Docs and tests.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `formats/system/process.md`, `formats/system/proactive-runs.md`, `system/proactive-runs.md`, `scripts/check.py`, `scripts/proactive-runs.py`, `scripts/tests/test_check.py`, `process/AGENTS.md`, `process/README.md`, and the READMEs and docs that inventory them. No scheduler is installed: the repository records schedules and triggers and the agent environment runs them. Root AGENTS.md and system/external-systems.md were not changed.
 
 # APP-0010
 ## Title

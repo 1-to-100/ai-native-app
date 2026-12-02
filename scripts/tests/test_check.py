@@ -935,6 +935,73 @@ class CheckTests(unittest.TestCase):
         path.write_text(path.read_text(encoding="utf-8").replace("| Backlog Item | `system/application-backlog.md` | `[APP-NNNN] <Title>` | The status is `Done` or `Cancelled`. |\n", ""), encoding="utf-8")
         self.assertIn("rows must be", run_check(self.repo).stdout)
 
+    def _bind_stage(self, owner: str) -> None:
+        populate(self.repo)
+        path = self.repo / "process" / "sales.md"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("#### Owner\nAutomation: On-Demand", f"#### Owner\n{owner}", 1), encoding="utf-8")
+
+    def _log_runs(self, rows: str) -> str:
+        path = self.repo / "system" / "proactive-runs.md"
+        text = path.read_text(encoding="utf-8")
+        header = "# Runs\n| # | Date | Process | Stage | Skill | Trigger | Outcome | Proposal |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        path.write_text(text.replace("# Runs\nNone\n", header + rows), encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    RUN = "| {n} | {day} | Lead Qualification | Stage 2: Confirm | setup-client | weekly schedule | {outcome} | {proposal} |\n"
+
+    def test_on_trigger_owner_is_accepted(self) -> None:
+        self._bind_stage("Automation: On Trigger (new transcript in a client folder)")
+        self.assertNotIn("ERROR", run_check(self.repo).stdout)
+
+    def test_valid_run_row_passes(self) -> None:
+        self._bind_stage("Automation: Recurring (weekly)")
+        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Proposed", proposal="proactive/setup-client-2026-12-01"))
+        self.assertNotIn("ERROR", out)
+
+    def test_run_for_an_on_demand_stage_fails(self) -> None:
+        populate(self.repo)
+        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Proposed", proposal="branch-1"))
+        self.assertIn("is not a Recurring or On Trigger Automation stage", out)
+
+    def test_run_row_needs_a_proposal_unless_failed(self) -> None:
+        self._bind_stage("Automation: Recurring (weekly)")
+        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Proposed", proposal="None"))
+        self.assertIn("Proposal cannot be None for a Proposed run", out)
+
+    def test_failed_run_may_have_no_proposal(self) -> None:
+        self._bind_stage("Automation: Recurring (weekly)")
+        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Failed", proposal="None"))
+        self.assertNotIn("ERROR", out)
+
+    def test_run_row_rejects_an_email_in_the_trigger(self) -> None:
+        self._bind_stage("Automation: Recurring (weekly)")
+        row = "| 1 | 2026-12-01 | Lead Qualification | Stage 2: Confirm | setup-client | asked by pat@example.com | Proposed | branch-1 |\n"
+        self.assertIn("must not hold a credential or an email address", self._log_runs(row))
+
+    def _eligibility(self, rows: str, today: str) -> str:
+        self._bind_stage("Automation: Recurring (weekly)")
+        self._log_runs(rows)
+        return subprocess.run(
+            ["python3", str(ROOT / "scripts" / "proactive-runs.py"), "--root", str(self.repo), "--today", today],
+            text=True, capture_output=True, check=False,
+        ).stdout
+
+    def test_stage_with_three_accepted_runs_is_eligible(self) -> None:
+        rows = "".join(self.RUN.format(n=n, day=f"2026-12-0{n}", outcome="Accepted", proposal=f"branch-{n}") for n in (1, 2, 3))
+        self.assertIn("Eligible     Lead Qualification / Stage 2: Confirm", self._eligibility(rows, "2026-12-10"))
+
+    def test_stage_with_a_corrected_run_is_not_eligible(self) -> None:
+        rows = "".join(self.RUN.format(n=n, day=f"2026-12-0{n}", outcome="Accepted", proposal=f"branch-{n}") for n in (1, 2, 3))
+        rows += self.RUN.format(n=4, day="2026-12-04", outcome="Corrected", proposal="branch-4")
+        out = self._eligibility(rows, "2026-12-10")
+        self.assertIn("Not eligible", out)
+        self.assertIn("was Corrected", out)
+
+    def test_accepted_runs_age_out_of_the_window(self) -> None:
+        rows = "".join(self.RUN.format(n=n, day=f"2026-12-0{n}", outcome="Accepted", proposal=f"branch-{n}") for n in (1, 2, 3))
+        self.assertIn("Not eligible", self._eligibility(rows, "2027-02-01"))
+
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)
         write(
