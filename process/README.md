@@ -4,7 +4,7 @@ Domain workflows for this repository, grouped into customer lifecycle stage file
 
 ## Lifecycle stage files
 
-A lifecycle stage is one phase of the customer lifecycle. Each one the operator defines gets a file at the root of this directory, `process/<lifecycle-slug>.md`, governed by `formats/system/process.md`. Lifecycle stages are optional and named however the operator decides; typical names are `marketing.md`, `sales.md`, `onboarding.md`, `account-management.md`, and `delivery.md`. The template ships none.
+A lifecycle stage is one phase of the customer lifecycle. Each one the operator defines gets a file at the root of this directory, `process/<lifecycle-slug>.md`, governed by `formats/system/process.md`. Lifecycle stages are optional and named however the operator decides; typical names are `marketing.md`, `sales.md`, `onboarding.md`, `account-management.md`, and `delivery.md`. The template ships only `management.md`, which holds the Management processes that check the application as a whole.
 
 Each lifecycle stage file holds one or more `# <Process Name>` sections. A process is a core activity of that lifecycle stage, and its name is unique across every file in this directory: that exact heading text is how roles, the question journal, and each client's `open-items.md` refer to it.
 
@@ -12,7 +12,7 @@ Each lifecycle stage file holds one or more `# <Process Name>` sections. A proce
 
 | Lifecycle Stage | Process | Supervisor Role | Cadence | System of Record |
 | --- | --- | --- | --- | --- |
-| None | — | — | — | — |
+| [`management.md`](management.md) | Application Health Review | system-administrator | Monthly | Repository Markdown |
 
 ## Where a process sits
 
@@ -29,18 +29,20 @@ A process names the skill that executes each stage and the format each written o
 
 ## Shape of a process
 
-Every process section conforms to [`formats/system/process.md`](../formats/system/process.md) and carries these ten `##` sections in exact order:
+Every process section conforms to [`formats/system/process.md`](../formats/system/process.md) and carries these twelve `##` sections in exact order:
 
 1. `## Purpose`
 2. `## Scope`
-3. `## Supervisor Role`
-4. `## Cadence`
-5. `## System of Record` (`### Mode`, `### Location`)
-6. `## Inputs`
-7. `## Stages` (`### Stage N: <Name>` with `#### Entry Criteria`, `#### Owner`, `#### Description`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Stage Skill`)
-8. `## Outputs`
-9. `## Rules`
-10. `## Related`, and optionally `## Process Skill`
+3. `## Target Scope`
+4. `## Supervisor Role`
+5. `## Cadence`
+6. `## Default Cadence`
+7. `## System of Record` (`### Mode`, `### Location`)
+8. `## Inputs`
+9. `## Stages` (`### Stage N: <Name>` with `#### Entry Criteria`, `#### Owner`, `#### Description`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Stage Skill`)
+10. `## Outputs`
+11. `## Rules`
+12. `## Related`, and optionally `## Process Skill` and `## Reporting`
 
 ## Ownership
 

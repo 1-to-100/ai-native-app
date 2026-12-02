@@ -8,6 +8,7 @@ Repository-wide records that are shared across the application live here. Client
 | [`user-roles.md`](user-roles.md) | `system/user-roles` | Operational roles (groups of people who do the same work, kept few), the processes each role takes part in, and the tasks that role takes on. Process stages name these roles as owners and supervisors. |
 | [`external-systems.md`](external-systems.md) | `system/external-systems` | External systems agents coordinate with, plus shared setup, the data mapping between application data and the system's concepts, and per-user connection guidance. |
 | [`application-backlog.md`](application-backlog.md) | `system/application-backlog` | Application changes and enhancements to implement later. |
+| [`management-checklist.md`](management-checklist.md) | `system/management-checklist` | The log of completed management reviews, from which due and completed reviews are computed. |
 | [`question-journal.md`](question-journal.md) | `system/question-journal` | Operator questions that a skill did not already require, and the change that absorbed each one. |
 
 `products-and-services.md` (format `system/products-and-services`) is an optional record: the catalog of products and services the organization can sell. It is created through `setup-application` and, once present, gains a row in the table above.

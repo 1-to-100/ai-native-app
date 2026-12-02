@@ -11,7 +11,7 @@ AGENTS.md            the Global Context and repository contract (read first)
 docs/                general repository documentation, including build-any-ai-application.md; README.md is the inventory
 process/             lifecycle stage files holding the business processes, each stage owned by a role or an Automation; shipped skills carry their own stage rules; README.md is the inventory
 formats/             format contracts split into system/ and clients/; README.md holds shared conventions and the inventory
-system/              application-wide shared records (users and their assigned clients, roles, external systems, backlog, question journal)
+system/              application-wide shared records (users and their assigned clients, roles, external systems, backlog, management checklist, question journal)
 clients/<slug>/      one isolated folder per client or entity
 archive/             retired client folders and catalog items (nothing is ever deleted)
 .agents/skills/      the procedural skills; README.md is the inventory

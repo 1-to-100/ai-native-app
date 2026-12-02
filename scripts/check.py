@@ -82,6 +82,7 @@ SYSTEM_FILES = {
     "external-systems.md": "system/external-systems",
     "application-backlog.md": "system/application-backlog",
     "question-journal.md": "system/question-journal",
+    "management-checklist.md": "system/management-checklist",
 }
 RESERVED = [
     "AGENTS.md",
@@ -192,11 +193,17 @@ STALE_ISSUES_RE = re.compile(r"(?<![\w-])open-issues(?:\.md|(?= #\d))")
 LIFECYCLE_TITLE_RE = re.compile(r"^# Lifecycle Stage: ([a-z0-9-]+) \(version (\d+)\)$")
 STAGE_HEADING_RE = re.compile(r"^Stage (\d+): \S.*$")
 AUTOMATION_RE = re.compile(r"^Automation: (?:On-Demand|Recurring \((?P<schedule>.+)\))$")
+TARGET_SCOPES = {"Client", "Prospect", "Management", "Application"}
+DEFAULT_CADENCES = {"On Demand", "Daily", "Weekly", "Monthly", "Quarterly", "Annually"}
+MANAGEMENT_FILE = "management.md"
+CHECKLIST_COLUMNS = ["#", "Process", "Period", "Completed", "Completed By", "Report"]
 PROCESS_SECTIONS = [
     "Purpose",
     "Scope",
+    "Target Scope",
     "Supervisor Role",
     "Cadence",
+    "Default Cadence",
     "System of Record",
     "Inputs",
     "Stages",
@@ -205,6 +212,7 @@ PROCESS_SECTIONS = [
     "Related",
 ]
 OPTIONAL_PROCESS_SECTION = "Process Skill"
+REPORTING_SECTION = "Reporting"
 STAGE_SECTIONS = [
     "Entry Criteria",
     "Owner",
@@ -502,6 +510,89 @@ def stage_skill_owners() -> dict[str, list[tuple[str, list[str]]]]:
     return found
 
 
+def check_reporting(value: str | None, roles: dict[str, str], where: str, findings: list[str]) -> None:
+    if value is None:
+        findings.append(f"ERROR {where}: a Management process requires a '## Reporting' section")
+        return
+    recipient = re.search(r"^- Recipient: ([a-z0-9-]+)$", value, re.M)
+    record = re.search(r"^- Record: `([^`]+)`$", value, re.M)
+    if not recipient or not record:
+        findings.append(f"ERROR {where}: must hold '- Recipient: <role-slug>' and '- Record: `<repository path>`'")
+        return
+    if roles.get(recipient.group(1)) != "Active":
+        findings.append(f"ERROR {where}: recipient {recipient.group(1)!r} is not an Active role")
+    if not (ROOT / record.group(1)).is_file():
+        findings.append(f"ERROR {where}: record {record.group(1)!r} does not exist")
+
+
+def management_processes() -> dict[str, str]:
+    """Every process in process/management.md mapped to its Default Cadence. Reports nothing."""
+    found: dict[str, str] = {}
+    path = PROCESS_DIR / MANAGEMENT_FILE
+    if not path.is_file():
+        return found
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for name, body in parse_sections("\n".join(lines[1:]), 1):
+        found[name] = dict(parse_sections(body, 2)).get("Default Cadence", "").strip()
+    return found
+
+
+def period_key(cadence: str, day: dt.date) -> str:
+    """The period a date falls in for a Default Cadence, as the management checklist writes it."""
+    if cadence == "Weekly":
+        year, week, _ = day.isocalendar()
+        return f"{year}-W{week:02d}"
+    if cadence == "Monthly":
+        return f"{day.year}-{day.month:02d}"
+    if cadence == "Quarterly":
+        return f"{day.year}-Q{(day.month - 1) // 3 + 1}"
+    if cadence == "Annually":
+        return f"{day.year}"
+    return day.isoformat()
+
+
+PERIOD_PATTERNS = {
+    "Daily": r"\d{4}-\d{2}-\d{2}",
+    "On Demand": r"\d{4}-\d{2}-\d{2}",
+    "Weekly": r"\d{4}-W(?:0[1-9]|[1-4]\d|5[0-3])",
+    "Monthly": r"\d{4}-(?:0[1-9]|1[0-2])",
+    "Quarterly": r"\d{4}-Q[1-4]",
+    "Annually": r"\d{4}",
+}
+
+
+def lint_checklist(body: str, findings: list[str], where: str) -> None:
+    secs = parse_sections(body, 1)
+    if [heading for heading, _ in secs] != ["Completions"]:
+        findings.append(f"ERROR {where}: # sections must be ['Completions']")
+        return
+    rows = parse_table(secs[0][1], CHECKLIST_COLUMNS, findings, f"{where} -> # Completions")
+    if not rows:
+        return
+    cadences = management_processes()
+    seen: set[int] = set()
+    for number_text, process_name, period, completed, by, report in rows:
+        try:
+            number = int(number_text)
+            if number <= 0 or number in seen:
+                raise ValueError
+            seen.add(number)
+        except ValueError:
+            findings.append(f"ERROR {where}: # {number_text!r} is duplicate or not a positive integer")
+        if process_name not in cadences:
+            findings.append(f"ERROR {where}: {process_name!r} is not a Management process in process/{MANAGEMENT_FILE}")
+        elif not re.fullmatch(PERIOD_PATTERNS.get(cadences[process_name], PERIOD_PATTERNS["Daily"]), period):
+            findings.append(f"ERROR {where}: Period {period!r} does not match the {cadences[process_name]} cadence of {process_name!r}")
+        if cadences.get(process_name) in {"Daily", "On Demand"} and re.fullmatch(PERIOD_PATTERNS["Daily"], period) and not valid_date(period):
+            findings.append(f"ERROR {where}: Period {period!r} is not a real date")
+        if not valid_date(completed):
+            findings.append(f"ERROR {where}: Completed must be YYYY-MM-DD")
+        if not EMAIL_RE.match(by):
+            findings.append(f"ERROR {where}: Completed By must be an email address")
+        if report != "None" and not (ROOT / report).exists():
+            findings.append(f"ERROR {where}: Report {report!r} does not exist")
+
+
 def check_processes(findings: list[str]) -> int:
     count = 0
     if not PROCESS_DIR.is_dir():
@@ -532,12 +623,30 @@ def check_processes(findings: list[str]) -> int:
             seen_names.setdefault(name, rel(path))
             secs = parse_sections(body, 2)
             actual = [heading for heading, _ in secs]
-            if actual != PROCESS_SECTIONS and actual != PROCESS_SECTIONS + [OPTIONAL_PROCESS_SECTION]:
+            if actual not in (
+                PROCESS_SECTIONS,
+                PROCESS_SECTIONS + [OPTIONAL_PROCESS_SECTION],
+                PROCESS_SECTIONS + [REPORTING_SECTION],
+                PROCESS_SECTIONS + [OPTIONAL_PROCESS_SECTION, REPORTING_SECTION],
+            ):
                 findings.append(f"ERROR {where}: ## sections must be {PROCESS_SECTIONS}, got {actual}")
             sec_map = dict(secs)
             for heading, value in secs:
                 if not value.strip():
                     findings.append(f"ERROR {where} -> ## {heading}: section is empty")
+            target_scope = sec_map.get("Target Scope", "").strip()
+            if "Target Scope" in sec_map and target_scope not in TARGET_SCOPES:
+                findings.append(f"ERROR {where} -> ## Target Scope: {target_scope!r} is not a target scope")
+            default_cadence = sec_map.get("Default Cadence", "").strip()
+            if "Default Cadence" in sec_map and default_cadence not in DEFAULT_CADENCES:
+                findings.append(f"ERROR {where} -> ## Default Cadence: {default_cadence!r} is not a default cadence")
+            is_management_file = path.name == MANAGEMENT_FILE
+            if target_scope == "Management" and not is_management_file:
+                findings.append(f"ERROR {where}: a Management process must live in process/{MANAGEMENT_FILE}")
+            if is_management_file and "Target Scope" in sec_map and target_scope != "Management":
+                findings.append(f"ERROR {where}: process/{MANAGEMENT_FILE} holds only Management processes")
+            if target_scope == "Management":
+                check_reporting(sec_map.get(REPORTING_SECTION), roles, f"{where} -> ## Reporting", findings)
             process_skill = sec_map.get(OPTIONAL_PROCESS_SECTION, "").strip()
             if OPTIONAL_PROCESS_SECTION in sec_map and process_skill != "None":
                 named = re.findall(r"`([a-z0-9-]+)`", process_skill)
@@ -561,6 +670,7 @@ def check_processes(findings: list[str]) -> int:
             if mode == "External System" and "https://" not in sor_map.get("Location", ""):
                 findings.append(f"ERROR {where} -> ### Location: External System must include an https:// link")
             stages = parse_sections(sec_map.get("Stages", ""), 3)
+            process_stage_skills: set[str] = set()
             if not stages:
                 findings.append(f"ERROR {where} -> ## Stages: at least one stage is required")
             for index, (stage_name, stage_body) in enumerate(stages, start=1):
@@ -605,9 +715,14 @@ def check_processes(findings: list[str]) -> int:
                 if not skills_value.startswith(("Manual (Gap)", "External (")):
                     if len(stage_skills) > 1 and not legacy:
                         findings.append(f"ERROR {stage_where} -> #### Stage Skill: name exactly one skill, got {stage_skills}")
+                    process_stage_skills.update(stage_skills)
                     for skill in stage_skills:
                         if not (SKILLS_DIR / skill / "SKILL.md").is_file():
                             findings.append(f"ERROR {stage_where} -> #### {skills_label}: unknown skill {skill!r}")
+            if target_scope == "Management" and len(process_stage_skills) != 1:
+                findings.append(
+                    f"ERROR {where} -> ## Stages: a Management process is completed by exactly one skill, got {sorted(process_stage_skills)}"
+                )
     return count
 
 
@@ -1186,6 +1301,8 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
     user_status = lint_users(bodies.get("users.md", "None"), role_status, findings, "system/users.md")
     lint_external(bodies.get("external-systems.md", "None"), set(user_status), findings, "system/external-systems.md")
     lint_backlog(bodies.get("application-backlog.md", "None"), findings, "system/application-backlog.md", user_status)
+    if "management-checklist.md" in bodies:
+        lint_checklist(bodies["management-checklist.md"], findings, "system/management-checklist.md")
     if "question-journal.md" in bodies:
         lint_journal(bodies["question-journal.md"], findings, "system/question-journal.md")
     if user_status:

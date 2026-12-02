@@ -288,7 +288,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -323,22 +323,26 @@ A management process has no client facts. Existing processes keep their names an
 It becomes urgent when the operator runs more than a handful of recurring reviews by memory.
 
 ### Open Points
-- Which one example review the template ships, and how Reporting is modeled. Refinement would answer this.
+None
 
 ## Refined Requirement
-None
+Every process names a required Target Scope (Client, Prospect, Management, or Application) and Default Cadence (On Demand, Daily, Weekly, Monthly, Quarterly, or Annually). Management processes live only in process/management.md, name a Reporting recipient role and record, and are completed by one skill. A governed system record, system/management-checklist.md, logs each completion and scripts/management-checklist.py computes which reviews are due or completed for the current period. The template ships the mechanism and one example, the monthly Application Health Review with its review-application-health skill.
 
 ## Acceptance Criteria
-None
+- check.py requires Target Scope and Default Cadence on every process and rejects values outside their vocabularies.
+- A Management process outside process/management.md, without Reporting, or with more than one completing skill fails.
+- A checklist row for an unknown process or a period not matching its cadence fails.
+- scripts/management-checklist.py shows the example review as Due, then Completed once a row is logged.
+- check.py and the tests pass.
 
 ## Plan
-None
+1. Process format version 5 and the management-checklist format. 2. process/management.md, the checklist record, and the review-application-health skill. 3. check.py checks and scripts/management-checklist.py. 4. Inventories, docs, and tests.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `formats/system/process.md`, `formats/system/management-checklist.md`, `process/management.md`, `system/management-checklist.md`, `scripts/check.py`, `scripts/management-checklist.py`, `scripts/tests/test_check.py`, `.agents/skills/review-application-health/SKILL.md`, and the READMEs and docs that inventory them. Review fixed stale docs. Reporting is modeled as a recipient role and a record path.
 
 # APP-0006
 ## Title

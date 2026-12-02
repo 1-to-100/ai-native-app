@@ -1,4 +1,4 @@
-# Format: system/process (version 4)
+# Format: system/process (version 5)
 
 ## Purpose
 
@@ -6,7 +6,7 @@ Defines a lifecycle stage file: one file per customer lifecycle stage (for examp
 
 ## Location
 
-`process/<lifecycle-slug>.md`, with a row per process in `process/README.md`. The format identifier is `system/process`. Lifecycle stages are optional and named by the operator; the template ships none.
+`process/<lifecycle-slug>.md`, with a row per process in `process/README.md`. The format identifier is `system/process`. Lifecycle stages are optional and named by the operator; the template ships only `management.md`, which holds Management processes.
 
 ## Header
 
@@ -14,7 +14,7 @@ No YAML front matter. The first line is `# Lifecycle Stage: <slug> (version N)`,
 
 ## Body
 
-One `# <Process Name>` section per process in the lifecycle stage. A process name is Title Case prose, is unique across every file in `process/`, and is the text every other document uses to reference the process. Each process contains the ten `##` sections below in exact order, optionally followed by an eleventh, `## Process Skill`:
+One `# <Process Name>` section per process in the lifecycle stage. A process name is Title Case prose, is unique across every file in `process/`, and is the text every other document uses to reference the process. Each process contains the twelve `##` sections below in exact order, optionally followed by `## Process Skill` and `## Reporting` (in that order, each optional except that `## Reporting` is required for a Management process):
 
 ```markdown
 # <Process Name>
@@ -24,11 +24,17 @@ One paragraph stating what this process achieves for the business and why it exi
 ## Scope
 What this process covers from start to finish, and what it leaves to upstream or downstream processes.
 
+## Target Scope
+What the process is run against, written as a Display Name from Target Scopes.
+
 ## Supervisor Role
 The single role slug (a `#` heading in `system/user-roles.md`, status `Active`) responsible for checking that this process is executed properly. The supervisor does not own the stages; the stage owners do.
 
 ## Cadence
 When this process runs or what event triggers it.
+
+## Default Cadence
+How often the process is due by default, written as a Display Name from Default Cadences. `On Demand` means it is never scheduled.
 
 ## System of Record
 ### Mode
@@ -73,6 +79,9 @@ A bullet list naming the formats, skills, scripts, other processes, and any know
 
 ## Process Skill
 Optional. The one master skill, in backticks, that tracks this process's runs across operators with the modes `open`, `resume`, and `status`, or the single line `None`. A Process Skill holds a `## Progress Record` naming where progress is kept and, per run, the current stage, the last operator, the last action date, the next step, and the terminal path reached.
+
+## Reporting
+Required for a Management process, otherwise omitted. Two bullets: `- Recipient: <role-slug>`, the `Active` role that receives the result, and `- Record: <repository path>`, the governed record where each completion is logged, normally `system/management-checklist.md`.
 ```
 
 ## Rules
@@ -85,11 +94,32 @@ Optional. The one master skill, in backticks, that tracks this process's runs ac
 - A process never copies the full field list of a format or the internal step list of a skill. It names the format or skill and states the business intent.
 - When a process is modeled in `Repository Markdown`, every skill slug under `#### Stage Skill` (unless marked `Manual (Gap)`) must exist in `.agents/skills/<skill-slug>/SKILL.md` and in `.agents/skills/README.md`.
 - When a process is modeled in an `External System`, `### Location` under `## System of Record` must include an `https://` link.
+- A **Management** process (Target Scope `Management`) checks that the application as a whole is working and forces exceptions to resolution. It lives only in `process/management.md`, which holds only Management processes, names a `## Reporting` recipient and record, and is completed by exactly one skill named across its stages. `system/management-checklist.md` logs each completion and `scripts/management-checklist.py` computes which are due for the current period from `## Default Cadence`.
 - A process may name one `## Process Skill`. Every stage names exactly one `#### Stage Skill`. A new skill is not created when an existing skill, or a new mode of one, covers the work.
 - When any process in the file changes, bump `(version N)` in the file's title line and update `process/README.md` in the same commit.
 - Fewer, well-defined roles are better. Before introducing a new role to own a stage, check whether an existing role in `system/user-roles.md` already does that work.
 
 ## Vocabularies
+
+Target Scopes:
+
+| Display Name | Meaning |
+| --- | --- |
+| Client | Run once per client, tracked in that client's `open-items.md`. |
+| Prospect | Run against a prospective client before onboarding. |
+| Management | Run against the application as a whole to check it is working. |
+| Application | Run to change or maintain the application's own mechanisms. |
+
+Default Cadences:
+
+| Display Name | Period |
+| --- | --- |
+| On Demand | Never scheduled. |
+| Daily | Each calendar day. |
+| Weekly | Each ISO week. |
+| Monthly | Each calendar month. |
+| Quarterly | Each calendar quarter. |
+| Annually | Each calendar year. |
 
 System of Record Modes:
 
@@ -109,7 +139,8 @@ Automation Modes:
 
 - First line matches `# Lifecycle Stage: <slug> (version N)` where `<slug>` equals the filename stem.
 - The body holds at least one `# <Process Name>` section, and every process name is unique across all files in `process/`.
-- Every process holds all ten `##` sections (`## Purpose`, `## Scope`, `## Supervisor Role`, `## Cadence`, `## System of Record`, `## Inputs`, `## Stages`, `## Outputs`, `## Rules`, `## Related`) in exact order.
+- Every process holds all twelve `##` sections (`## Purpose`, `## Scope`, `## Target Scope`, `## Supervisor Role`, `## Cadence`, `## Default Cadence`, `## System of Record`, `## Inputs`, `## Stages`, `## Outputs`, `## Rules`, `## Related`) in exact order, optionally followed by `## Process Skill` and `## Reporting`. `## Target Scope` and `## Default Cadence` are Display Names from their vocabularies.
+- A Management process is in `process/management.md` and nothing else is. It has `## Reporting` with an `Active` recipient role and an existing record path, and its stages name exactly one skill between them.
 - `## Supervisor Role` is one role slug that resolves to an `Active` record in `system/user-roles.md`.
 - `## System of Record` contains `### Mode` and `### Location`, and `### Mode` is `Repository Markdown` or `External System`. If `External System`, `### Location` contains an `https://` URL.
 - `## Stages` contains at least one `### Stage N: <Name>` section, numbered sequentially from `Stage 1`, and every stage contains `#### Entry Criteria`, `#### Owner`, `#### Description`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Stage Skill` in exact order, none empty. A stage that still has `#### Implementing Skills` in the sixth place is accepted with a warning.

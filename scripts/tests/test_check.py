@@ -223,8 +223,8 @@ def stage(number: int, name: str, owner: str, skills: str = "`setup-client`") ->
 
 def process(name: str, stages: str, supervisor: str = "operator") -> str:
     return (
-        f"# {name}\n## Purpose\nQualify work.\n## Scope\nFrom lead to order.\n## Supervisor Role\n{supervisor}\n"
-        "## Cadence\nOn demand.\n## System of Record\n### Mode\nRepository Markdown\n### Location\n"
+        f"# {name}\n## Purpose\nQualify work.\n## Scope\nFrom lead to order.\n## Target Scope\nClient\n## Supervisor Role\n{supervisor}\n"
+        "## Cadence\nOn demand.\n## Default Cadence\nOn Demand\n## System of Record\n### Mode\nRepository Markdown\n### Location\n"
         "`clients/<slug>/open-items.md`\n## Inputs\n- client.md\n## Stages\n"
         f"{stages}## Outputs\n- order-form.md\n## Rules\n- None invented.\n## Related\n- `clients/open-items`\n"
     )
@@ -331,8 +331,8 @@ Active
     process_readme = repo / "process" / "README.md"
     process_readme.write_text(
         process_readme.read_text(encoding="utf-8").replace(
-            "| None | — | — | — | — |",
-            "| [`sales.md`](sales.md) | Lead Qualification | operator | On demand | Repository Markdown |",
+            "| [`management.md`](management.md)",
+            "| [`sales.md`](sales.md) | Lead Qualification | operator | On demand | Repository Markdown |\n| [`management.md`](management.md)",
         ),
         encoding="utf-8",
     )
@@ -745,6 +745,80 @@ class CheckTests(unittest.TestCase):
     def test_conforming_skill_name_does_not_warn(self) -> None:
         populate(self.repo)
         self.assertNotIn("skill name", self._add_skill_named("review-open-notes"))
+
+    def test_invalid_target_scope_fails(self) -> None:
+        populate(self.repo)
+        out = self._edit("process/sales.md", "## Target Scope\nClient", "## Target Scope\nEverything")
+        self.assertIn("'Everything' is not a target scope", out)
+
+    def test_invalid_default_cadence_fails(self) -> None:
+        populate(self.repo)
+        out = self._edit("process/sales.md", "## Default Cadence\nOn Demand", "## Default Cadence\nFortnightly")
+        self.assertIn("'Fortnightly' is not a default cadence", out)
+
+    def test_management_process_outside_management_file_fails(self) -> None:
+        populate(self.repo)
+        out = self._edit("process/sales.md", "## Target Scope\nClient", "## Target Scope\nManagement")
+        self.assertIn("must live in process/management.md", out)
+
+    def test_client_process_in_management_file_fails(self) -> None:
+        out = self._edit_management("## Target Scope\nManagement", "## Target Scope\nClient")
+        self.assertIn("holds only Management processes", out)
+
+    def _edit_management(self, old: str, new: str) -> str:
+        populate(self.repo)
+        return self._edit("process/management.md", old, new)
+
+    def test_management_process_requires_reporting(self) -> None:
+        out = self._edit_management("\n## Reporting\n- Recipient: system-administrator\n- Record: `system/management-checklist.md`\n", "\n")
+        self.assertIn("requires a '## Reporting' section", out)
+
+    def test_management_reporting_recipient_must_be_active_role(self) -> None:
+        out = self._edit_management("- Recipient: system-administrator", "- Recipient: nobody")
+        self.assertIn("recipient 'nobody' is not an Active role", out)
+
+    def test_management_reporting_record_must_exist(self) -> None:
+        out = self._edit_management("`system/management-checklist.md`\n", "`system/missing.md`\n")
+        self.assertIn("record 'system/missing.md' does not exist", out)
+
+    def test_management_process_needs_exactly_one_skill(self) -> None:
+        out = self._edit_management("#### Stage Skill\n`review-application-health`\n\n## Outputs", "#### Stage Skill\n`train-me`\n\n## Outputs")
+        self.assertIn("completed by exactly one skill", out)
+
+    def _log_completion(self, row: str) -> str:
+        populate(self.repo)
+        path = self.repo / "system" / "management-checklist.md"
+        text = path.read_text(encoding="utf-8")
+        text = text.replace("# Completions\nNone\n", "# Completions\n| # | Process | Period | Completed | Completed By | Report |\n| --- | --- | --- | --- | --- | --- |\n" + row + "\n")
+        path.write_text(text, encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    def test_valid_checklist_row_passes(self) -> None:
+        out = self._log_completion(f"| 1 | Application Health Review | 2026-12 | 2026-12-02 | {OPERATOR} | None |")
+        self.assertNotIn("ERROR", out)
+
+    def test_checklist_row_for_unknown_process_fails(self) -> None:
+        out = self._log_completion(f"| 1 | Imaginary Review | 2026-12 | 2026-12-02 | {OPERATOR} | None |")
+        self.assertIn("'Imaginary Review' is not a Management process", out)
+
+    def test_checklist_period_must_match_cadence(self) -> None:
+        out = self._log_completion(f"| 1 | Application Health Review | 2026-W49 | 2026-12-02 | {OPERATOR} | None |")
+        self.assertIn("does not match the Monthly cadence", out)
+
+    def _run_checklist(self, *args: str) -> str:
+        return subprocess.run(
+            ["python3", str(ROOT / "scripts" / "management-checklist.py"), "--root", str(self.repo), *args],
+            text=True, capture_output=True, check=False,
+        ).stdout
+
+    def test_checklist_script_shows_due_then_completed(self) -> None:
+        self._log_completion(f"| 1 | Application Health Review | 2026-12 | 2026-12-02 | {OPERATOR} | None |")
+        self.assertIn("Completed  Application Health Review (Monthly, 2026-12)", self._run_checklist("--today", "2026-12-20"))
+        self.assertIn("Due        Application Health Review (Monthly, 2027-01)", self._run_checklist("--today", "2027-01-01"))
+
+    def test_checklist_script_rejects_a_bad_date(self) -> None:
+        populate(self.repo)
+        self.assertIn("--today must be YYYY-MM-DD", self._run_checklist("--today", "tomorrow"))
 
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)

@@ -155,7 +155,7 @@ An AI application in this framework is built from seven interlocking mechanisms.
 | **4** | **Subtree Agents** | `<dir>/AGENTS.md` | Defines local guardrails for agents working inside a specific directory (`process/`, `formats/`, `clients/`, `system/`, `docs/`). | Adds stricter rules for its folder; never relaxes the root `AGENTS.md`. |
 | **5** | **Skills** | `<skills-dir>/<name>/SKILL.md` | Defines the step-by-step procedure an agent runs when invoked to execute a stage of a process. | Operates strictly inside `AGENTS.md`, `process/`, and `formats/`. If a skill disagrees with a format, fix the skill. |
 | **6** | **Deterministic Scripts** | `scripts/*.py` (or `.ts`) | Enforces format schemas, reference resolution, header attribution, and skill links mechanically. | The automated gatekeeper. No skill run or commit is complete until `check.py` exits with zero errors. |
-| **7** | **Client, Catalog & System Data** | `clients/<slug>/`, catalogs, `system/` | Holds client records and the shared application records: users (with assigned clients), roles, external-system guidance, the application backlog, and the question journal. | Must conform 100% to `formats/` and pass `scripts/check.py` at all times. |
+| **7** | **Client, Catalog & System Data** | `clients/<slug>/`, catalogs, `system/` | Holds client records and the shared application records: users (with assigned clients), roles, external-system guidance, the application backlog, the management checklist, and the question journal. | Must conform 100% to `formats/` and pass `scripts/check.py` at all times. |
 
 ### 5.2. Global Context (Root `AGENTS.md`)
 
@@ -181,8 +181,10 @@ Every process section follows a strict, machine-checked structure built around d
 
 * **`## Purpose`** — What the process achieves.
 * **`## Scope`** — Where the process's boundaries start and stop.
+* **`## Target Scope`** — What the process runs against: `Client`, `Prospect`, `Management`, or `Application`.
 * **`## Supervisor Role`** — The one role in `system/user-roles.md` responsible for checking that the process is executed properly. The supervisor checks; the stage owners do the work.
 * **`## Cadence`** — What triggers the process or how often it runs.
+* **`## Default Cadence`** — How often the process is due by default: `On Demand`, `Daily`, `Weekly`, `Monthly`, `Quarterly`, or `Annually`.
 * **`## System of Record`** — Declares where the state of items moving through this process is modeled:
   * **`Repository Markdown`** when items are tracked natively as Markdown files in this repository (naming the directory and governing formats, such as `clients/<slug>/`). Each client's run is an `# In Flight` row in `clients/<slug>/open-items.md`.
   * **`External System`** when state lives in an external tracker like Jira, Linear, HubSpot, or Salesforce—including the direct URL to that system and how repository artifacts link to external ticket or record IDs.
@@ -197,6 +199,7 @@ Every process section follows a strict, machine-checked structure built around d
 * **`## Outputs`** — What exists when the process finishes.
 * **`## Rules`** — The defaults and `Never` rules for this workflow.
 * **`## Related`** — The linked formats, skills, scripts, and open gaps.
+* **`## Process Skill`** and **`## Reporting`** — Both optional after `## Related`. `## Reporting` is required for a **Management** process, which checks that the application as a whole is working: it lives only in `process/management.md`, is completed by one skill, names a recipient role and a record, and each completion is logged in `system/management-checklist.md`. `python3 scripts/management-checklist.py` shows which management processes are due or completed for the current period.
 
 ### 5.4. Format Contracts (`formats/`)
 
@@ -219,7 +222,7 @@ For example:
 * `formats/AGENTS.md` enforces the atomic migration rule: you never change a format without bumping `format_version`, updating every active document that uses that format, and updating `scripts/check.py` in the same commit.
 * `process/AGENTS.md` enforces that processes state business intent without duplicating format schemas or skill procedures, and that client-specific commercial overrides live in `clients/<slug>/client.md`, never in `process/`.
 * `clients/AGENTS.md` enforces strict tenant isolation: a client folder may never link to, copy from, or compare against another client folder.
-* `system/AGENTS.md` enforces the shared-data boundary: `system/` holds users and assigned-client routing, roles, external-system guidance, the backlog, and the question journal. An agent doing client-specific work may read users, roles, external-system guidance, and the assigned-client entries for that client only, and never writes a client business fact into `system/`.
+* `system/AGENTS.md` enforces the shared-data boundary: `system/` holds users and assigned-client routing, roles, external-system guidance, the backlog, the management checklist, and the question journal. An agent doing client-specific work may read users, roles, external-system guidance, and the assigned-client entries for that client only, and never writes a client business fact into `system/`.
 
 ### 5.6. Skills (`<skills-dir>/<skill-name>/SKILL.md`)
 
@@ -261,7 +264,7 @@ Processes, formats, skills, and scripts are the machinery of your factory. Share
 
 The `system/` directory holds records shared by the whole application: users, the clients each user is assigned, operational roles, external-system guidance, the application backlog, and the question journal. Roles are groups of people who do the same work, not job titles: fewer, well-defined roles are better, the application does not need a role for every title, and a new role is added only when no existing role can own the work. Process stages name roles as owners and backups, and each process names a supervisor role. A user's `## Assigned Clients` in `system/users.md` may name a client slug. It does not hold that client's business facts. `system/AGENTS.md` lets client-specific work read users, roles, external-system guidance, and the assigned-client entry for the client being served, and forbids writing client facts into `system/`.
 
-The shared records are `system/users.md`, `system/user-roles.md`, `system/external-systems.md`, `system/application-backlog.md`, and the **Question Journal** (`system/question-journal.md`). Every question an agent asks the operator beyond the questions a skill's prompt explicitly requires is appended to the journal's `# Open` table with:
+The shared records are `system/users.md`, `system/user-roles.md`, `system/external-systems.md`, `system/application-backlog.md`, `system/management-checklist.md`, and the **Question Journal** (`system/question-journal.md`). Every question an agent asks the operator beyond the questions a skill's prompt explicitly requires is appended to the journal's `# Open` table with:
 
 * **Question** — The question exactly as it was asked.
 * **Skill** — The skill that was running when the question arose, or `—` when none applied.
@@ -371,6 +374,7 @@ system/                     Application-wide shared records
   user-roles.md             Operational roles (kept few), with the processes and tasks of each role
   external-systems.md       External systems and how agents should coordinate with them
   application-backlog.md    Application changes held for later implementation
+  management-checklist.md   Log of completed management reviews
   question-journal.md       Questions asked beyond what a skill requires, and the change that absorbed each one
 archive/                    Retired client folders and retired catalog items (nothing is ever deleted)
   README.md                 Rules and inventory for archived records
