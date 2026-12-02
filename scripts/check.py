@@ -49,6 +49,7 @@ ITEM_STATUSES = {"Active", "Retired"}
 ORDER_STATUSES = {"Draft", "Sent", "Signed", "Cancelled"}
 RENEWAL_TERMS = {"Auto-Renew", "Manual Renewal", "Does Not Renew"}
 BACKLOG_STATUSES = {"Proposed", "Ready", "In Progress", "Done", "Cancelled"}
+BACKLOG_KINDS = {"Feature", "Bug", "Chore", "Docs"}
 AGENT_NAMES = {"claude", "codex", "chatgpt", "gemini", "cursor", "agent", "ai", "bot"}
 SKILL_SECTIONS = [
     "When to use",
@@ -135,6 +136,8 @@ ORDER_EXECUTION_FIELDS = ["Signed Date", "Signed Copy"]
 ORDER_LINE_COLUMNS = ["Product or Service", "Specification", "Quantity", "Unit", "Unit Price", "Frequency"]
 BACKLOG_FIELDS = [
     "Title",
+    "Kind",
+    "Owner",
     "Status",
     "Opened",
     "Request",
@@ -937,7 +940,8 @@ def validate_order_form_body(
                     findings.append(f"ERROR {where} -> # Line Items: {name!r} is Retired and cannot be added to a Draft order form")
 
 
-def lint_backlog(body: str, findings: list[str], where: str) -> None:
+def lint_backlog(body: str, findings: list[str], where: str, user_status: dict[str, str] | None = None) -> None:
+    user_status = user_status or {}
     parsed = records(body, findings, where)
     if not parsed:
         return
@@ -967,6 +971,16 @@ def lint_backlog(body: str, findings: list[str], where: str) -> None:
             findings.append(f"ERROR {where} -> # {heading} -> ## Status: {got['Status']!r} is not a backlog status")
         if not valid_date(got["Opened"]):
             findings.append(f"ERROR {where} -> # {heading} -> ## Opened: must be YYYY-MM-DD")
+        if got["Kind"] not in BACKLOG_KINDS:
+            findings.append(f"ERROR {where} -> # {heading} -> ## Kind: {got['Kind']!r} is not a backlog kind")
+        owner = got["Owner"]
+        if not EMAIL_RE.match(owner):
+            findings.append(f"ERROR {where} -> # {heading} -> ## Owner: must be an email address, never None")
+        elif got["Status"] in {"Proposed", "Ready", "In Progress"} and user_status:
+            if owner not in user_status:
+                findings.append(f"ERROR {where} -> # {heading} -> ## Owner: {owner!r} is not a user in system/users.md")
+            elif user_status[owner] != "Active":
+                findings.append(f"WARN  {where} -> # {heading} -> ## Owner: {owner!r} is Retired; reassign the open item")
         if got["Status"] in {"Ready", "In Progress"}:
             for name in ("Refined Requirement", "Acceptance Criteria", "Plan"):
                 if got[name] == "None":
@@ -1069,7 +1083,7 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
     role_status = lint_roles(bodies.get("user-roles.md", "None"), findings, "system/user-roles.md")
     user_status = lint_users(bodies.get("users.md", "None"), role_status, findings, "system/users.md")
     lint_external(bodies.get("external-systems.md", "None"), set(user_status), findings, "system/external-systems.md")
-    lint_backlog(bodies.get("application-backlog.md", "None"), findings, "system/application-backlog.md")
+    lint_backlog(bodies.get("application-backlog.md", "None"), findings, "system/application-backlog.md", user_status)
     if "question-journal.md" in bodies:
         lint_journal(bodies["question-journal.md"], findings, "system/question-journal.md")
     if user_status:

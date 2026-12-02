@@ -14,6 +14,7 @@ Use this skill when the operator wants to work the application backlog in `syste
 - **Entry.** The operator invokes this skill with a clean working tree. `system/application-backlog.md` holds at least one `Proposed`, `Ready`, or `In Progress` item. Invoking the skill is the operator's request for the commits it makes.
 - **Graduation.** Every `Proposed` item was triaged. Each accepted item is `Done` with a resolution and a commit, or stays `Proposed` because the operator deferred it, it is blocked, or it is still vague, or stays `Ready` because implementation stopped. `python3 scripts/check.py` passes with zero errors.
 - **Dirty tree.** `git status` shows uncommitted changes at entry. Stop and ask the operator to commit or stash them first, so each item's commit holds only that item.
+- **Owner scope.** By default the run covers only open items whose `## Owner` is the operator. Open items owned by other users are not triaged: list them once, in one line, by owner and heading. The operator can name other headings to bring them into the run. Completed and dropped items keep their owner.
 - **Empty backlog.** The body is `None` or no item is `Proposed`, `Ready`, or `In Progress`. Report that and stop.
 - **Resumed.** An item is already `Ready` or `In Progress` from an earlier run. It skips triage and joins the queue with its recorded plan; the operator confirms that plan is still final before implementation.
 - **Dropped.** The operator decides at triage not to address an item. Status becomes `Cancelled`, `## Resolution` states the operator's reason, and the row stays.
@@ -30,7 +31,7 @@ Use this skill when the operator wants to work the application backlog in `syste
 
 - The operator's triage decision for every `Proposed` item: address it now, defer it, or drop it, and any change to its scope or approach.
 - The operator's answers while each accepted item's plan is finalized, and the operator's explicit word that the plan is final.
-- Operator email address, asked once if it is not known.
+- Operator email address, asked once if it is not known. It selects the items the operator owns.
 
 ## Reads
 
@@ -42,7 +43,7 @@ Use this skill when the operator wants to work the application backlog in `syste
 
 ### Pass 1: triage the backlog as a whole
 
-1. **Check entry and list the open items.** Confirm the working tree is clean; if not, stop and ask the operator to commit or stash. Read every `Proposed` item in heading order, and note any `Ready` or `In Progress` item left by an earlier run. If there are none, report that the backlog has nothing to process and stop.
+1. **Check entry and list the open items.** Confirm the working tree is clean; if not, stop and ask the operator to commit or stash. Read every `Proposed` item the operator owns in heading order (and any other headings the operator names), and note any `Ready` or `In Progress` item left by an earlier run that they own. Name the other users' open items in one line by owner and heading. If there are none, report that the backlog has nothing to process and stop.
 2. **Present each item.** For every `Proposed` item, write up to one paragraph describing the issue or request from its `### Problem and Trigger` and `### Desired Outcome`, and up to one paragraph recommending an approach: what would change, roughly where, and what it would cost or risk, starting from `### Mechanisms and Records Affected` and `### Constraints`. Read the files the item touches before recommending. Present all items together in one message so the operator sees the whole backlog, and record the same text in `tmp/backlog-triage.md`.
 3. **Collect decisions.** For each item ask the operator two things: whether to address it now, defer it, or drop it, and whether to change its scope or approach. Stop and wait for the operator's answers. Do not move on until every item has a decision. Note any ordering the operator wants.
 4. **Record the triage.** Write the decisions into `tmp/backlog-triage.md`. For a dropped item set `## Status` to `Cancelled` and write the operator's reason in `## Resolution`. Deferred items stay `Proposed` and are not edited. Update the file header. Run `python3 scripts/check.py`.

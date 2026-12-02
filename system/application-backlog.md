@@ -1,7 +1,7 @@
 ---
 title: Application Backlog
 format: system/application-backlog
-format_version: 3
+format_version: 4
 created: 2026-10-22
 created_by: springer@1to100.com
 updated: 2026-12-02
@@ -12,8 +12,14 @@ updated_by: springer@1to100.com
 ## Title
 Owner-scoped backlog: Kind and Owner on every item, and process-backlog shows only the operator's open items
 
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -49,26 +55,36 @@ An item's owner is a user in `system/users.md`, and `created_by` and `updated_by
 The backlog has one active operator today. It becomes urgent when a second operator starts adding or triaging items.
 
 ### Open Points
-- The Kind vocabulary (for example Feature, Bug, Chore). The operator would answer this in refinement.
+None
 
 ## Refined Requirement
-None
+Every backlog item has a required Kind (Feature, Bug, Chore, or Docs) and a required Owner email, never None. An open item is owned by an Active user in system/users.md, enforced when that file holds users, and a Retired owner of an open item warns. process-backlog triages only the operator's open items by default and names the others in one line. The format moves to version 4 and all existing rows are migrated.
 
 ## Acceptance Criteria
-None
+- Every row has a valid Kind and an Owner email.
+- A bad Kind or an Owner of None fails check.py.
+- An open item whose owner is not a user fails, and a Retired owner warns, once users exist.
+- process-backlog scopes by Owner.
+- check.py and the tests pass.
 
 ## Plan
-None
+1. Format version 4 with Kind and Owner. 2. check.py lint_backlog. 3. Migrate rows. 4. add-to-backlog and process-backlog skills. 5. Tests.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `formats/system/application-backlog.md`, `scripts/check.py`, `scripts/tests/test_check.py`, `.agents/skills/add-to-backlog/SKILL.md`, `.agents/skills/process-backlog/SKILL.md`, and every row of `system/application-backlog.md`. The Active-owner rule is enforced only once `system/users.md` holds users, because it is empty today. Review added Kind and Owner to the add-to-backlog interview.
 
 # APP-0002
 ## Title
 Skill governance: role-bound skills, a Process Skill and Stage Skill per process, and a no-duplicate gate
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
 
 ## Status
 Proposed
@@ -130,6 +146,12 @@ None
 ## Title
 my-skills skill and a required skill summary
 
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
 ## Status
 Proposed
 
@@ -186,6 +208,12 @@ None
 ## Title
 Skill naming rule: one verb-object convention, checked
 
+## Kind
+Chore
+
+## Owner
+springer@1to100.com
+
 ## Status
 Proposed
 
@@ -241,6 +269,12 @@ None
 # APP-0005
 ## Title
 Management processes: target scope and default cadence on every process, and a due-or-completed management checklist
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
 
 ## Status
 Proposed
@@ -299,6 +333,12 @@ None
 ## Title
 Fast standard check and test runs: framework-and-changed-clients scope and a parallel test runner
 
+## Kind
+Chore
+
+## Owner
+springer@1to100.com
+
 ## Status
 Proposed
 
@@ -355,6 +395,12 @@ None
 ## Title
 Date-proof checks and tests: one simulated today
 
+## Kind
+Chore
+
+## Owner
+springer@1to100.com
+
 ## Status
 Proposed
 
@@ -409,6 +455,12 @@ None
 # APP-0008
 ## Title
 GitHub as the work layer: one definition of what lives where, issue-based work tracking, and automated sync
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
 
 ## Status
 Proposed
@@ -467,6 +519,12 @@ None
 ## Title
 Proactive runs: skills that run on a schedule or a trigger
 
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
 ## Status
 Proposed
 
@@ -522,6 +580,12 @@ None
 # APP-0010
 ## Title
 Catalog maintenance skill: update-product discovery and, optionally, one file per product
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
 
 ## Status
 Done
@@ -580,6 +644,12 @@ Implemented in `formats/system/products-and-services.md`, `scripts/check.py`, `s
 # APP-0011
 ## Title
 Stable cross-references: formats, skills, and prose must not carry stale version or stage-number citations
+
+## Kind
+Chore
+
+## Owner
+springer@1to100.com
 
 ## Status
 Done
@@ -641,6 +711,12 @@ Implemented in `scripts/check.py`, `scripts/tests/test_check.py`, `scripts/READM
 # APP-0012
 ## Title
 Decision-log integrity checks: continuous numbering, one log, and no downgrade of a log defect
+
+## Kind
+Bug
+
+## Owner
+springer@1to100.com
 
 ## Status
 Done
@@ -704,6 +780,12 @@ Implemented in `formats/clients/decision-log.md` (version 3, numbering and one-l
 # APP-0013
 ## Title
 Tune decision-log detail so it records only substantive decisions that inform future decisions
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
 
 ## Status
 Done

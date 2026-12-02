@@ -1,4 +1,4 @@
-# Format: system/application-backlog (version 3)
+# Format: system/application-backlog (version 4)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The backlog of application changes and future enhancements that the operator wan
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/application-backlog` and `format_version: 3`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/application-backlog` and `format_version: 4`. No `client` key.
 
 ## Body
 
@@ -20,6 +20,12 @@ When no item exists yet, the body is the single line `None`. Otherwise each reco
 # APP-0001
 ## Title
 A short name for the request.
+
+## Kind
+A Display Name from Backlog Kinds.
+
+## Owner
+The email of the user who owns the item. Never `None`.
 
 ## Status
 A Display Name from Backlog Statuses.
@@ -78,6 +84,7 @@ What was implemented and where, or why the item was cancelled. `None` until the 
 - Every record carries all nine `###` subsections under `## Request`, in order. `### Statement`, `### Problem and Trigger`, `### Desired Outcome`, `### In Scope`, and `### Mechanisms and Records Affected` are never `None`. The other four may be `None`.
 - `### Open Points` is `None` or a bullet list. An answered open point moves into the subsection it belongs to and leaves the list.
 - `Proposed` means captured with a complete typed request and not yet refined or planned. `Ready` means the requirement, acceptance criteria, and plan are sufficient to invoke `improve-process` and no open point remains.
+- An open item (`Proposed`, `Ready`, or `In Progress`) is owned by an `Active` user in `system/users.md`. A closed item keeps its owner. When an owner is later `Retired`, `scripts/check.py` warns and the item is reassigned on the operator's word. `process-backlog` triages only the operator's open items by default.
 - Dependencies refer to other headings in this same file and must not form a cycle.
 
 ## Vocabularies
@@ -92,12 +99,21 @@ Backlog Statuses:
 | Done | The requirement was implemented and reviewed. |
 | Cancelled | The operator decided not to implement it. The row remains. |
 
+Backlog Kinds:
+
+| Display Name | Meaning |
+| --- | --- |
+| Feature | A new capability or a larger change to how the application works. |
+| Bug | A defect in a mechanism that does not do what its contract says. |
+| Chore | Maintenance, refactoring, or tooling with no new capability. |
+| Docs | A change to documentation or guidance only. |
+
 ## Checks
 
-- System header with `format: system/application-backlog` and `format_version: 3`.
-- The body is `None`, or every `#` heading matches `APP-` plus four digits, is unique, and contains `## Title`, `## Status`, `## Opened`, `## Request`, `## Refined Requirement`, `## Acceptance Criteria`, `## Plan`, `## Dependencies`, and `## Resolution` in that order.
+- System header with `format: system/application-backlog` and `format_version: 4`.
+- The body is `None`, or every `#` heading matches `APP-` plus four digits, is unique, and contains `## Title`, `## Kind`, `## Owner`, `## Status`, `## Opened`, `## Request`, `## Refined Requirement`, `## Acceptance Criteria`, `## Plan`, `## Dependencies`, and `## Resolution` in that order.
 - `## Request` opens directly with `### Statement` and contains exactly `### Statement`, `### Problem and Trigger`, `### Desired Outcome`, `### In Scope`, `### Out of Scope`, `### Mechanisms and Records Affected`, `### Constraints`, `### Why Held`, and `### Open Points` in that order, each non-empty. The five required subsections are not `None`. `### Open Points` is `None` or a bullet list.
-- `## Title` is not `None`. `## Status` is a Backlog Status Display Name. `## Opened` is `YYYY-MM-DD`.
+- `## Title` is not `None`. `## Kind` is a Backlog Kinds Display Name. `## Owner` is an email address. When `system/users.md` holds users, the owner of an open item is an `Active` user there (an error when absent, a warning when `Retired`). `## Status` is a Backlog Status Display Name. `## Opened` is `YYYY-MM-DD`.
 - `Ready` and `In Progress` require `## Refined Requirement`, `## Acceptance Criteria`, and `## Plan` to be other than `None`, and `### Open Points` to be `None`.
 - `Done` and `Cancelled` require `## Resolution` to be other than `None`. `Proposed` allows `None` for the later sections.
 - Every dependency bullet matches another heading in this file, is not the item itself, and the dependency graph has no cycle.

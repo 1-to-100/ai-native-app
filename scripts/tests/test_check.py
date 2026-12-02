@@ -195,14 +195,14 @@ None
 def backlog_row(heading: str, status: str, request: str = BACKLOG_REQUEST, dependencies: str = "None") -> str:
     later = "None" if status == "Proposed" else "Something concrete."
     return (
-        f"# {heading}\n## Title\nExample\n## Status\n{status}\n## Opened\n2026-10-22\n"
+        f"# {heading}\n## Title\nExample\n## Kind\nFeature\n## Owner\n{OPERATOR}\n## Status\n{status}\n## Opened\n2026-10-22\n"
         f"## Request\n{request}## Refined Requirement\n{later}\n## Acceptance Criteria\n{later}\n"
         f"## Plan\n{later}\n## Dependencies\n{dependencies}\n## Resolution\nNone\n"
     )
 
 
 def backlog_file(*rows: str) -> str:
-    return system_header("Application Backlog", "system/application-backlog", 3) + "\n".join(rows)
+    return system_header("Application Backlog", "system/application-backlog", 4) + "\n".join(rows)
 
 
 def stage(number: int, name: str, owner: str, skills: str = "`setup-client`") -> str:
@@ -466,6 +466,36 @@ class CheckTests(unittest.TestCase):
             "| 2 | 2026-10-23 | Client | Again. | open-items #1 |\n"
         )
         self.assertIn("closed issue 1 must be cited by at most one decision", out)
+
+    def _backlog_edit(self, old: str, new: str) -> str:
+        populate(self.repo)
+        path = self.repo / "system" / "application-backlog.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    def test_backlog_kind_must_be_in_vocabulary(self) -> None:
+        out = self._backlog_edit("## Kind\nFeature", "## Kind\nWish")
+        self.assertIn("is not a backlog kind", out)
+
+    def test_backlog_owner_cannot_be_none(self) -> None:
+        out = self._backlog_edit(f"## Owner\n{OPERATOR}", "## Owner\nNone")
+        self.assertIn("must be an email address, never None", out)
+
+    def test_open_backlog_item_owner_must_be_a_user(self) -> None:
+        out = self._backlog_edit(f"## Owner\n{OPERATOR}", "## Owner\nghost@example.com")
+        self.assertIn("is not a user in system/users.md", out)
+
+    def test_retired_owner_of_open_item_warns(self) -> None:
+        populate(self.repo)
+        users = self.repo / "system" / "users.md"
+        users.write_text(
+            users.read_text(encoding="utf-8").replace("## Assigned Clients\n- acme\n## Status\nActive", "## Assigned Clients\nNone\n## Status\nRetired", 1),
+            encoding="utf-8",
+        )
+        out = run_check(self.repo).stdout
+        self.assertIn("is Retired; reassign the open item", out)
 
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)
