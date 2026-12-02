@@ -79,7 +79,7 @@ Optional. The one master skill, in backticks, that tracks this process's runs ac
 
 - A lifecycle stage file holds one or more processes. A process name is unique across all of `process/` and is referenced by its exact heading text in `system/user-roles.md` (`## Processes`), `system/question-journal.md` (`Process`), and `clients/<slug>/open-items.md` (`Process`).
 - Every stage is governed by its process section and sized so a fresh-context agent can run it from its `Entry Criteria` to its `Graduation Criteria` and stop.
-- The first role under `#### Owner` owns the stage. Users whose `## Primary Role` is that role are the default assignees, and `whats-next` offers the stage to them first. Later roles are backups and are offered second. The owning role coordinates backups outside the system.
+- The first role under `#### Owner` owns the stage. Users whose `## Primary Role` is that role are the default assignees, and `find-next-steps` offers the stage to them first. Later roles are backups and are offered second. The owning role coordinates backups outside the system.
 - `## Supervisor Role` names the one role that checks the process is executed properly. It may also own stages.
 - An Automation stage is executed by an agent independently. `On-Demand` runs when a person or a preceding stage calls for it. `Recurring` runs on the schedule written in the parentheses, carried by the agent environment's scheduled task; the repository records the schedule and does not run it. An Automation stage cannot be `Manual (Gap)`.
 - A process never copies the full field list of a format or the internal step list of a skill. It names the format or skill and states the business intent.

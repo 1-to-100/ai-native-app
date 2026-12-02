@@ -254,7 +254,7 @@ Processes, formats, skills, and scripts are the machinery of your factory. Share
 * `client.md` is the single source of truth for who the client is, and `order-form.md` (when the client has ordered products or services) is the single source of truth for what the client is owed and on what frequency. No other file restates those facts.
 * Domain foundation documents (such as personas, topics, style guides, or requirements) hold the grounded context for that client.
 * Active operational files (such as `current-plan.md`, `prior-plans/<YYYY-MM-DD>.md`, and produced deliverables) track the work moving through the stages defined in `process/`.
-* `open-items.md` holds two queues. `# In Flight` and `# Completed` track every run of a process from `process/` for this client: the process, its current stage, the responsible party (the owning role, the user who took it on, or `Automation`), and status notes. `# Open` and `# Closed` hold every unresolved question or missing fact, linked by `Area` to the exact document where the answer will land once resolved. Closing an issue requires writing the answer into that target document in the same commit. `whats-next` matches in-flight steps to a user's role and takes them on; `client-status` reports everything in flight for one client.
+* `open-items.md` holds two queues. `# In Flight` and `# Completed` track every run of a process from `process/` for this client: the process, its current stage, the responsible party (the owning role, the user who took it on, or `Automation`), and status notes. `# Open` and `# Closed` hold every unresolved question or missing fact, linked by `Area` to the exact document where the answer will land once resolved. Closing an issue requires writing the answer into that target document in the same commit. `find-next-steps` matches in-flight steps to a user's role and takes them on; `report-client-status` reports everything in flight for one client.
 * `decision-log.md` is the single, central log of every decision made for this client. It replaces any file-specific `# Decisions` section; no other document in the client folder keeps its own decisions table. Rows are append-only, and a reversal is a new dated row. Before an agent asks the operator a question during client work, it has a subagent read `decision-log.md` first: if an existing decision answers the question or gives enough confidence to decide, the agent proceeds on that decision and cites it rather than asking.
 
 ### 5.10. System Records (`system/`)
@@ -332,8 +332,8 @@ These skills operate the shared records in `system/` and the client decision pat
 * `train-me` teaches one user the application scope, their recorded role, the format concepts, the processes, and the operating rules those contracts depend on.
 * `add-to-backlog` interviews the operator until the request is fully specified, then records it as a later application change with a typed request. `process-backlog` triages the whole backlog with the operator, then plans, implements through `improve-process`, reviews, closes, and commits each accepted item in turn.
 * `review-open-issues` walks one client's open issues (the `# Open` queue of `open-items.md`) and, on acceptance, writes the answer and the decision log together.
-* `whats-next` reads a user's role and assigned clients, lists the in-flight process steps whose current stage that role owns or backs up, assigns the ones the user takes on, and walks each to its graduation criteria.
-* `client-status` reports everything in flight, open, and recently completed for one client from its `open-items.md`.
+* `find-next-steps` reads a user's role and assigned clients, lists the in-flight process steps whose current stage that role owns or backs up, assigns the ones the user takes on, and walks each to its graduation criteria.
+* `report-client-status` reports everything in flight, open, and recently completed for one client from its `open-items.md`.
 * `upgrade-app` compares this repository with the template at `https://github.com/1-to-100/ai-native-app`, writes a step-by-step upgrade plan under `docs/upgrades/`, and reviews the result in a fresh context.
 
 ---
@@ -380,8 +380,8 @@ archive/                    Retired client folders and retired catalog items (no
   improve-process/          Skill: refine, plan, implement, and independently review a mechanism change
   setup-client/             Skill: onboard a client from whatever the operator provides, interviewing for the rest
   review-open-issues/       Skill: resolve one client's open issues into the decision log
-  whats-next/               Skill: find and take on the in-flight process steps that match a user's role
-  client-status/            Skill: report everything in flight and open for one client
+  find-next-steps/               Skill: find and take on the in-flight process steps that match a user's role
+  report-client-status/            Skill: report everything in flight and open for one client
   setup-user/               Skill: add or edit a user, their assigned clients, and validate their external accounts
   remove-user/              Skill: remove a user fully, including their external accounts
   setup-my-integrations/    Skill: connect one user's own external-system accounts

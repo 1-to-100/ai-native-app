@@ -1,11 +1,11 @@
 ---
-name: my-skills
+name: list-my-skills
 description: Show a user the skills their role can use, grouped by process with each process's Process Skill marked as the place to start. Read-only.
 roles: system-administrator, sales, customer-success-manager
 summary: Show the skills a role can use, grouped by process, with each process's Process Skill marked as the place to start.
 ---
 
-# my-skills
+# list-my-skills
 
 ## When to use
 

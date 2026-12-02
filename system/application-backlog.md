@@ -223,7 +223,7 @@ Chore
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -257,22 +257,25 @@ A renamed skill's history rows are not reworded. Skill folder names equal the `n
 It depends on the skill governance item, whose overlap review it extends. It becomes urgent when the skill count grows.
 
 ### Open Points
-- The verb list and which current skills are exempt. Refinement would answer this from the current skill names.
+None
 
 ## Refined Requirement
-None
+Skill names are <verb>-<object> in kebab-case, 2 to 4 words, with the verb from the list add, find, improve, list, process, remove, report, review, setup, train, update, upgrade. check.py warns on a non-conforming name, and the overlap review checks a proposed name. Three non-conforming skills are renamed with no alias and no exemptions: whats-next to find-next-steps, client-status to report-client-status, my-skills to list-my-skills.
 
 ## Acceptance Criteria
-None
+- .agents/skills/AGENTS.md states the rule and verb list.
+- check.py warns on a name with an unlisted verb, no object, or more than four words.
+- Every current skill conforms and check.py reports no naming warning.
+- Every reference to a renamed skill outside history is updated, including .claude/skills links.
 
 ## Plan
-None
+1. Rule and verb list in .agents/skills/AGENTS.md. 2. check.py warning and tests. 3. Rename three skills and update references and symlinks. 4. Overlap review already checks names (APP-0002).
 
 ## Dependencies
 - APP-0002
 
 ## Resolution
-None
+Implemented in `.agents/skills/AGENTS.md`, `scripts/check.py`, `scripts/tests/test_check.py`, `scripts/README.md`, the three renamed skill folders, and every reference outside history. Backlog rows keep the old names as history. Review fixed tmp output file names in the renamed skills.
 
 # APP-0005
 ## Title

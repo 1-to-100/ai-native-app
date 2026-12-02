@@ -46,13 +46,13 @@ One row per resolved issue, or the single line `None` when nothing has been clos
 
 - IDs (`#`) are unique positive integers across `# In Flight`, `# Completed`, `# Open`, and `# Closed`, and are never reused. One ID space keeps `open-items #<id>` unambiguous.
 - A row is never deleted. An in-flight row moves to `# Completed`. An open issue moves to `# Closed`.
-- A run enters `# In Flight` when a process starts for this client, at `Stage 1` with `Responsible` set to that stage's owning role. Each stage graduation advances `Stage` and resets `Responsible` to the next stage's owning role (or `Automation`). `whats-next` replaces the role slug with the email of the user who takes the stage on.
+- A run enters `# In Flight` when a process starts for this client, at `Stage 1` with `Responsible` set to that stage's owning role. Each stage graduation advances `Stage` and resets `Responsible` to the next stage's owning role (or `Automation`). `find-next-steps` replaces the role slug with the email of the user who takes the stage on.
 - `Responsible` is a role slug only when it is the current stage's owning role; it is an email only when that email is a record in `system/users.md`; it is `Automation` only when the current stage is Automation-owned.
 - A run reaches `# Completed` only through a terminal path named in the process's `#### Branching and Terminal Paths`, and `Outcome` names that path.
 - Closing an issue requires, in the same change, writing its answer into the document named by `Area`. When the answer passes the significance test in `formats/clients/decision-log.md`, the same change also appends one row to `# Decisions` in `clients/<slug>/decision-log.md`. Otherwise the `Resolution` starts with `No decision recorded:` and a short reason.
 - The decision-log `Source` for a row that closes an issue is `open-items #<id>`.
 - `setup-client` opens an issue row for every required field left `None` or deferred during the Setup Ledger walk.
-- `review-open-issues` presents one `# Open` row at a time and does not close it until the operator accepts a resolution. `client-status` reads this file and writes nothing to it.
+- `review-open-issues` presents one `# Open` row at a time and does not close it until the operator accepts a resolution. `report-client-status` reads this file and writes nothing to it.
 
 ## Vocabularies
 

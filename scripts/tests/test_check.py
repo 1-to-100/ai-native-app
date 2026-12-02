@@ -712,8 +712,39 @@ class CheckTests(unittest.TestCase):
         self.assertNotIn("summary", out)
 
     def test_my_skills_is_read_only(self) -> None:
-        text = (ROOT / ".agents" / "skills" / "my-skills" / "SKILL.md").read_text(encoding="utf-8")
+        text = (ROOT / ".agents" / "skills" / "list-my-skills" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("## Writes\n\nNone.", text)
+
+    def _add_skill_named(self, name: str) -> str:
+        source = self.repo / ".agents" / "skills" / "setup-client"
+        target = self.repo / ".agents" / "skills" / name
+        shutil.copytree(source, target)
+        skill = target / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8").replace("name: setup-client", f"name: {name}", 1), encoding="utf-8")
+        readme = self.repo / ".agents" / "skills" / "README.md"
+        readme.write_text(
+            readme.read_text(encoding="utf-8").replace("| [`setup-client`]", f"| [`{name}`]({name}/SKILL.md) | x | x | x | x | x |\n| [`setup-client`]", 1),
+            encoding="utf-8",
+        )
+        return run_check(self.repo).stdout
+
+    def test_skill_name_with_unlisted_verb_warns(self) -> None:
+        populate(self.repo)
+        out = self._add_skill_named("whats-next")
+        self.assertIn("skill name 'whats-next' should be <verb>-<object>", out)
+        self.assertNotIn("ERROR", out)
+
+    def test_skill_name_without_object_warns(self) -> None:
+        populate(self.repo)
+        self.assertIn("skill name 'review' should be", self._add_skill_named("review"))
+
+    def test_skill_name_with_five_words_warns(self) -> None:
+        populate(self.repo)
+        self.assertIn("should be <verb>-<object>", self._add_skill_named("review-all-the-open-issues"))
+
+    def test_conforming_skill_name_does_not_warn(self) -> None:
+        populate(self.repo)
+        self.assertNotIn("skill name", self._add_skill_named("review-open-notes"))
 
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)

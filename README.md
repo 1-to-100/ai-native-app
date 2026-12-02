@@ -30,8 +30,8 @@ tmp/                 git-ignored working folder for interstitial agent files, pr
 - Teach a user the system and their role: `/train-me`
 - Save a later application change: `/add-to-backlog`
 - Triage the backlog and work each accepted item through to a commit: `/process-backlog`
-- See everything in flight and open for one client: `/client-status <client-slug>`
-- Find and take on the next process steps that match your role: `/whats-next`
+- See everything in flight and open for one client: `/report-client-status <client-slug>`
+- Find and take on the next process steps that match your role: `/find-next-steps`
 - Resolve a client's open issues into the decision log: `/review-open-issues <client-slug>`
 - Turn journaled operator questions into process or prompting changes: `/review-question-journal`
 - Propose, implement, and independently review a mechanism change: `/improve-process "<what needs to change>"`

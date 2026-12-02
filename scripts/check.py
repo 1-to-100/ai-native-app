@@ -54,6 +54,7 @@ RENEWAL_TERMS = {"Auto-Renew", "Manual Renewal", "Does Not Renew"}
 BACKLOG_STATUSES = {"Proposed", "Ready", "In Progress", "Done", "Cancelled"}
 BACKLOG_KINDS = {"Feature", "Bug", "Chore", "Docs"}
 AGENT_NAMES = {"claude", "codex", "chatgpt", "gemini", "cursor", "agent", "ai", "bot"}
+SKILL_VERBS = {"add", "find", "improve", "list", "process", "remove", "report", "review", "setup", "train", "update", "upgrade"}
 SKILL_SECTIONS = [
     "When to use",
     "Inputs",
@@ -710,6 +711,12 @@ def check_skills(findings: list[str]) -> int:
                 fields[key.strip()] = value.strip()
         if fields.get("name") != folder.name:
             findings.append(f"ERROR {rel(path)}: front matter name must be {folder.name!r}")
+        words = folder.name.split("-")
+        if not SLUG_RE.match(folder.name) or not 2 <= len(words) <= 4 or words[0] not in SKILL_VERBS:
+            findings.append(
+                f"WARN  {rel(path)}: skill name {folder.name!r} should be <verb>-<object>, 2 to 4 kebab-case words, "
+                f"starting with one of {sorted(SKILL_VERBS)}"
+            )
         if not fields.get("description"):
             findings.append(f"ERROR {rel(path)}: front matter description is empty")
         summary = fields.get("summary", "")

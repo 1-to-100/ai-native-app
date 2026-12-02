@@ -9,7 +9,7 @@ summary: Walk one client's open issues one at a time, recommend a resolution, an
 
 ## When to use
 
-Use this skill before or during a client meeting to resolve rows in the `# Open` table of `clients/<slug>/open-items.md`. It does not touch the `# In Flight` queue; `client-status` reports it and `whats-next` advances it. Each accepted resolution is written into the target document in the same change, and into that client's decision log when it passes the significance test in `formats/clients/decision-log.md`.
+Use this skill before or during a client meeting to resolve rows in the `# Open` table of `clients/<slug>/open-items.md`. It does not touch the `# In Flight` queue; `report-client-status` reports it and `find-next-steps` advances it. Each accepted resolution is written into the target document in the same change, and into that client's decision log when it passes the significance test in `formats/clients/decision-log.md`.
 
 ## Boundaries
 
