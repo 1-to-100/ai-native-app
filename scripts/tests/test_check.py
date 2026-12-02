@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import re
 import subprocess
 import tempfile
 import unittest
@@ -725,6 +726,30 @@ class CheckTests(unittest.TestCase):
         self.assertTrue(lines)
         self.assertTrue(all(line.startswith("ERROR") for line in lines))
         self.assertEqual(run_check(self.repo).returncode, 1)
+
+
+    def _append_skill_line(self, line: str) -> str:
+        path = self.repo / ".agents" / "skills" / "AGENTS.md"
+        path.write_text(path.read_text(encoding="utf-8") + line + "\n", encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    def test_stale_version_citation_warns(self) -> None:
+        out = self._append_skill_line("- Follow `formats/system/users.md` (version 1) exactly.")
+        self.assertIn("WARN", out)
+        self.assertIn("cites system/users version 1", out)
+
+    def test_matching_version_citation_does_not_warn(self) -> None:
+        version = re.search(r"\(version (\d+)\)", (self.repo / "formats" / "system" / "users.md").read_text(encoding="utf-8")).group(1)
+        out = self._append_skill_line(f"- Follow `formats/system/users.md` (version {version}) exactly.")
+        self.assertNotIn("cites system/users", out)
+
+    def test_numbered_stage_citation_warns(self) -> None:
+        out = self._append_skill_line("- Hand over at Stage 3 of the sales process.")
+        self.assertIn("cite a stage by name, not by number", out)
+
+    def test_stage_one_and_heading_syntax_do_not_warn(self) -> None:
+        out = self._append_skill_line("- A run starts at Stage 1.\n### Stage 2: Example heading")
+        self.assertNotIn("cite a stage by name", out)
 
 
 if __name__ == "__main__":

@@ -97,6 +97,8 @@ A format may add `status` only when its Header section says so. Actor values (`c
 - **A file** is referenced by its slug (the filename without `.md`) when the format says to use a slug. Paths are written out when the format asks for a repository path.
 - **A record inside a multi-record file** is referenced by its heading text exactly. User records are referenced by email. Role records are referenced by slug. Backlog items are referenced by `APP-NNNN`.
 - **A vocabulary value** is written as the Display Name exactly as the governing format's table lists it.
+- **A process stage** is cited by its name, never by its number, because stages are renumbered. `Stage 1` and the heading syntax `### Stage N: <Name>` are structural and allowed.
+- **A format's version** is cited only where a document must pin it, and the citation must equal that format's own `format_version`. The format's own title line stays authoritative. `scripts/check.py` warns on a citation that disagrees or on a numbered stage citation.
 - Client business documents never reference another client folder. `system/users.md` may store a client slug in a user's `## Assigned Clients` as routing metadata and nothing else about that client.
 
 ## What `scripts/check.py` enforces everywhere

@@ -171,6 +171,12 @@ STALE_SKILL_RE = re.compile(r"(?<![\w-])create-application(?![\w-])")
 STALE_FORMAT_RE = re.compile(
     r"(?<![\w/])formats/(global-context|process|client|open-issues|open-items|decision-log|question-journal)\.md"
 )
+VERSION_CITATION_RE = re.compile(
+    r"(?:formats/(?P<path>(?:system|clients|external)/[a-z0-9-]+)(?:\.md)?|`(?P<id>(?:system|clients|external)/[a-z0-9-]+)`)"
+    r"[\s`(,]{0,4}(?:format_)?version (?P<ver>\d+)"
+)
+STAGE_HEADING_LINE_RE = re.compile(r"^### Stage \d+: \S")
+STAGE_CITATION_RE = re.compile(r"(?<![\w#])Stage ([2-9]|\d{2,})(?![\w])")
 STALE_ISSUES_RE = re.compile(r"(?<![\w-])open-issues(?:\.md|(?= #\d))")
 LIFECYCLE_TITLE_RE = re.compile(r"^# Lifecycle Stage: ([a-z0-9-]+) \(version (\d+)\)$")
 STAGE_HEADING_RE = re.compile(r"^Stage (\d+): \S.*$")
@@ -629,7 +635,25 @@ def check_skills(findings: list[str]) -> int:
     return count
 
 
-def check_stale_references(findings: list[str]) -> None:
+def check_cross_references(path: Path, text: str, versions: dict[str, int], findings: list[str]) -> None:
+    in_fence = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence or number == 1 or STAGE_HEADING_LINE_RE.match(line):
+            continue
+        for match in VERSION_CITATION_RE.finditer(line):
+            identifier = match.group("path") or match.group("id")
+            if identifier in versions and int(match.group("ver")) != versions[identifier]:
+                findings.append(
+                    f"WARN  {rel(path)}:{number}: cites {identifier} version {match.group('ver')}, but its format_version is {versions[identifier]}"
+                )
+        if STAGE_CITATION_RE.search(line):
+            findings.append(f"WARN  {rel(path)}:{number}: cite a stage by name, not by number")
+
+
+def check_stale_references(versions: dict[str, int], findings: list[str]) -> None:
     roots = [ROOT / "AGENTS.md", ROOT / "README.md", ROOT / "scripts" / "README.md", ROOT / "scripts" / "AGENTS.md"]
     for folder in (PROCESS_DIR, FORMATS_DIR, SYSTEM_DIR, CLIENTS_DIR, DOCS_DIR, SKILLS_DIR, ARCHIVE_DIR):
         if folder.is_dir():
@@ -646,6 +670,8 @@ def check_stale_references(findings: list[str]) -> None:
             findings.append(f"ERROR {rel(path)}: stale flat format path; use formats/system/, formats/clients/, or formats/external/")
         if ARCHIVE_DIR not in path.parents and STALE_ISSUES_RE.search(text):
             findings.append(f"ERROR {rel(path)}: stale open-issues reference; use open-items")
+        if not any(folder in path.parents for folder in (SYSTEM_DIR, CLIENTS_DIR, DOCS_DIR, ARCHIVE_DIR)):
+            check_cross_references(path, text, versions, findings)
 
 
 def header_and_body(
@@ -1329,7 +1355,7 @@ def main(argv: list[str]) -> int:
         checked += check_inventories(findings)
         checked += check_skills(findings)
         check_reserved(findings)
-        check_stale_references(findings)
+        check_stale_references(versions, findings)
         checked += lint_system(versions, findings, headers)
         if CLIENTS_DIR.is_dir():
             for folder in sorted(path for path in CLIENTS_DIR.iterdir() if path.is_dir()):

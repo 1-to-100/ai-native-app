@@ -579,7 +579,7 @@ None
 Stable cross-references: formats, skills, and prose must not carry stale version or stage-number citations
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -612,22 +612,28 @@ History tables are not edited. A format's own version line stays authoritative.
 It becomes urgent as processes are renumbered and formats bump versions.
 
 ### Open Points
-- The exact citation patterns the check recognizes. Refinement would answer this by sampling current files.
+None
 
 ## Refined Requirement
-None
+`scripts/check.py` warns when a skill, format, process, or `AGENTS.md` file cites another format's version and the number differs from that format's `format_version`, and when a stage is cited by number from `Stage 2` upward outside a `### Stage N:` heading. `Stage 1` and `Stage N` placeholders are structural and allowed. Sampling the current files found no stale citation. `system/`, `clients/`, `docs/` and `archive/` are not scanned.
 
 ## Acceptance Criteria
-None
+- Changing a format's version makes `check.py` warn on each stale citation of it.
+- `Stage 3` cited in a format, skill, or process file warns; `Stage 1` and heading syntax do not.
+- The two rules are stated in `formats/README.md`, `.agents/skills/AGENTS.md`, and `process/AGENTS.md`.
+- The repository reports 0 errors and 0 warnings, and the tests pass.
 
 ## Plan
-None
+1. Rules in `formats/README.md`, `process/AGENTS.md`, `.agents/skills/AGENTS.md`.
+2. Two regexes and a scan in `scripts/check.py`, warnings only.
+3. Tests in `scripts/tests/test_check.py`.
+4. `scripts/README.md` mention.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `scripts/check.py`, `scripts/tests/test_check.py`, `scripts/README.md`, `formats/README.md`, `.agents/skills/AGENTS.md`, and `process/AGENTS.md`. Independent review tightened the stage-heading exemption.
 
 # APP-0012
 ## Title
