@@ -1,4 +1,4 @@
-# Format: system/products-and-services (version 1)
+# Format: system/products-and-services (version 2)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The optional catalog of the discrete products and services the organization oper
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/products-and-services` and `format_version: 1`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/products-and-services` and `format_version: 2`. No `client` key.
 
 ## Body
 
@@ -19,10 +19,22 @@ When no item is recorded yet, the body is the single line `None`. Otherwise each
 ```markdown
 # Managed Onboarding
 ## Overview
-What the product or service is and who it is for, in a short paragraph.
+What the product or service is and who it is for, in a short client-facing paragraph that can be placed verbatim in an order form.
 
 ## Specification
 The exact language that is copied unchanged into the order form's `Specification` cell for this item. A single paragraph with no line breaks and no pipe characters, so it fits a table cell.
+
+## Deliverables
+What the client receives, as a short bullet list or paragraph. Client-facing language that can be placed verbatim in an order form.
+
+## Client Responsibilities
+What the client must provide or do for the item to be delivered, or `None`.
+
+## Service Limits
+The quantities, durations, volumes, or conditions beyond which the item does not apply, or `None`.
+
+## Exclusions
+What the item explicitly does not include, or `None`.
 
 ## Pricing Model
 A Display Name from Pricing Models.
@@ -44,8 +56,8 @@ A Display Name from Item Statuses (`Active` or `Retired`).
 
 - The `#` heading is the item's name and is its reference key. Order forms cite it exactly.
 - Specification language is written once, here, and copied verbatim to order forms. Changing it later does not alter an existing order form.
-- A `Retired` item stays in the file and cannot be added to a new order form.
-- Never delete an item.
+- A `Retired` item stays in the file and cannot be added to a new order form. An order form that is not `Draft` keeps a line item whose item was retired later.
+- Never delete an item. `update-product` adds, edits, and retires items.
 - This file holds no client names, prices negotiated for one client, or other client facts.
 
 ## Vocabularies
@@ -80,8 +92,8 @@ Item Statuses:
 
 ## Checks
 
-- System header with `format: system/products-and-services` and `format_version: 1`.
-- The body is `None`, or every `#` heading is unique and contains `## Overview`, `## Specification`, `## Pricing Model`, `## Pricing Unit`, `## List Price`, `## Frequency`, and `## Status` in that order.
-- `## Overview` and `## Specification` are not `None`, and `## Specification` is a single line without a pipe character.
+- System header with `format: system/products-and-services` and `format_version: 2`.
+- The body is `None`, or every `#` heading is unique and contains `## Overview`, `## Specification`, `## Deliverables`, `## Client Responsibilities`, `## Service Limits`, `## Exclusions`, `## Pricing Model`, `## Pricing Unit`, `## List Price`, `## Frequency`, and `## Status` in that order.
+- `## Overview`, `## Specification`, and `## Deliverables` are not `None`, and `## Specification` is a single line without a pipe character.
 - `## Pricing Model`, `## Frequency`, and `## Status` are Display Names from their vocabularies.
 - `## List Price` is `None` or `<number> <ISO 4217 code>`.

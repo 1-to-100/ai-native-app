@@ -109,6 +109,10 @@ EXTERNAL_FIELDS = [
 PRODUCT_FIELDS = [
     "Overview",
     "Specification",
+    "Deliverables",
+    "Client Responsibilities",
+    "Service Limits",
+    "Exclusions",
     "Pricing Model",
     "Pricing Unit",
     "List Price",
@@ -812,17 +816,17 @@ def lint_external(body: str, users: set[str], findings: list[str], where: str) -
             findings.append(f"ERROR {where} -> # {heading} -> ## Owner: unknown user {owner!r}")
 
 
-def lint_products(body: str, findings: list[str], where: str) -> dict[str, str]:
+def lint_products(body: str, findings: list[str], where: str) -> dict[str, tuple[str, str]]:
     parsed = records(body, findings, where)
-    specs: dict[str, str] = {}
+    specs: dict[str, tuple[str, str]] = {}
     if not parsed:
         return specs
     for heading, subs in parsed.items():
         got = fields_of(subs, PRODUCT_FIELDS, findings, f"{where} -> # {heading}")
         if got is None:
             continue
-        if got["Overview"] == "None" or got["Specification"] == "None":
-            findings.append(f"ERROR {where} -> # {heading}: Overview and Specification are required")
+        if "None" in (got["Overview"], got["Specification"], got["Deliverables"]):
+            findings.append(f"ERROR {where} -> # {heading}: Overview, Specification, and Deliverables are required")
         if "|" in got["Specification"] or "\n" in got["Specification"]:
             findings.append(
                 f"ERROR {where} -> # {heading} -> ## Specification: must be one line without a pipe character"
@@ -832,7 +836,7 @@ def lint_products(body: str, findings: list[str], where: str) -> dict[str, str]:
                 findings.append(f"ERROR {where} -> # {heading} -> ## {name}: {got[name]!r} is not in its vocabulary")
         if got["List Price"] != "None" and not PRICE_RE.match(got["List Price"]):
             findings.append(f"ERROR {where} -> # {heading} -> ## List Price: must be '<number> <CODE>' or None")
-        specs[heading] = got["Specification"]
+        specs[heading] = (got["Specification"], got["Status"])
     return specs
 
 
@@ -860,7 +864,7 @@ def validate_order_form_body(
     body: str,
     where: str,
     folder: Path | None,
-    catalog: dict[str, str] | None,
+    catalog: dict[str, tuple[str, str]] | None,
     user_emails: set[str] | None,
     findings: list[str],
 ) -> None:
@@ -926,8 +930,11 @@ def validate_order_form_body(
         if catalog is not None:
             if name not in catalog:
                 findings.append(f"ERROR {where} -> # Line Items: {name!r} is not in system/products-and-services.md")
-            elif spec != catalog[name]:
-                findings.append(f"ERROR {where} -> # Line Items: {name!r} Specification differs from the catalog")
+            else:
+                if spec != catalog[name][0]:
+                    findings.append(f"ERROR {where} -> # Line Items: {name!r} Specification differs from the catalog")
+                if catalog[name][1] == "Retired" and details and details["Status"] == "Draft":
+                    findings.append(f"ERROR {where} -> # Line Items: {name!r} is Retired and cannot be added to a Draft order form")
 
 
 def lint_backlog(body: str, findings: list[str], where: str) -> None:

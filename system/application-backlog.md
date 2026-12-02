@@ -524,7 +524,7 @@ None
 Catalog maintenance skill: update-product discovery and, optionally, one file per product
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -557,22 +557,25 @@ The catalog is optional. `system/` holds no client fact, and an entry is never d
 The catalog is optional and small until the operator sells more than a few products.
 
 ### Open Points
-- Whether the catalog stays one file or becomes one file per product. Refinement would answer this once the catalog's size is known.
+None
 
 ## Refined Requirement
-None
+The catalog stays one file. The product format moves to version 2 with required `Deliverables`, `Client Responsibilities`, `Service Limits`, and `Exclusions` sections, and an `update-product` skill adds, edits, or retires an item by interview. A `Retired` item cannot appear in a `Draft` order form. References already resolve in `check.py`.
 
 ## Acceptance Criteria
-None
+- `update-product` interviews for every required field and writes the record.
+- A product missing `Deliverables` fails `check.py`.
+- A retired item on a draft order form fails; on a sent or signed order it passes.
+- `check.py` and the tests pass.
 
 ## Plan
-None
+1. Format version 2. 2. `check.py` fields and retired-item check. 3. Tests. 4. `update-product` skill, skills README row, `setup-application` hand-off.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `formats/system/products-and-services.md`, `scripts/check.py`, `scripts/tests/test_check.py`, `.agents/skills/update-product/SKILL.md`, `.agents/skills/README.md`, and `.agents/skills/setup-application/SKILL.md`. Independent review added the retired-item check.
 
 # APP-0011
 ## Title

@@ -100,6 +100,14 @@ PRODUCT_BODY = """# Managed Onboarding
 Guided onboarding for new customers.
 ## Specification
 Vendor provides guided onboarding. Weekly check-ins included.
+## Deliverables
+- A configured workspace and weekly check-ins.
+## Client Responsibilities
+None
+## Service Limits
+Up to 20 users.
+## Exclusions
+Data migration.
 ## Pricing Model
 Per Unit
 ## Pricing Unit
@@ -541,7 +549,7 @@ class CheckTests(unittest.TestCase):
 
     def test_catalog_is_optional_and_validated(self) -> None:
         populate(self.repo)
-        write(self.repo / "system" / "products-and-services.md", system_header("Products and Services", "system/products-and-services") + PRODUCT_BODY)
+        write(self.repo / "system" / "products-and-services.md", system_header("Products and Services", "system/products-and-services", 2) + PRODUCT_BODY)
         readme = self.repo / "system" / "README.md"
         readme.write_text(readme.read_text(encoding="utf-8").replace("| [`users.md`]", "| [`products-and-services.md`](products-and-services.md) | `system/products-and-services` | Catalog. |\n| [`users.md`]"), encoding="utf-8")
         self.assertEqual(run_check(self.repo).returncode, 0)
@@ -549,9 +557,20 @@ class CheckTests(unittest.TestCase):
         path.write_text(path.read_text(encoding="utf-8").replace("Monthly", "Fortnightly"), encoding="utf-8")
         self.assertIn("is not in its vocabulary", run_check(self.repo).stdout)
 
+    def test_catalog_item_requires_deliverables(self) -> None:
+        populate(self.repo)
+        write(
+            self.repo / "system" / "products-and-services.md",
+            system_header("Products and Services", "system/products-and-services", 2)
+            + PRODUCT_BODY.replace("- A configured workspace and weekly check-ins.", "None"),
+        )
+        readme = self.repo / "system" / "README.md"
+        readme.write_text(readme.read_text(encoding="utf-8").replace("| [`users.md`]", "| [`products-and-services.md`](products-and-services.md) | `system/products-and-services` | Catalog. |\n| [`users.md`]"), encoding="utf-8")
+        self.assertIn("Overview, Specification, and Deliverables are required", run_check(self.repo).stdout)
+
     def test_order_form_passes_and_resolves_catalog(self) -> None:
         populate(self.repo)
-        write(self.repo / "system" / "products-and-services.md", system_header("Products and Services", "system/products-and-services") + PRODUCT_BODY)
+        write(self.repo / "system" / "products-and-services.md", system_header("Products and Services", "system/products-and-services", 2) + PRODUCT_BODY)
         readme = self.repo / "system" / "README.md"
         readme.write_text(readme.read_text(encoding="utf-8").replace("| [`users.md`]", "| [`products-and-services.md`](products-and-services.md) | `system/products-and-services` | Catalog. |\n| [`users.md`]"), encoding="utf-8")
         order = self.repo / "clients" / "acme" / "order-form.md"
@@ -562,6 +581,17 @@ class CheckTests(unittest.TestCase):
         self.assertIn("Specification differs from the catalog", run_check(self.repo).stdout)
         order.write_text(order.read_text(encoding="utf-8").replace("Managed Onboarding |", "Unknown Thing |"), encoding="utf-8")
         self.assertIn("is not in system/products-and-services.md", run_check(self.repo).stdout)
+
+    def test_retired_item_blocked_on_draft_order_only(self) -> None:
+        populate(self.repo)
+        write(self.repo / "system" / "products-and-services.md", system_header("Products and Services", "system/products-and-services", 2) + PRODUCT_BODY.replace("## Status\nActive", "## Status\nRetired"))
+        readme = self.repo / "system" / "README.md"
+        readme.write_text(readme.read_text(encoding="utf-8").replace("| [`users.md`]", "| [`products-and-services.md`](products-and-services.md) | `system/products-and-services` | Catalog. |\n| [`users.md`]"), encoding="utf-8")
+        order = self.repo / "clients" / "acme" / "order-form.md"
+        write(order, client_header("Acme — Order Form", "clients/order-form", 2) + ORDER_BODY)
+        self.assertIn("cannot be added to a Draft order form", run_check(self.repo).stdout)
+        order.write_text(order.read_text(encoding="utf-8").replace("## Status\nDraft", "## Status\nSent"), encoding="utf-8")
+        self.assertNotIn("Retired", run_check(self.repo).stdout)
 
     def test_signed_order_requires_signed_date(self) -> None:
         populate(self.repo)
