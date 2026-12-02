@@ -823,3 +823,63 @@ None
 
 ## Resolution
 None
+
+# APP-0015
+## Title
+Tune decision-log detail so it records only substantive decisions that inform future decisions
+
+## Status
+Proposed
+
+## Opened
+2026-12-02
+
+## Request
+### Statement
+Decision logs risk capturing items that are too small, atomic, or tiny. Tune the level of detail captured so the log focuses on substantive decisions that impact and inform future decisions, not every decision.
+
+### Problem and Trigger
+The template's `formats/clients/decision-log.md` says closing an issue in `open-items.md` appends exactly one decision row, so every closed issue becomes a decision regardless of size. An agent reads the log before asking the operator a question, and trivial rows crowd out the ones that settle later questions. The meta application's APP-0027, which would add one row per independent-review finding, prompted the concern. It affects every operator and agent that reads a client's log.
+
+### Desired Outcome
+The format defines a significance test for a decision row and says what is not recorded. A closed issue that settles nothing future work needs closes without a row. Someone checks it by closing one trivial and one substantive issue and finding a row only for the substantive one.
+
+### In Scope
+- The significance test and examples in the decision-log format.
+- Changing the "exactly one row per closed issue" rule.
+- `review-open-issues`, which writes decision rows.
+- A `check.py` change if the rule loosens.
+- A guide for reviewers: record the substantive decisions from a review, not every finding.
+
+### Out of Scope
+- Deleting or rewording existing rows, since history is never edited.
+- The decision-log integrity checks (`APP-0014`).
+- Decision rows in the application's own backlog.
+
+### Mechanisms and Records Affected
+`formats/clients/decision-log.md` and `formats/clients/open-items.md` (the close rule), `.agents/skills/review-open-issues`, `.agents/skills/improve-process` (the review closure), `scripts/check.py` and its tests, and `AGENTS.md`.
+
+### Constraints
+History rows are never removed or reworded, the log stays per client, and no client fact enters `system/`.
+
+### Why Held
+It becomes urgent when a client's log is long enough that an agent stops finding the decisions that matter.
+
+### Open Points
+- The exact significance test. The recommendation is that a decision is recorded only if it changes a document's structure or a rule, or would plausibly change how a future question is answered.
+- Whether an issue closed with no row is still recorded somewhere, such as a line on the closed issue.
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
