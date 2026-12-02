@@ -337,11 +337,11 @@ The user approves the connection in the agent environment.
     )
     write(
         repo / "clients" / "acme" / "open-items.md",
-        client_header("Acme — Open Items", "clients/open-items", 4) + OPEN_ITEMS,
+        client_header("Acme — Open Items", "clients/open-items", 5) + OPEN_ITEMS,
     )
     write(
         repo / "clients" / "acme" / "decision-log.md",
-        client_header("Acme — Decision Log", "clients/decision-log", 3)
+        client_header("Acme — Decision Log", "clients/decision-log", 4)
         + """# Decisions
 | # | Date | Area | Decision | Source |
 | --- | --- | --- | --- | --- |
@@ -424,14 +424,39 @@ class CheckTests(unittest.TestCase):
         result = run_check(self.repo)
         self.assertIn("Retired user must have Assigned Clients of None", result.stdout)
 
-    def test_closed_issue_requires_decision(self) -> None:
+    def test_closed_issue_requires_decision_or_marker(self) -> None:
         populate(self.repo)
         write(
             self.repo / "clients" / "acme" / "decision-log.md",
-            client_header("Acme — Decision Log", "clients/decision-log", 3) + "# Decisions\nNone\n",
+            client_header("Acme — Decision Log", "clients/decision-log", 4) + "# Decisions\nNone\n",
         )
         result = run_check(self.repo)
-        self.assertIn("closed issue 1", result.stdout)
+        self.assertIn("closed issue 1 has no decision row", result.stdout)
+
+    def test_closed_issue_with_no_decision_marker_passes(self) -> None:
+        populate(self.repo)
+        write(
+            self.repo / "clients" / "acme" / "decision-log.md",
+            client_header("Acme — Decision Log", "clients/decision-log", 4) + "# Decisions\nNone\n",
+        )
+        path = self.repo / "clients" / "acme" / "open-items.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("Written to client.md and decision 1.", text)
+        path.write_text(
+            text.replace("Written to client.md and decision 1.", "No decision recorded: wording fix only.", 1),
+            encoding="utf-8",
+        )
+        result = run_check(self.repo)
+        self.assertNotIn("closed issue", result.stdout)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_closed_issue_cited_twice_fails(self) -> None:
+        populate(self.repo)
+        out = self._decision_log(
+            "| 1 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n"
+            "| 2 | 2026-10-23 | Client | Again. | open-items #1 |\n"
+        )
+        self.assertIn("closed issue 1 must be cited by at most one decision", out)
 
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)
@@ -655,7 +680,7 @@ class CheckTests(unittest.TestCase):
     def _decision_log(self, rows: str, extra: str = "") -> str:
         write(
             self.repo / "clients" / "acme" / "decision-log.md",
-            client_header("Acme — Decision Log", "clients/decision-log", 3)
+            client_header("Acme — Decision Log", "clients/decision-log", 4)
             + "# Decisions\n| # | Date | Area | Decision | Source |\n| --- | --- | --- | --- | --- |\n"
             + rows
             + extra,

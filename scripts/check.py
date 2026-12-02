@@ -198,6 +198,7 @@ STAGE_SECTIONS = [
 IN_FLIGHT_COLUMNS = ["#", "Opened", "Process", "Stage", "Responsible", "Updated", "Status Notes"]
 COMPLETED_COLUMNS = ["#", "Opened", "Completed", "Process", "Outcome", "Status Notes"]
 OPEN_COLUMNS = ["#", "Opened", "Area", "Issue", "Next Step"]
+NO_DECISION_MARKER = "No decision recorded:"
 CLOSED_COLUMNS = ["#", "Opened", "Closed", "Area", "Issue", "Resolution"]
 SECRET_RE = re.compile(
     r"(?i)\b(password|api[_-]?key|secret|access[_-]?token|token)\b\s*[:=]\s*\S+"
@@ -1079,16 +1080,16 @@ def validate_client_body(body: str, where: str, findings: list[str]) -> None:
 
 def validate_open_items(
     body: str, findings: list[str], where: str, user_emails: set[str] | None
-) -> tuple[set[int], set[int]]:
-    """Validate the four open-items tables. Returns (all ids, closed issue ids)."""
+) -> tuple[set[int], dict[int, str]]:
+    """Validate the four open-items tables. Returns (all ids, closed issue id -> Resolution)."""
     expected = ["In Flight", "Completed", "Open", "Closed"]
     secs = parse_sections(body, 1)
     if [heading for heading, _ in secs] != expected:
         findings.append(f"ERROR {where}: # sections must be {expected}")
-        return set(), set()
+        return set(), {}
     processes = process_map()
     all_ids: set[int] = set()
-    closed_ids: set[int] = set()
+    closed_ids: dict[int, str] = {}
     columns = {
         "In Flight": IN_FLIGHT_COLUMNS,
         "Completed": COMPLETED_COLUMNS,
@@ -1143,7 +1144,7 @@ def validate_open_items(
                 if name == "Open":
                     area = row[2]
                 else:
-                    closed_ids.add(number)
+                    closed_ids[number] = row[5]
                     if not valid_date(row[2]):
                         findings.append(f"ERROR {table_where}: Closed must be YYYY-MM-DD")
                     area = row[3]
@@ -1177,7 +1178,7 @@ def validate_decision_log(body: str, findings: list[str], where: str) -> list[tu
 
 
 def cross_check_decisions(
-    closed_ids: set[int], all_ids: set[int], sources: list[tuple[str, str]], findings: list[str], where: str
+    closed_ids: dict[int, str], all_ids: set[int], sources: list[tuple[str, str]], findings: list[str], where: str
 ) -> None:
     cited: dict[int, int] = {}
     for decision_number, source in sources:
@@ -1194,8 +1195,13 @@ def cross_check_decisions(
         if issue_id not in all_ids:
             findings.append(f"ERROR {where}: decision #{decision_number} cites missing issue {issue_id}")
     for issue_id in sorted(closed_ids):
-        if cited.get(issue_id, 0) != 1:
-            findings.append(f"ERROR {where}: closed issue {issue_id} must be cited by exactly one decision")
+        count = cited.get(issue_id, 0)
+        if count > 1:
+            findings.append(f"ERROR {where}: closed issue {issue_id} must be cited by at most one decision")
+        elif count == 0 and not closed_ids[issue_id].startswith(NO_DECISION_MARKER):
+            findings.append(
+                f"ERROR {where}: closed issue {issue_id} has no decision row, so its Resolution must start with {NO_DECISION_MARKER!r}"
+            )
 
 
 def lint_client_folder(
@@ -1221,7 +1227,7 @@ def lint_client_folder(
         bodies[filename] = body
     if "client.md" in bodies:
         validate_client_body(bodies["client.md"], rel(folder / "client.md"), findings)
-    all_ids, closed_ids = set(), set()
+    all_ids, closed_ids = set(), {}
     if "open-items.md" in bodies:
         all_ids, closed_ids = validate_open_items(
             bodies["open-items.md"], findings, rel(folder / "open-items.md"), user_emails

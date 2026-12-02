@@ -697,7 +697,7 @@ Implemented in `formats/clients/decision-log.md` (version 3, numbering and one-l
 Tune decision-log detail so it records only substantive decisions that inform future decisions
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -734,20 +734,31 @@ History rows are never removed or reworded, the log stays per client, and no cli
 It becomes urgent when a client's log is long enough that an agent stops finding the decisions that matter.
 
 ### Open Points
-- The exact significance test. The recommendation is that a decision is recorded only if it changes a document's structure or a rule, or would plausibly change how a future question is answered.
-- Whether an issue closed with no row is still recorded somewhere, such as a line on the closed issue.
+None
 
 ## Refined Requirement
-None
+A decision row is recorded only if it changes a document's structure or a rule, or would plausibly change how a future question is answered. Typo and wording fixes, values that merely confirm a source, and one row per review finding are not recorded. An issue closed without a row has a `Resolution` starting `No decision recorded:` plus a short reason. This replaces the "exactly one row per closed issue" rule. `open-items` moves to version 5 and `decision-log` to version 4.
 
 ## Acceptance Criteria
-None
+- The decision-log format defines the significance test and the not-recorded list.
+- A trivial issue closed with the `No decision recorded:` marker and no row passes `check.py`.
+- A substantive issue closed with a row passes.
+- A closed issue with neither a row nor the marker fails.
+- A closed issue cited by two decisions fails.
+- `check.py` and the tests pass.
+- Out of scope: editing existing rows, the integrity checks, and decision rows in the application backlog.
 
 ## Plan
-None
+1. `formats/clients/open-items.md` to version 5 with the new close rule and check.
+2. `formats/clients/decision-log.md` to version 4 with the significance test, examples, at-most-one rule, check and reviewer guide.
+3. `scripts/check.py` `cross_check_decisions` takes closed issues' resolutions and enforces the new rule.
+4. `scripts/tests/test_check.py` fixtures and tests.
+5. `.agents/skills/review-open-issues/SKILL.md` decision step.
+6. `.agents/skills/improve-process/SKILL.md` review-finding note.
+7. Check `AGENTS.md`; expect no change.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `formats/clients/decision-log.md` (version 4, significance test), `formats/clients/open-items.md` (version 5, `No decision recorded:` closure), `scripts/check.py` and `scripts/tests/test_check.py` (at-most-one citation and marker check, three new tests), `.agents/skills/review-open-issues/SKILL.md` and `.agents/skills/improve-process/SKILL.md`. Independent review found one missed Purpose sentence, which it fixed.
