@@ -712,6 +712,11 @@ def check_skills(findings: list[str]) -> int:
             findings.append(f"ERROR {rel(path)}: front matter name must be {folder.name!r}")
         if not fields.get("description"):
             findings.append(f"ERROR {rel(path)}: front matter description is empty")
+        summary = fields.get("summary", "")
+        if not summary:
+            findings.append(f"ERROR {rel(path)}: front matter summary is missing or empty")
+        elif len(summary.split()) > 25:
+            findings.append(f"ERROR {rel(path)}: front matter summary is {len(summary.split())} words; the limit is 25")
         skill_roles = [slug.strip() for slug in fields.get("roles", "").split(",") if slug.strip()]
         if not skill_roles:
             findings.append(f"ERROR {rel(path)}: front matter roles is missing or empty; list Active role slugs, comma separated")

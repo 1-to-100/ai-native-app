@@ -2,6 +2,7 @@
 name: whats-next
 description: Find the in-flight process steps across a user's assigned clients that match the user's role, let the user take them on, and walk each one to its graduation criteria.
 roles: system-administrator, sales, customer-success-manager
+summary: Find the in-flight process steps that match a user's role, let them take steps on, and walk each to its graduation criteria.
 ---
 
 # whats-next

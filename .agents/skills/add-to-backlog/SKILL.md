@@ -2,6 +2,7 @@
 name: add-to-backlog
 description: Grill the operator until one application feature request or issue is fully specified in the backlog's typed Request subsections, then add it to system/application-backlog.md without implementing it.
 roles: system-administrator
+summary: Interview the operator until one application change is fully specified, then record it as a Proposed backlog item without implementing it.
 ---
 
 # add-to-backlog

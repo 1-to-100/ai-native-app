@@ -2,6 +2,7 @@
 name: process-backlog
 description: Triage the whole application backlog with the operator, then take each accepted item through a finalized plan, implementation, fresh-context review, closure, and commit.
 roles: system-administrator
+summary: Triage the owner's backlog items, then plan, implement, review, close, and commit each accepted item.
 ---
 
 # process-backlog

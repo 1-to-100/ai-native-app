@@ -158,7 +158,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -195,19 +195,22 @@ It depends on the `roles` key and the Process Skill mapping. It becomes urgent w
 None
 
 ## Refined Requirement
-None
+A read-only my-skills skill lists the skills a role can use, grouped by process with each Process Skill marked as the place to start. With no argument it uses the invoker's primary role; a role slug or all selects others. Every skill carries a front-matter summary of at most 25 words, enforced by check.py.
 
 ## Acceptance Criteria
-None
+- my-skills lists skills whose roles include the chosen role, grouped by process, and leaves the working tree unchanged.
+- A skill with a missing, empty, or over-25-word summary fails check.py.
+- Every current skill has a summary.
+- check.py and the tests pass.
 
 ## Plan
-None
+1. New .agents/skills/my-skills/SKILL.md and README row. 2. summary key rule in .agents/skills/AGENTS.md. 3. check.py summary check. 4. Summary on every skill. 5. Tests.
 
 ## Dependencies
 - APP-0002
 
 ## Resolution
-None
+Implemented in `.agents/skills/my-skills/SKILL.md`, `.agents/skills/README.md`, `.agents/skills/AGENTS.md`, every `.agents/skills/*/SKILL.md`, `scripts/check.py`, and `scripts/tests/test_check.py`. Independent review found no misses.
 
 # APP-0004
 ## Title

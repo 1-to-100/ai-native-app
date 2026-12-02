@@ -2,6 +2,7 @@
 name: setup-user
 description: Add or edit a user, coordinate that person's primary role and assigned clients, and have the operator validate that the user's external-system accounts exist. Front end for setting up a user.
 roles: system-administrator
+summary: Add or edit a user, set their role and assigned clients, and validate their external-system accounts.
 ---
 
 # setup-user

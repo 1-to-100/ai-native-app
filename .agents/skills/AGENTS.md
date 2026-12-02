@@ -2,7 +2,7 @@
 
 The folders here are the procedural skills agents execute. Each skill is `.agents/skills/<name>/SKILL.md`.
 
-- A skill has YAML front matter with `name` equal to the folder name, a non-empty `description`, and `roles`, a comma-separated list of `Active` role slugs from `system/user-roles.md` that can use it (for example `roles: system-administrator, sales`), then `## When to use`, `## Inputs`, `## Reads`, `## Procedure`, `## Writes`, `## Stops when`, and `## Never`.
+- A skill has YAML front matter with `name` equal to the folder name, a non-empty `description`, and `roles`, a comma-separated list of `Active` role slugs from `system/user-roles.md` that can use it (for example `roles: system-administrator, sales`), and `summary`, one sentence of at most 25 words saying what the skill does, then `## When to use`, `## Inputs`, `## Reads`, `## Procedure`, `## Writes`, `## Stops when`, and `## Never`.
 - A skill executes a stage of a process defined in a lifecycle stage file under `process/`, or a shipped procedure that carries its own stage rules. It does not restate the format schema or quietly widen the process.
 - When a skill and a format disagree, the format wins. Update the skill, or change the format first through `improve-process`.
 - Add, rename, or remove a skill only together with a row in `.agents/skills/README.md` and a run of `python3 scripts/setup-scripts.py`.

@@ -2,6 +2,7 @@
 name: client-status
 description: Report everything in flight, open, and recently completed for one client from its open-items.md, without changing any governed file.
 roles: system-administrator, sales, customer-success-manager
+summary: Report what is in flight, open, and recently completed for one client, without changing any governed file.
 ---
 
 # client-status

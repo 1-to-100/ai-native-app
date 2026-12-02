@@ -2,6 +2,7 @@
 name: update-product
 description: Add, edit, or retire one item in the optional products and services catalog by interviewing the operator for every field the format requires, then record it in system/products-and-services.md.
 roles: system-administrator, sales
+summary: Add, edit, or retire one catalog product or service by interviewing for every required field.
 ---
 
 # update-product

@@ -2,6 +2,7 @@
 name: setup-client
 description: Build a complete client folder under clients/ from whatever information the operator provides, then interview the operator to fill every blank required field and validate with check.py.
 roles: customer-success-manager
+summary: Build a complete client folder from whatever the operator provides, then interview to fill every blank required field.
 ---
 
 # setup-client

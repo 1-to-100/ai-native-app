@@ -2,6 +2,7 @@
 name: review-open-issues
 description: Walk one client's open issues (the Open queue of open-items.md) one at a time, recommend a resolution from the client folder, and record accepted decisions.
 roles: customer-success-manager
+summary: Walk one client's open issues one at a time, recommend a resolution, and record each accepted decision.
 ---
 
 # review-open-issues

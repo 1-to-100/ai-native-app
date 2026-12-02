@@ -2,6 +2,7 @@
 name: setup-application
 description: Configure shared system records, complete reserved framework files, and set this repository up from scratch when those files are missing.
 roles: system-administrator
+summary: Configure the shared system records and framework files, or set the repository up from scratch.
 ---
 
 # setup-application

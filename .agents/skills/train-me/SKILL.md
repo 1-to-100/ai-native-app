@@ -2,6 +2,7 @@
 name: train-me
 description: Teach one recorded user the application scope, their role, the format and process concepts, and the operating rules.
 roles: system-administrator, sales, customer-success-manager
+summary: Teach one user the application scope, their role, the formats and processes, and the operating rules.
 ---
 
 # train-me

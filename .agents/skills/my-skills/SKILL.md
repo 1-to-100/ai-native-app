@@ -1,0 +1,52 @@
+---
+name: my-skills
+description: Show a user the skills their role can use, grouped by process with each process's Process Skill marked as the place to start. Read-only.
+roles: system-administrator, sales, customer-success-manager
+summary: Show the skills a role can use, grouped by process, with each process's Process Skill marked as the place to start.
+---
+
+# my-skills
+
+## When to use
+
+Use this skill when a user wants to know which skills their role can use, most of all right after being assigned a role. Use `train-me` for the full interactive curriculum.
+
+## Boundaries
+
+- **Entry.** The operator or user invokes it with no argument, a role slug, or `all`.
+- **Graduation.** The list is presented and the working tree is unchanged.
+- **Unknown user.** No record in `system/users.md` has the invoker's email. Ask for a role slug instead.
+- **Unknown role.** The slug is not an `Active` role in `system/user-roles.md`. List the Active roles and stop.
+- This skill is read-only. It writes no governed file and creates no file.
+
+## Inputs
+
+- Optional argument: nothing (the invoker's primary role), a role slug, or `all` (every `Active` role).
+- The invoker's email address, asked once if it is not known and no argument is given.
+
+## Reads
+
+- `system/users.md` (the invoker's record only) and `system/user-roles.md`.
+- The front matter (`roles`, `summary`) of every `.agents/skills/*/SKILL.md`.
+- The lifecycle stage files in `process/`, for each stage's `#### Stage Skill` and each process's `## Process Skill`.
+
+## Procedure
+
+1. **Resolve the roles.** With no argument, find the invoker's record in `system/users.md` by email and take its `## Primary Role`. With a slug, use that role. With `all`, use every `Active` role.
+2. **Collect the skills.** For each role, take every skill whose `roles` includes it.
+3. **Group them.** Put each skill under the process whose stages name it, or `General` when no stage names it. List skills that serve every `Active` role first. Mark a process's `## Process Skill` as `start here`.
+4. **Present.** For each skill give its name and its `summary`. Say how to invoke it in the target environment from `AGENTS.md`.
+
+## Writes
+
+None. The working tree is unchanged.
+
+## Stops when
+
+The skills are presented, or the role or user cannot be resolved and the invoker was told why.
+
+## Never
+
+- Never write, create, or edit any file.
+- Never read another user's record or any client folder.
+- Never list a skill whose `roles` does not include the role shown.

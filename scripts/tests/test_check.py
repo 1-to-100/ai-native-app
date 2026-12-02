@@ -661,7 +661,7 @@ class CheckTests(unittest.TestCase):
         name = "run-lead-qualification"
         write(
             self._skill_path(name),
-            f"---\nname: {name}\ndescription: Track lead qualification runs.\nroles: operator\n---\n\n# {name}\n\n"
+            f"---\nname: {name}\ndescription: Track lead qualification runs.\nroles: operator\nsummary: Track lead qualification runs.\n---\n\n# {name}\n\n"
             "## When to use\nx\n## Inputs\nx\n## Reads\nx\n## Procedure\nx\n## Writes\nx\n## Stops when\nx\n## Never\nx\n" + body,
         )
         readme = self.repo / ".agents" / "skills" / "README.md"
@@ -688,6 +688,32 @@ class CheckTests(unittest.TestCase):
         populate(self.repo)
         self._make_process_skill("## Modes\n`open` and `status`.\n## Progress Record\nIn open-items.md.\n")
         self.assertIn("'## Modes' must name `resume`", run_check(self.repo).stdout)
+
+    def _set_skill_summary(self, line: str | None) -> str:
+        path = self._skill_path()
+        text = path.read_text(encoding="utf-8")
+        import re as _re
+        text = _re.sub(r"\nsummary: [^\n]*\n", "\n" + (f"{line}\n" if line is not None else ""), text, count=1)
+        path.write_text(text, encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    def test_skill_summary_missing_fails(self) -> None:
+        self.assertIn("front matter summary is missing or empty", self._set_skill_summary(None))
+
+    def test_skill_summary_empty_fails(self) -> None:
+        self.assertIn("front matter summary is missing or empty", self._set_skill_summary("summary:"))
+
+    def test_skill_summary_over_25_words_fails(self) -> None:
+        out = self._set_skill_summary("summary: " + " ".join(["word"] * 26))
+        self.assertIn("summary is 26 words; the limit is 25", out)
+
+    def test_skill_summary_of_25_words_passes(self) -> None:
+        out = self._set_skill_summary("summary: " + " ".join(["word"] * 25))
+        self.assertNotIn("summary", out)
+
+    def test_my_skills_is_read_only(self) -> None:
+        text = (ROOT / ".agents" / "skills" / "my-skills" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("## Writes\n\nNone.", text)
 
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)

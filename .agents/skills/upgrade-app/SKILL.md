@@ -2,6 +2,7 @@
 name: upgrade-app
 description: Plan and apply an upgrade from the current template application, then independently review the result.
 roles: system-administrator
+summary: Plan and apply an upgrade to the current template application, then review the result independently.
 ---
 
 # upgrade-app
