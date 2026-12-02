@@ -7,11 +7,13 @@ Usage:
   python3 scripts/check.py --staged         # require updated/updated_by changes on staged data docs
   python3 scripts/check.py --root <path>    # lint another checkout (used by tests)
 
+Scope: with no argument it checks the framework and only the client folders changed since the remote main branch (all clients when an input every client lints against changed, or when git cannot say). `--all` checks everything, `--framework` checks no client folder, and a client slug checks that folder only.
 Reports findings as ERROR or WARN; never edits a file. Exit code 1 on any ERROR.
 """
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import re
 import subprocess
 import sys
@@ -231,6 +233,8 @@ def configure(root: Path) -> None:
     SYSTEM_DIR = ROOT / "system"
     SKILLS_DIR = ROOT / ".agents" / "skills"
     SCRIPTS_DIR = ROOT / "scripts"
+    process_map.cache_clear()
+    gitignored.cache_clear()
 
 
 def rel(path: Path) -> str:
@@ -426,6 +430,7 @@ def lifecycle_files() -> list[Path]:
     return sorted(path for path in PROCESS_DIR.glob("*.md") if path.name not in {"README.md", "AGENTS.md"})
 
 
+@functools.lru_cache(maxsize=None)
 def process_map() -> dict[str, dict[str, tuple[str, list[str]]]]:
     """Every process name under process/ mapped to its stage headings and parsed owners. Reports nothing."""
     processes: dict[str, dict[str, tuple[str, list[str]]]] = {}
@@ -540,6 +545,7 @@ def inventory_files(folder: Path, pattern: str, skip: set[str]) -> set[str]:
     return {path.name for path in folder.glob(pattern) if path.name not in skip}
 
 
+@functools.lru_cache(maxsize=None)
 def gitignored(path: Path) -> bool:
     """True when path is ignored. Works in a checkout and in a copy that has .gitignore but no .git."""
     try:
@@ -1356,6 +1362,52 @@ def parse_args(argv: list[str]) -> tuple[Path, list[str], set[str]]:
     return root, args, flags
 
 
+WIDENING_PREFIXES = (
+    "formats/clients/",
+    "formats/system/",
+    "formats/external/",
+    "process/",
+    "clients/README.md",
+    "system/users.md",
+    "system/user-roles.md",
+    "system/products-and-services.md",
+    "system/external-systems.md",
+    "scripts/check.py",
+)
+
+
+def git_lines(*args: str) -> list[str] | None:
+    try:
+        completed = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)
+    except OSError:
+        return None
+    if completed.returncode != 0:
+        return None
+    return [line for line in completed.stdout.splitlines() if line]
+
+
+def changed_clients(all_clients: list[str]) -> tuple[set[str] | None, str]:
+    """Return the client slugs changed since the remote main branch, or None for every client, with a reason."""
+    base = None
+    for ref in ("origin/main", "origin/master"):
+        found = git_lines("merge-base", "HEAD", ref)
+        if found:
+            base = found[0]
+            break
+    if base is None:
+        return None, "no remote main branch to compare with"
+    changed = git_lines("diff", "--name-only", base)
+    untracked = git_lines("ls-files", "--others", "--exclude-standard")
+    if changed is None or untracked is None:
+        return None, "git could not list the changes"
+    files = changed + untracked
+    for name in files:
+        if name.startswith(WIDENING_PREFIXES):
+            return None, f"{name} changed and every client lints against it"
+    slugs = {parts[1] for name in files if (parts := name.split("/")) and parts[0] == "clients" and len(parts) > 2}
+    return slugs & set(all_clients), "changed since the remote main branch"
+
+
 def main(argv: list[str]) -> int:
     root, args, flags = parse_args(argv)
     configure(root)
@@ -1364,12 +1416,14 @@ def main(argv: list[str]) -> int:
     versions = load_formats(findings)
     checked = len(versions)
 
+    all_clients = sorted(path.name for path in CLIENTS_DIR.iterdir() if path.is_dir()) if CLIENTS_DIR.is_dir() else []
     if args:
-        folder = CLIENTS_DIR / args[0]
-        if not folder.is_dir():
-            print(f"ERROR clients/{args[0]}: no such client folder")
-            return 1
-        checked += lint_client_folder(folder, args[0], versions, findings, headers)
+        for slug in args:
+            if not (CLIENTS_DIR / slug).is_dir():
+                print(f"ERROR clients/{slug}: no such client folder")
+                return 1
+        for slug in args:
+            checked += lint_client_folder(CLIENTS_DIR / slug, slug, versions, findings, headers)
     else:
         checked += check_global_context(versions, findings)
         checked += check_processes(findings)
@@ -1378,9 +1432,16 @@ def main(argv: list[str]) -> int:
         check_reserved(findings)
         check_stale_references(versions, findings)
         checked += lint_system(versions, findings, headers)
-        if CLIENTS_DIR.is_dir():
-            for folder in sorted(path for path in CLIENTS_DIR.iterdir() if path.is_dir()):
-                checked += lint_client_folder(folder, folder.name, versions, findings, headers)
+        if "--all" in flags:
+            selected = all_clients
+        elif "--framework" in flags:
+            selected = []
+        else:
+            changed, reason = changed_clients(all_clients)
+            selected = all_clients if changed is None else sorted(changed)
+            print(f"scope: framework and {len(selected)} of {len(all_clients)} client folder(s) ({reason}); --all checks everything")
+        for slug in selected:
+            checked += lint_client_folder(CLIENTS_DIR / slug, slug, versions, findings, headers)
 
     if "--staged" in flags:
         check_staged(headers, findings)

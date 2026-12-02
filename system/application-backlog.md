@@ -340,7 +340,7 @@ Chore
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -377,19 +377,24 @@ The template has few clients, so it is fast now. It becomes urgent as clients ac
 None
 
 ## Refined Requirement
-None
+The standard check.py run checks the framework and only the client folders changed since the remote main branch, widening to every client with a reason line when an input every client lints against changed or git cannot say. --all, --framework, and named slugs are supported, hot paths are cached, and scripts/run-tests.py splits the suite across workers with a live-tree test only under --full. improve-process and process-backlog run the full check at merge.
 
 ## Acceptance Criteria
-None
+- Standard run prints a scope line and skips unchanged clients.
+- A shared-input change widens to every client with a reason.
+- --all prints what the old run printed; --framework and named slugs work.
+- run-tests.py runs the suite in parallel and --full adds the live-tree test.
+- check.py and the tests pass.
+- Root AGENTS.md is deliberately unchanged: its check instruction stays correct and editing it would force a global-context version bump.
 
 ## Plan
-None
+1. Scope selection, flags and caching in scripts/check.py. 2. scripts/run-tests.py and trimmed fixtures. 3. Tests. 4. scripts/README.md. 5. improve-process and process-backlog run check.py --all.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `scripts/check.py`, `scripts/run-tests.py`, `scripts/tests/test_check.py`, `scripts/README.md`, `.agents/skills/improve-process/SKILL.md`, and `.agents/skills/process-backlog/SKILL.md`. Root `AGENTS.md` was deliberately left unchanged. Review added `clients/README.md` to the widening inputs.
 
 # APP-0007
 ## Title

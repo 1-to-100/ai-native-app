@@ -2,6 +2,7 @@
 """Regression tests for scripts/check.py against temporary repository copies."""
 from __future__ import annotations
 
+import os
 import shutil
 import re
 import subprocess
@@ -27,7 +28,7 @@ def copy_repo(destination: Path) -> None:
     shutil.copytree(
         ROOT,
         destination,
-        ignore=shutil.ignore_patterns(".git", "tmp", ".claude", "__pycache__", "*.pyc", ".DS_Store"),
+        ignore=shutil.ignore_patterns(".git", "tmp", ".claude", "__pycache__", "*.pyc", ".DS_Store", "tests", "upgrades"),
         dirs_exist_ok=False,
     )
 
@@ -371,6 +372,7 @@ class CheckTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
+    @unittest.skipUnless(os.environ.get("CHECK_FULL") == "1", "live-tree test: run scripts/run-tests.py --full")
     def test_real_repository_passes(self) -> None:
         result = subprocess.run(["python3", str(CHECK)], text=True, capture_output=True, check=False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -496,6 +498,42 @@ class CheckTests(unittest.TestCase):
         )
         out = run_check(self.repo).stdout
         self.assertIn("is Retired; reassign the open item", out)
+
+    def _commit_baseline(self) -> None:
+        populate(self.repo)
+        git = ["git", "-c", "user.email=operator@example.com", "-c", "user.name=Operator"]
+        subprocess.run(["git", "add", "-A"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run([*git, "commit", "-q", "-m", "baseline"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=self.repo, check=True)
+
+    def test_standard_run_skips_unchanged_clients(self) -> None:
+        self._commit_baseline()
+        out = run_check(self.repo).stdout
+        self.assertIn("scope: framework and 0 of 1 client folder(s)", out)
+
+    def test_standard_run_checks_changed_client_only_when_it_changes(self) -> None:
+        self._commit_baseline()
+        path = self.repo / "clients" / "acme" / "client.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\n# Stray\n", encoding="utf-8")
+        standard = run_check(self.repo)
+        self.assertIn("1 of 1 client folder(s)", standard.stdout)
+        self.assertEqual(standard.returncode, 1)
+        self.assertEqual(run_check(self.repo, "--framework").returncode, 0)
+        self.assertEqual(run_check(self.repo, "--all").returncode, 1)
+        self.assertEqual(run_check(self.repo, "acme").returncode, 1)
+
+    def test_shared_input_change_widens_to_every_client(self) -> None:
+        self._commit_baseline()
+        path = self.repo / "formats" / "clients" / "decision-log.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        out = run_check(self.repo).stdout
+        self.assertIn("1 of 1 client folder(s) (formats/clients/decision-log.md changed and every client lints against it)", out)
+
+    def test_all_run_prints_no_scope_line(self) -> None:
+        populate(self.repo)
+        out = run_check(self.repo, "--all").stdout
+        self.assertNotIn("scope:", out)
+        self.assertIn("document(s) checked", out)
 
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)

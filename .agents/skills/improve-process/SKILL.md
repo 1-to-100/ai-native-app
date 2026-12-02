@@ -12,7 +12,7 @@ Use this skill when the operator wants to change how the application works, add 
 ## Boundaries
 
 - **Entry.** The operator invokes this skill with a change request, or `process-backlog` hands over one backlog item whose requirement and plan are ready for implementation.
-- **Graduation.** The operator approved the plan, the final review subagent finished, affected mechanisms and active documents agree, and `python3 scripts/setup-scripts.py --check` and `python3 scripts/check.py` exit with zero errors.
+- **Graduation.** The operator approved the plan, the final review subagent finished, affected mechanisms and active documents agree, and `python3 scripts/setup-scripts.py --check` and `python3 scripts/check.py --all` exit with zero errors.
 - **Accepted and applied.** The working tree is ready for the operator to review and commit.
 - **Plan revised.** The operator changes the plan at the approval gate. Implementation does not start until the revised plan is approved.
 - **Proposal rejected.** The operator declines the plan. Governed files stay as they were before this run.
@@ -47,7 +47,7 @@ Use this skill when the operator wants to change how the application works, add 
    Write the plan to `tmp/improve-process-plan.md`. The plan lists files, schema or stage changes, and the order of edits. Present it in chat. **Wait for explicit approval.** Silence, partial agreement, and a request to keep talking are not approval. When `process-backlog` hands over a plan the operator already finalized in that skill's dialog, that finalization is the approval: present only what this step would change, if anything, and ask again only when it changed. On rejection, stop with no governed file changed. On revision, update the plan and ask again.
 3. **Prepare the parallel review.** After approval, give a fresh-context subagent only the approved requirement and the approved plan. That subagent writes `tmp/improve-process-review-plan.md`: the checks it will use to decide whether the requirement was implemented. It does not edit governed files and it does not see the implementation chat.
 4. **Implement the plan.** While that review plan is being written, apply the approved plan in this session. Edit formats before the documents that follow them, bump versions, migrate active files, update inventories, and update `scripts/check.py`. Set `updated` to today and `updated_by` to the operator email on every governed data file touched. Do not expand into work the plan did not approve.
-5. **Run the review and fix gaps.** When implementation and the review plan are both complete, give a second fresh-context subagent the review plan and the resulting diff. That subagent checks the result against the plan and fixes verified misses. It does not add scope. Review findings are not each a decision-log row; record only the substantive decisions the review reaches. Repeat the review once if its fixes could have missed a related file. Then run `python3 scripts/setup-scripts.py` and `python3 scripts/check.py` until both exit 0.
+5. **Run the review and fix gaps.** When implementation and the review plan are both complete, give a second fresh-context subagent the review plan and the resulting diff. That subagent checks the result against the plan and fixes verified misses. It does not add scope. Review findings are not each a decision-log row; record only the substantive decisions the review reaches. Repeat the review once if its fixes could have missed a related file. Then run `python3 scripts/setup-scripts.py` and the full `python3 scripts/check.py --all` until both exit 0, and run `python3 scripts/run-tests.py --full` when `scripts/` changed.
 6. **Report.** Summarize the requirement, the plan path, the files changed, and any review fix. Leave the working tree for the operator to review and commit. Do not commit unless the operator asked for a commit in this session.
 
 ## Writes
@@ -57,7 +57,7 @@ Use this skill when the operator wants to change how the application works, add 
 
 ## Stops when
 
-The operator rejects the plan, in which case no governed file from this run has been edited. Or the operator approved the plan, the final review subagent finished, and `python3 scripts/setup-scripts.py --check` and `python3 scripts/check.py` pass with zero errors.
+The operator rejects the plan, in which case no governed file from this run has been edited. Or the operator approved the plan, the final review subagent finished, and `python3 scripts/setup-scripts.py --check` and `python3 scripts/check.py --all` pass with zero errors.
 
 ## Never
 
