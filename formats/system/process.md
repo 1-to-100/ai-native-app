@@ -1,8 +1,8 @@
-# Format: system/process (version 3)
+# Format: system/process (version 4)
 
 ## Purpose
 
-Defines a lifecycle stage file: one file per customer lifecycle stage (for example marketing, sales, onboarding, account management, or delivery) holding one or more business processes. Each process is a sequence of discrete, handoff-sized stages with explicit entry criteria, an owner, a description, graduation criteria, branching or terminal outcomes, and the skills that implement each stage, plus the system of record where the process is modeled and the role that supervises it.
+Defines a lifecycle stage file: one file per customer lifecycle stage (for example marketing, sales, onboarding, account management, or delivery) holding one or more business processes. Each process is a sequence of discrete, handoff-sized stages with explicit entry criteria, an owner, a description, graduation criteria, branching or terminal outcomes, and the one skill that implements each stage, an optional master Process Skill, plus the system of record where the process is modeled and the role that supervises it.
 
 ## Location
 
@@ -14,7 +14,7 @@ No YAML front matter. The first line is `# Lifecycle Stage: <slug> (version N)`,
 
 ## Body
 
-One `# <Process Name>` section per process in the lifecycle stage. A process name is Title Case prose, is unique across every file in `process/`, and is the text every other document uses to reference the process. Each process contains the ten `##` sections below in exact order:
+One `# <Process Name>` section per process in the lifecycle stage. A process name is Title Case prose, is unique across every file in `process/`, and is the text every other document uses to reference the process. Each process contains the ten `##` sections below in exact order, optionally followed by an eleventh, `## Process Skill`:
 
 ```markdown
 # <Process Name>
@@ -41,7 +41,7 @@ When Mode is `Repository Markdown`, the repository path(s) and governing format 
 A bullet list of the documents, contracts, or signals required before Stage 1 can begin.
 
 ## Stages
-One `### Stage N: <Stage Name>` section per discrete stage in execution order (starting at `Stage 1`). Every stage must be small enough for a single session to execute and hand off via a durable artifact. Each stage contains the six `####` subsections below in exact order:
+One `### Stage N: <Stage Name>` section per discrete stage in execution order (starting at `Stage 1`). Every stage must be small enough for a single session to execute and hand off via a durable artifact. Each stage contains the six `####` subsections below in exact order. The sixth, `#### Stage Skill`, replaces the deprecated `#### Implementing Skills`, which `scripts/check.py` still accepts with a warning:
 
 ### Stage 1: <Stage Name>
 #### Entry Criteria
@@ -59,8 +59,8 @@ The exact proof, `scripts/check.py` validation, or explicit human approval requi
 #### Branching and Terminal Paths
 How work branches when it does not advance linearly to the next stage. Name every branch or terminal state explicitly and state what happens on each path. Write `None (advances directly to next stage)` only when no branch exists.
 
-#### Implementing Skills
-When System of Record Mode is `Repository Markdown`, list the skill slug(s) in `.agents/skills/` that execute this stage, or write `Manual (Gap)` when a human currently performs the stage by hand. When Mode is `External System`, state either the skill slug(s) that operate the stage or `External (<System Name>)`. An Automation-owned stage always names at least one skill.
+#### Stage Skill
+When System of Record Mode is `Repository Markdown`, the one skill slug in `.agents/skills/` that executes this stage, in backticks, or `Manual (Gap)` when a human currently performs the stage by hand. When Mode is `External System`, either the one skill slug that operates the stage or `External (<System Name>)`. An Automation-owned stage always names a skill. A skill that serves several stages is named once per stage.
 
 ## Outputs
 A bullet list of the durable repository documents or external system records that exist when the process completes.
@@ -70,6 +70,9 @@ A bullet list of defaults, override rules, and `Never` constraints specific to t
 
 ## Related
 A bullet list naming the formats, skills, scripts, other processes, and any known gap where a stage is still manual.
+
+## Process Skill
+Optional. The one master skill, in backticks, that tracks this process's runs across operators with the modes `open`, `resume`, and `status`, or the single line `None`. A Process Skill holds a `## Progress Record` naming where progress is kept and, per run, the current stage, the last operator, the last action date, the next step, and the terminal path reached.
 ```
 
 ## Rules
@@ -80,8 +83,9 @@ A bullet list naming the formats, skills, scripts, other processes, and any know
 - `## Supervisor Role` names the one role that checks the process is executed properly. It may also own stages.
 - An Automation stage is executed by an agent independently. `On-Demand` runs when a person or a preceding stage calls for it. `Recurring` runs on the schedule written in the parentheses, carried by the agent environment's scheduled task; the repository records the schedule and does not run it. An Automation stage cannot be `Manual (Gap)`.
 - A process never copies the full field list of a format or the internal step list of a skill. It names the format or skill and states the business intent.
-- When a process is modeled in `Repository Markdown`, every skill slug under `#### Implementing Skills` (unless marked `Manual (Gap)`) must exist in `.agents/skills/<skill-slug>/SKILL.md` and in `.agents/skills/README.md`.
+- When a process is modeled in `Repository Markdown`, every skill slug under `#### Stage Skill` (unless marked `Manual (Gap)`) must exist in `.agents/skills/<skill-slug>/SKILL.md` and in `.agents/skills/README.md`.
 - When a process is modeled in an `External System`, `### Location` under `## System of Record` must include an `https://` link.
+- A process may name one `## Process Skill`. Every stage names exactly one `#### Stage Skill`. A new skill is not created when an existing skill, or a new mode of one, covers the work.
 - When any process in the file changes, bump `(version N)` in the file's title line and update `process/README.md` in the same commit.
 - Fewer, well-defined roles are better. Before introducing a new role to own a stage, check whether an existing role in `system/user-roles.md` already does that work.
 
@@ -108,7 +112,9 @@ Automation Modes:
 - Every process holds all ten `##` sections (`## Purpose`, `## Scope`, `## Supervisor Role`, `## Cadence`, `## System of Record`, `## Inputs`, `## Stages`, `## Outputs`, `## Rules`, `## Related`) in exact order.
 - `## Supervisor Role` is one role slug that resolves to an `Active` record in `system/user-roles.md`.
 - `## System of Record` contains `### Mode` and `### Location`, and `### Mode` is `Repository Markdown` or `External System`. If `External System`, `### Location` contains an `https://` URL.
-- `## Stages` contains at least one `### Stage N: <Name>` section, numbered sequentially from `Stage 1`, and every stage contains `#### Entry Criteria`, `#### Owner`, `#### Description`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Implementing Skills` in exact order, none empty.
+- `## Stages` contains at least one `### Stage N: <Name>` section, numbered sequentially from `Stage 1`, and every stage contains `#### Entry Criteria`, `#### Owner`, `#### Description`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Stage Skill` in exact order, none empty. A stage that still has `#### Implementing Skills` in the sixth place is accepted with a warning.
 - `#### Owner` is a bullet list of unique role slugs that each resolve to an `Active` record in `system/user-roles.md`, or exactly `Automation: On-Demand`, or `Automation: Recurring (<schedule>)` with a non-empty schedule.
-- An Automation-owned stage's `#### Implementing Skills` is not `Manual (Gap)`.
-- Every skill slug backticked under `#### Implementing Skills` resolves to an existing `.agents/skills/<slug>/SKILL.md`.
+- An Automation-owned stage's `#### Stage Skill` is not `Manual (Gap)`.
+- `#### Stage Skill` names exactly one skill, or `Manual (Gap)`, or `External (<System Name>)`, and the skill resolves to an existing `.agents/skills/<slug>/SKILL.md`.
+- `## Process Skill`, when present, is `None` or one skill whose `SKILL.md` has `## Modes` naming `open`, `resume`, and `status`, and `## Progress Record`.
+- A skill that implements a stage lists at least one of that stage's owning roles in its `roles`; otherwise `scripts/check.py` warns.

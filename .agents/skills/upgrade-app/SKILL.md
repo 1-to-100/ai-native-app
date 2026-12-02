@@ -1,6 +1,7 @@
 ---
 name: upgrade-app
 description: Plan and apply an upgrade from the current template application, then independently review the result.
+roles: system-administrator
 ---
 
 # upgrade-app
@@ -12,6 +13,7 @@ Use this skill when the operator wants this repository brought up to the current
 ## Boundaries
 
 - **Entry.** The operator invokes this skill, the worktree has no unrelated uncommitted changes, and `https://github.com/1-to-100/ai-native-app` is reachable.
+- **Overlap review.** Before creating a new skill, give a fresh-context subagent the proposed skill's purpose, name, and the inventory in `.agents/skills/README.md`. It names every skill, or mode of a skill, that already covers the work and says whether the proposed name follows the convention in `.agents/skills/AGENTS.md`. Create the skill only when the operator confirms none fits; otherwise add a mode to the existing skill. A new skill also declares `roles` in its front matter.
 - **Graduation.** The upgrade plan is in `docs/upgrades/`, the review subagent reports no remaining gaps, and `python3 scripts/setup-scripts.py --check` and `python3 scripts/check.py` exit with zero errors.
 - **Upgraded.** Tell the operator the upgrade is complete. The operator reviews the diff before commit.
 - **Blocked.** Unrelated uncommitted work or an unreachable template URL stops the skill before any upgrade edit.

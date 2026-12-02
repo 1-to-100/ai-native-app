@@ -1,6 +1,7 @@
 ---
 name: setup-application
 description: Configure shared system records, complete reserved framework files, and set this repository up from scratch when those files are missing.
+roles: system-administrator
 ---
 
 # setup-application
@@ -14,6 +15,7 @@ Use this skill to configure the application. With an operator request, change th
 This skill covers application setup in `system/` and the framework contracts. Client onboarding is `setup-client`. A domain workflow created during setup is its own file in `process/`. A template upgrade is `upgrade-app`. A change to a process, format, skill, or checker is `improve-process`.
 
 - **Entry.** The operator invokes this skill with a configuration request, or with no request, and `docs/build-any-ai-application.md` is readable.
+- **Overlap review.** Before creating a new skill, give a fresh-context subagent the proposed skill's purpose, name, and the inventory in `.agents/skills/README.md`. It names every skill, or mode of a skill, that already covers the work and says whether the proposed name follows the convention in `.agents/skills/AGENTS.md`. Create the skill only when the operator confirms none fits; otherwise add a mode to the existing skill. A new skill also declares `roles` in its front matter.
 - **Graduation.** Every required framework file exists, every `system/` registry is filled from the operator's answers or explicitly confirmed empty, external-system administration the operator chose to finish is recorded, and `python3 scripts/setup-scripts.py --check` and `python3 scripts/check.py` exit with zero errors.
 - **Configured.** Setup is complete and live operation can start.
 - **Mechanism change.** Hand the request to `improve-process` instead of patching it here.

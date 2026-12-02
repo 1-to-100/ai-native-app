@@ -1,6 +1,7 @@
 ---
 name: remove-user
 description: Remove a user fully from the system, the complement of setup-user: retire the record, clear assigned clients, hand over ownership and in-flight work, and have the operator confirm the user's external accounts are removed.
+roles: system-administrator
 ---
 
 # remove-user

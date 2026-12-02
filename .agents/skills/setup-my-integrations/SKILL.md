@@ -1,6 +1,7 @@
 ---
 name: setup-my-integrations
 description: Walk one user through connecting their own external-system accounts in the agent environment, without storing secrets.
+roles: system-administrator, sales, customer-success-manager
 ---
 
 # setup-my-integrations

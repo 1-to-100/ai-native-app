@@ -1,6 +1,7 @@
 ---
 name: setup-user
 description: Add or edit a user, coordinate that person's primary role and assigned clients, and have the operator validate that the user's external-system accounts exist. Front end for setting up a user.
+roles: system-administrator
 ---
 
 # setup-user
@@ -16,7 +17,7 @@ This skill covers `system/users.md` and `system/user-roles.md`, and a non-secret
 - **Entry.** The operator can name the person to add or edit. Role headings used in the change already exist in `system/user-roles.md`, or the operator is prepared to add the role in the same session.
 - **Graduation.** The user row matches the operator's answers, the user's `## Assigned Clients` matches that answer, every `Planned` or `Active` external system has an account outcome, and `python3 scripts/check.py` passes with zero errors.
 - **Recorded.** The user row matches the interview, the account check is done, and the skill ends.
-- **Role missing.** The named role is not in `system/user-roles.md`. Interview for the role's purpose, tasks, processes, and skills, write the role, and then continue the user change.
+- **Role missing.** The named role is not in `system/user-roles.md`. Interview for the role's purpose, tasks, and processes, write the role (a role lists no skills; each skill's `roles` key names the roles that can use it), and then continue the user change.
 - **Retirement requested.** Hand the operator to `remove-user` and stop. This skill never retires a user.
 - **Accounts pending.** The operator says a needed account does not exist yet. The report lists it as `needs creating`, and the skill still ends once the user row is recorded.
 - **Cancelled.** The operator stops before approval. Do not leave a partial user write in place.
@@ -39,7 +40,7 @@ This skill covers `system/users.md` and `system/user-roles.md`, and a non-secret
 
 1. **Identify the person and the action.** If the registry is `None`, only an add is possible. Confirm the email, the action, and the operator email. If the operator asks to retire the person, point them to `remove-user` and stop.
 2. **Interview.** Ask for the name, the primary role heading, and the client slugs the user is assigned (none is allowed). Read the existing record back and ask only for what is missing or changing. Do not invent a name, role, or client.
-3. **Add a missing role first.** If the named role is not in `system/user-roles.md`, first ask whether an existing `Active` role already covers the work; fewer, well-defined roles are better, and a role is a group of people who do the same work, not a job title. Only when none fits, interview for its display name, purpose, core tasks, process names, and skill slugs. Write that role as `Active` before writing the user. Confirm each process name matches a `# <Process Name>` heading in `process/` and each skill slug exists.
+3. **Add a missing role first.** If the named role is not in `system/user-roles.md`, first ask whether an existing `Active` role already covers the work; fewer, well-defined roles are better, and a role is a group of people who do the same work, not a job title. Only when none fits, interview for its display name, purpose, core tasks, and process names (a role lists no skills; add its slug to the `roles` of each skill it can use). Write that role as `Active` before writing the user. Confirm each process name matches a `# <Process Name>` heading in `process/`.
 4. **Write the user.** For an add, create a `# <email>` record with `## Name`, `## Primary Role`, `## Assigned Clients` (`None` or one slug bullet per client), `## Status` of `Active`, and `## Notes` of `None` unless the operator supplied notes. For an edit, change only the fields the operator changed. Update the file header's `updated` and `updated_by`. Replace a `None` body with the first record rather than leaving `None` above the records.
 5. **Assign clients.** Set `## Assigned Clients` to exactly the slugs the operator confirmed, one bullet each, or `None`. Every slug must be an existing folder under `clients/`. Add or remove slugs only as the operator confirmed.
 6. **Validate external accounts.** Read `system/external-systems.md`. If it is `None` or has no `Planned` or `Active` record, say there is nothing to validate and go to step 7. Otherwise, for each `Planned` or `Active` system, one at a time:

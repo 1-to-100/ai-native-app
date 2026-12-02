@@ -150,7 +150,7 @@ An AI application in this framework is built from seven interlocking mechanisms.
 | Order | Mechanism | Location | Role on the Factory Line | Precedence Rule |
 | --- | --- | --- | --- | --- |
 | **1** | **Global Context** | Root `AGENTS.md` | Defines what the application is, what is out of scope, the target AI environment, and the rules that apply everywhere. | Governs the entire repository. No nested file, process, or skill may violate it. |
-| **2** | **Processes** | `process/*.md` | Lifecycle stage files that define the business workflows stage by stage: entry criteria, stage owner (a role or an Automation), stage work, graduation criteria, branching paths, system of record, supervisor role, and implementing skills. | States business intent. Governs what skills must do, subject to the data structures allowed by Formats. |
+| **2** | **Processes** | `process/*.md` | Lifecycle stage files that define the business workflows stage by stage: entry criteria, stage owner (a role or an Automation), stage work, graduation criteria, branching paths, system of record, supervisor role, and one stage skill per stage. | States business intent. Governs what skills must do, subject to the data structures allowed by Formats. |
 | **3** | **Formats** | `formats/system/*.md`, `formats/clients/*.md`, and `formats/external/*.md` | Defines the exact schema—headers, sections, vocabularies, and rules—for every document type in the repository. | **The format wins over skills and processes** on what a document holds. If a process needs a new field, update the format first. |
 | **4** | **Subtree Agents** | `<dir>/AGENTS.md` | Defines local guardrails for agents working inside a specific directory (`process/`, `formats/`, `clients/`, `system/`, `docs/`). | Adds stricter rules for its folder; never relaxes the root `AGENTS.md`. |
 | **5** | **Skills** | `<skills-dir>/<name>/SKILL.md` | Defines the step-by-step procedure an agent runs when invoked to execute a stage of a process. | Operates strictly inside `AGENTS.md`, `process/`, and `formats/`. If a skill disagrees with a format, fix the skill. |
@@ -189,11 +189,11 @@ Every process section follows a strict, machine-checked structure built around d
 * **`## Inputs`** — The exact documents, contracts, or external signals required to start.
 * **`## Stages`** — The stage-by-stage factory line. Each stage is a `### Stage N: <Stage Name>` section containing six required fields:
   * **`#### Entry Criteria`** — What must be true and which files or approvals must exist before work can enter this stage.
-  * **`#### Owner`** — Who owns the stage. Either a list of role slugs from `system/user-roles.md`, where the first role owns the stage (its users are the default assignees) and later roles are backups the owner coordinates outside the system; or an **Automation**: `Automation: On-Demand` or `Automation: Recurring (<schedule>)`. An Automation is a standardized, agent-executable approach to the stage that needs no human interaction; the agent runs it on request, or on the written schedule as a scheduled task in the agent environment. An Automation stage always names an implementing skill.
+  * **`#### Owner`** — Who owns the stage. Either a list of role slugs from `system/user-roles.md`, where the first role owns the stage (its users are the default assignees) and later roles are backups the owner coordinates outside the system; or an **Automation**: `Automation: On-Demand` or `Automation: Recurring (<schedule>)`. An Automation is a standardized, agent-executable approach to the stage that needs no human interaction; the agent runs it on request, or on the written schedule as a scheduled task in the agent environment. An Automation stage always names a stage skill.
   * **`#### Description`** — What happens in this stage and what decisions are made.
   * **`#### Graduation Criteria`** — The exact proof, `check.py` validation, or human approval required to mark the stage complete and hand off to the next stage.
   * **`#### Branching and Terminal Paths`** — Where work goes when it does not move straight to the next stage. Real business processes branch: a deal moves to `Closed Won` or `Closed Lost`; a proposed deliverable is `Approved`, `Rejected`, or `Deferred`; an onboarding check passes or returns to upstream. Every valid branch and terminal state is named here explicitly.
-  * **`#### Implementing Skills`** — For processes modeled in repository Markdown, names the exact skill (or set of skills) in `<skills-dir>/` that executes this stage, or states `Manual (Gap)` when a person still performs the stage by hand under `AGENTS.md` and the governing format.
+  * **`#### Stage Skill`** — For processes modeled in repository Markdown, names the one skill in `<skills-dir>/` that executes this stage, or states `Manual (Gap)` when a person still performs the stage by hand under `AGENTS.md` and the governing format.
 * **`## Outputs`** — What exists when the process finishes.
 * **`## Rules`** — The defaults and `Never` rules for this workflow.
 * **`## Related`** — The linked formats, skills, scripts, and open gaps.
@@ -368,7 +368,7 @@ system/                     Application-wide shared records
   README.md                 Inventory of system records
   AGENTS.md                 Shared-data boundary and append-only rules for system/
   users.md                  People who use the application, by email, with their primary role and assigned clients
-  user-roles.md             Operational roles (kept few), with the processes, skills, and tasks of each role
+  user-roles.md             Operational roles (kept few), with the processes and tasks of each role
   external-systems.md       External systems and how agents should coordinate with them
   application-backlog.md    Application changes held for later implementation
   question-journal.md       Questions asked beyond what a skill requires, and the change that absorbed each one

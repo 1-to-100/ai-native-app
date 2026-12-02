@@ -1,6 +1,7 @@
 ---
 name: add-to-backlog
 description: Grill the operator until one application feature request or issue is fully specified in the backlog's typed Request subsections, then add it to system/application-backlog.md without implementing it.
+roles: system-administrator
 ---
 
 # add-to-backlog
@@ -16,6 +17,7 @@ This skill is a requirements interview, not a note-taker. It does not write a ro
 This skill covers `system/application-backlog.md` only. Triaging the backlog and working each accepted item to a commit is `process-backlog`.
 
 - **Entry.** The operator invokes this skill with a request, or is ready to state one. The request is an application change, not a missing fact about one client.
+- **Overlap review.** Before creating a new skill, give a fresh-context subagent the proposed skill's purpose, name, and the inventory in `.agents/skills/README.md`. It names every skill, or mode of a skill, that already covers the work and says whether the proposed name follows the convention in `.agents/skills/AGENTS.md`. Create the skill only when the operator confirms none fits; otherwise add a mode to the existing skill. A new skill also declares `roles` in its front matter.
 - **Graduation.** The interview is complete, the operator confirmed the playback, a new `Proposed` row exists, its heading has never been used, and `python3 scripts/check.py` passes with zero errors.
 - **Captured.** The row is `Proposed` and the skill ends.
 - **Client fact.** The request is a missing or disputed fact about one client. Stop and point the operator to `review-open-issues` for that client.

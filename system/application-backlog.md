@@ -87,7 +87,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -125,22 +125,27 @@ Roles stay in `system/user-roles.md` and list no skills. `#### Owner` stays on e
 The template has about fifteen skills today, so the set is still easy to hold; it becomes urgent as the operator adds domain skills and processes.
 
 ### Open Points
-- Where the cross-process "what is due for me" list lives once a process has a Process Skill, and whether `whats-next` is kept, merged, or retired. Refinement would answer this after reading `whats-next` against the Process Skill contract.
+None
 
 ## Refined Requirement
-None
+Every skill declares the Active roles that can use it in a roles front-matter key, checked by check.py. A stage names exactly one Stage Skill (the old Implementing Skills is accepted with a warning), and a process may name one Process Skill with open, resume, and status modes and a Progress Record. A new skill needs an overlap review and the operator's confirmation that no existing skill fits. whats-next is kept as the cross-process due-for-me list. Roles no longer list skills: the user-roles format moves to version 3 without a Skills section, because the skill is the single source of the binding.
 
 ## Acceptance Criteria
-None
+- Removing roles from a skill, or Progress Record from a Process Skill, makes check.py fail.
+- An unknown or Retired role in roles fails.
+- A skill that implements a stage whose owners are not in its roles warns.
+- A stage naming two skills fails; Implementing Skills warns.
+- The overlap review is in improve-process, upgrade-app, setup-application, and add-to-backlog.
+- check.py and the tests pass.
 
 ## Plan
-None
+1. Process format version 4 and user-roles format version 3. 2. check.py roles, Stage Skill, and Process Skill checks. 3. roles on every skill; skills AGENTS.md rules; overlap-review bullets. 4. Migrate roles data and stale references. 5. Tests.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `formats/system/process.md`, `formats/system/user-roles.md`, `system/user-roles.md`, `scripts/check.py`, `scripts/tests/test_check.py`, every `.agents/skills/*/SKILL.md`, `.agents/skills/AGENTS.md`, `process/README.md`, `process/AGENTS.md`, and related docs. The Skills section was removed from roles. Review fixed stale references in setup-user, train-me, and the user-roles purpose.
 
 # APP-0003
 ## Title

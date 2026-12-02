@@ -1,6 +1,7 @@
 ---
 name: improve-process
 description: Refine a mechanism change until it can be planned, then implement the approved plan and have an independent subagent review the result.
+roles: system-administrator
 ---
 
 # improve-process
@@ -12,6 +13,8 @@ Use this skill when the operator wants to change how the application works, add 
 ## Boundaries
 
 - **Entry.** The operator invokes this skill with a change request, or `process-backlog` hands over one backlog item whose requirement and plan are ready for implementation.
+- **Overlap review.** Before creating a new skill, give a fresh-context subagent the proposed skill's purpose, name, and the inventory in `.agents/skills/README.md`. It names every skill, or mode of a skill, that already covers the work and says whether the proposed name follows the convention in `.agents/skills/AGENTS.md`. Create the skill only when the operator confirms none fits; otherwise add a mode to the existing skill. A new skill also declares `roles` in its front matter.
+- **Process conversion.** When the plan touches a process, convert each of its stages from `#### Implementing Skills` to `#### Stage Skill` naming exactly one skill (a skill that serves several stages is named once per stage), bump the lifecycle file's version, and keep each stage's `#### Owner`.
 - **Graduation.** The operator approved the plan, the final review subagent finished, affected mechanisms and active documents agree, and `python3 scripts/setup-scripts.py --check` and `python3 scripts/check.py --all` exit with zero errors.
 - **Accepted and applied.** The working tree is ready for the operator to review and commit.
 - **Plan revised.** The operator changes the plan at the approval gate. Implementation does not start until the revised plan is approved.

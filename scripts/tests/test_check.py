@@ -217,7 +217,7 @@ def stage(number: int, name: str, owner: str, skills: str = "`setup-client`") ->
     return (
         f"### Stage {number}: {name}\n#### Entry Criteria\nThe client folder exists.\n"
         f"#### Owner\n{owner}\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n"
-        f"#### Branching and Terminal Paths\nDone: the run completes.\n#### Implementing Skills\n{skills}\n"
+        f"#### Branching and Terminal Paths\nDone: the run completes.\n#### Stage Skill\n{skills}\n"
     )
 
 
@@ -265,7 +265,7 @@ None
 def populate(repo: Path) -> None:
     write(
         repo / "system" / "user-roles.md",
-        system_header("User Roles", "system/user-roles", 2)
+        system_header("User Roles", "system/user-roles", 3)
         + """# operator
 ## Display Name
 Operator
@@ -275,8 +275,6 @@ Runs the application.
 Configure shared records.
 ## Processes
 None
-## Skills
-- setup-application
 ## Status
 Active
 
@@ -289,7 +287,41 @@ Backs up the operator.
 Review drafts.
 ## Processes
 None
-## Skills
+## Status
+Active
+
+# system-administrator
+## Display Name
+system-administrator
+## Purpose
+Fixture role.
+## Core Tasks
+Fixture work.
+## Processes
+None
+## Status
+Active
+
+# sales
+## Display Name
+sales
+## Purpose
+Fixture role.
+## Core Tasks
+Fixture work.
+## Processes
+None
+## Status
+Active
+
+# customer-success-manager
+## Display Name
+customer-success-manager
+## Purpose
+Fixture role.
+## Core Tasks
+Fixture work.
+## Processes
 None
 ## Status
 Active
@@ -577,6 +609,86 @@ class CheckTests(unittest.TestCase):
         source = Path(__file__).read_text(encoding="utf-8")
         self.assertEqual(source.count("dt.date" + ".today("), 1)
 
+    def _skill_path(self, name: str = "setup-client") -> Path:
+        return self.repo / ".agents" / "skills" / name / "SKILL.md"
+
+    def _set_skill_roles(self, line: str | None, name: str = "setup-client") -> str:
+        path = self._skill_path(name)
+        text = path.read_text(encoding="utf-8")
+        import re as _re
+        text = _re.sub(r"\nroles: [^\n]*\n", "\n" + (f"{line}\n" if line is not None else ""), text, count=1)
+        path.write_text(text, encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    def test_skill_roles_missing_fails(self) -> None:
+        populate(self.repo)
+        self.assertIn("front matter roles is missing or empty", self._set_skill_roles(None))
+
+    def test_skill_roles_empty_fails(self) -> None:
+        populate(self.repo)
+        self.assertIn("front matter roles is missing or empty", self._set_skill_roles("roles:"))
+
+    def test_skill_roles_unknown_role_fails(self) -> None:
+        populate(self.repo)
+        self.assertIn("unknown role 'ghost'", self._set_skill_roles("roles: ghost"))
+
+    def test_skill_roles_retired_role_fails(self) -> None:
+        populate(self.repo)
+        roles = self.repo / "system" / "user-roles.md"
+        roles.write_text(
+            roles.read_text(encoding="utf-8").replace("# sales\n## Display Name\nsales\n## Purpose\nFixture role.\n## Core Tasks\nFixture work.\n## Processes\nNone\n## Status\nActive", "# sales\n## Display Name\nsales\n## Purpose\nFixture role.\n## Core Tasks\nFixture work.\n## Processes\nNone\n## Status\nRetired"),
+            encoding="utf-8",
+        )
+        self.assertIn("role 'sales', which is not Active", self._set_skill_roles("roles: sales"))
+
+    def test_skill_without_owning_role_warns(self) -> None:
+        populate(self.repo)
+        out = self._set_skill_roles("roles: sales")
+        self.assertIn("none of the stage owners", out)
+
+    def test_deprecated_implementing_skills_warns(self) -> None:
+        populate(self.repo)
+        out = self._edit("process/sales.md", "#### Stage Skill\n`setup-client`", "#### Implementing Skills\n`setup-client`")
+        self.assertIn("'#### Implementing Skills' is deprecated", out)
+        self.assertNotIn("ERROR", out)
+
+    def test_stage_skill_must_name_one_skill(self) -> None:
+        populate(self.repo)
+        out = self._edit("process/sales.md", "#### Stage Skill\n`setup-client`", "#### Stage Skill\n`setup-client` `train-me`")
+        self.assertIn("name exactly one skill", out)
+
+    def _make_process_skill(self, body: str) -> None:
+        name = "run-lead-qualification"
+        write(
+            self._skill_path(name),
+            f"---\nname: {name}\ndescription: Track lead qualification runs.\nroles: operator\n---\n\n# {name}\n\n"
+            "## When to use\nx\n## Inputs\nx\n## Reads\nx\n## Procedure\nx\n## Writes\nx\n## Stops when\nx\n## Never\nx\n" + body,
+        )
+        readme = self.repo / ".agents" / "skills" / "README.md"
+        readme.write_text(
+            readme.read_text(encoding="utf-8").replace("| [`setup-client`]", f"| [`{name}`]({name}/SKILL.md) | x | x | x | x | x |\n| [`setup-client`]", 1),
+            encoding="utf-8",
+        )
+        process_file = self.repo / "process" / "sales.md"
+        text = process_file.read_text(encoding="utf-8")
+        process_file.write_text(text.replace("\n## Related\n- `clients/open-items`\n", f"\n## Related\n- `clients/open-items`\n\n## Process Skill\n`{name}`\n", 1), encoding="utf-8")
+
+    def test_process_skill_with_modes_and_progress_record_passes(self) -> None:
+        populate(self.repo)
+        self._make_process_skill("## Modes\n`open`, `resume`, and `status`.\n## Progress Record\nIn open-items.md.\n")
+        out = run_check(self.repo).stdout
+        self.assertNotIn("ERROR", out)
+
+    def test_process_skill_without_progress_record_fails(self) -> None:
+        populate(self.repo)
+        self._make_process_skill("## Modes\n`open`, `resume`, and `status`.\n")
+        self.assertIn("must have a '## Progress Record' section", run_check(self.repo).stdout)
+
+    def test_process_skill_without_a_mode_fails(self) -> None:
+        populate(self.repo)
+        self._make_process_skill("## Modes\n`open` and `status`.\n## Progress Record\nIn open-items.md.\n")
+        self.assertIn("'## Modes' must name `resume`", run_check(self.repo).stdout)
+
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)
         write(
@@ -756,7 +868,7 @@ class CheckTests(unittest.TestCase):
 
     def test_automation_stage_cannot_be_manual(self) -> None:
         populate(self.repo)
-        out = self._edit("process/sales.md", "Automation: On-Demand\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n#### Branching and Terminal Paths\nDone: the run completes.\n#### Implementing Skills\n`setup-client`", "Automation: On-Demand\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n#### Branching and Terminal Paths\nDone: the run completes.\n#### Implementing Skills\nManual (Gap)")
+        out = self._edit("process/sales.md", "Automation: On-Demand\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n#### Branching and Terminal Paths\nDone: the run completes.\n#### Stage Skill\n`setup-client`", "Automation: On-Demand\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n#### Branching and Terminal Paths\nDone: the run completes.\n#### Stage Skill\nManual (Gap)")
         self.assertIn("an Automation stage must name a skill, not Manual (Gap)", out)
 
     def test_bad_automation_line_fails(self) -> None:
@@ -771,7 +883,7 @@ class CheckTests(unittest.TestCase):
 
     def test_role_process_reference_uses_process_name(self) -> None:
         populate(self.repo)
-        out = self._edit("system/user-roles.md", "## Processes\nNone\n## Skills\n- setup-application", "## Processes\n- Lead Qualification\n## Skills\n- setup-application")
+        out = self._edit("system/user-roles.md", "## Processes\nNone\n## Status\nActive\n\n# reviewer", "## Processes\n- Lead Qualification\n## Status\nActive\n\n# reviewer")
         self.assertIn("0 error(s)", out)
         out = self._edit("system/user-roles.md", "- Lead Qualification", "- sales")
         self.assertIn("unknown reference 'sales'", out)

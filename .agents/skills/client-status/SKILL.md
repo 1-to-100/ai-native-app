@@ -1,6 +1,7 @@
 ---
 name: client-status
 description: Report everything in flight, open, and recently completed for one client from its open-items.md, without changing any governed file.
+roles: system-administrator, sales, customer-success-manager
 ---
 
 # client-status
@@ -26,7 +27,7 @@ Use this skill before a client meeting, a handoff, or a check-in to see the whol
 
 - `formats/clients/open-items.md` and `formats/system/process.md`.
 - `clients/<slug>/open-items.md`, `clients/<slug>/client.md`, and `clients/<slug>/decision-log.md`.
-- `process/README.md` and the lifecycle stage files that define the processes cited by in-flight rows, for each cited stage's `#### Owner`, `#### Graduation Criteria`, and `#### Implementing Skills`.
+- `process/README.md` and the lifecycle stage files that define the processes cited by in-flight rows, for each cited stage's `#### Owner`, `#### Graduation Criteria`, and `#### Stage Skill` (or the deprecated `#### Implementing Skills`).
 - `system/users.md` for the names of users named in `Responsible`, and `system/user-roles.md` for the display names of owning roles. Do not read other client slugs from user records.
 
 ## Procedure

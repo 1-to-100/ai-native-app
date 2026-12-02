@@ -25,7 +25,7 @@ system/          application-wide shared records             (users and their as
 scripts/         what is enforced mechanically               (the lint)
 ```
 
-A process names the skill that executes each stage and the format each written outcome lands in. A stage without a skill is marked `Manual (Gap)` under `#### Implementing Skills` so the gap is explicit.
+A process names the skill that executes each stage and the format each written outcome lands in. A stage without a skill is marked `Manual (Gap)` under `#### Stage Skill` so the gap is explicit.
 
 ## Shape of a process
 
@@ -37,17 +37,17 @@ Every process section conforms to [`formats/system/process.md`](../formats/syste
 4. `## Cadence`
 5. `## System of Record` (`### Mode`, `### Location`)
 6. `## Inputs`
-7. `## Stages` (`### Stage N: <Name>` with `#### Entry Criteria`, `#### Owner`, `#### Description`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Implementing Skills`)
+7. `## Stages` (`### Stage N: <Name>` with `#### Entry Criteria`, `#### Owner`, `#### Description`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Stage Skill`)
 8. `## Outputs`
 9. `## Rules`
-10. `## Related`
+10. `## Related`, and optionally `## Process Skill`
 
 ## Ownership
 
 A process is a series of stages, and every stage is owned.
 
 - **Role-owned stages.** `#### Owner` lists one or more role slugs from `system/user-roles.md`. The first role owns the stage: users whose primary role it is are the default assignees, and `whats-next` offers the stage to them first. Every later role is a backup, offered second. The owning role coordinates its backups outside the system.
-- **Automation-owned stages.** `#### Owner` is `Automation: On-Demand` or `Automation: Recurring (<schedule>)`. An Automation is a standardized, agent-executable approach to the stage. It needs no human interaction and the agent runs it independently: on request for On-Demand, or on the written schedule for Recurring, which the agent environment runs as a scheduled task. An Automation stage always names an implementing skill.
+- **Automation-owned stages.** `#### Owner` is `Automation: On-Demand` or `Automation: Recurring (<schedule>)`. An Automation is a standardized, agent-executable approach to the stage. It needs no human interaction and the agent runs it independently: on request for On-Demand, or on the written schedule for Recurring, which the agent environment runs as a scheduled task. An Automation stage always names a stage skill.
 - **Supervisor Role.** Every process names one role responsible for checking that the process is executed properly. The supervisor checks; the stage owners do the work.
 
 Each client's run of a process is tracked as an `# In Flight` row in `clients/<slug>/open-items.md`, holding the current stage and the responsible party. `whats-next` matches those rows to a user's role, and `client-status` reports them for one client.

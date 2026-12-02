@@ -98,7 +98,7 @@ RESERVED = [
     "system/AGENTS.md",
 ]
 USER_FIELDS = ["Name", "Primary Role", "Assigned Clients", "Status", "Notes"]
-ROLE_FIELDS = ["Display Name", "Purpose", "Core Tasks", "Processes", "Skills", "Status"]
+ROLE_FIELDS = ["Display Name", "Purpose", "Core Tasks", "Processes", "Status"]
 EXTERNAL_FIELDS = [
     "Display Name",
     "Category",
@@ -203,14 +203,16 @@ PROCESS_SECTIONS = [
     "Rules",
     "Related",
 ]
+OPTIONAL_PROCESS_SECTION = "Process Skill"
 STAGE_SECTIONS = [
     "Entry Criteria",
     "Owner",
     "Description",
     "Graduation Criteria",
     "Branching and Terminal Paths",
-    "Implementing Skills",
+    "Stage Skill",
 ]
+LEGACY_STAGE_SKILL = "Implementing Skills"
 IN_FLIGHT_COLUMNS = ["#", "Opened", "Process", "Stage", "Responsible", "Updated", "Status Notes"]
 COMPLETED_COLUMNS = ["#", "Opened", "Completed", "Process", "Outcome", "Status Notes"]
 OPEN_COLUMNS = ["#", "Opened", "Area", "Issue", "Next Step"]
@@ -469,6 +471,36 @@ def role_statuses() -> dict[str, str]:
     return lint_roles(body, [], "") if body is not None else {}
 
 
+def check_process_skill(slug: str, where: str, findings: list[str]) -> None:
+    path = SKILLS_DIR / slug / "SKILL.md"
+    if not path.is_file():
+        findings.append(f"ERROR {where}: unknown skill {slug!r}")
+        return
+    match = FRONT_MATTER_RE.match(path.read_text(encoding="utf-8"))
+    sections = dict(parse_sections(match.group(2), 2)) if match else {}
+    if "Progress Record" not in sections:
+        findings.append(f"ERROR {where}: Process Skill {slug!r} must have a '## Progress Record' section")
+    modes = sections.get("Modes", "")
+    for mode in ("open", "resume", "status"):
+        if not re.search(rf"`{mode}`", modes):
+            findings.append(f"ERROR {where}: Process Skill {slug!r} '## Modes' must name `{mode}`")
+
+
+def stage_skill_owners() -> dict[str, list[tuple[str, list[str]]]]:
+    """Each skill named by a stage, mapped to (stage heading, owning role slugs) pairs. Reports nothing."""
+    found: dict[str, list[tuple[str, list[str]]]] = {}
+    for path in lifecycle_files():
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for _, body in parse_sections("\n".join(lines[1:]), 1):
+            for stage_name, stage_body in parse_sections(dict(parse_sections(body, 2)).get("Stages", ""), 3):
+                h4 = dict(parse_sections(stage_body, 4))
+                value = h4.get("Stage Skill", h4.get(LEGACY_STAGE_SKILL, ""))
+                _, owners = parse_owner(h4.get("Owner", ""))
+                for skill in re.findall(r"`([a-z0-9-]+)`", value):
+                    found.setdefault(skill, []).append((stage_name, owners))
+    return found
+
+
 def check_processes(findings: list[str]) -> int:
     count = 0
     if not PROCESS_DIR.is_dir():
@@ -499,12 +531,19 @@ def check_processes(findings: list[str]) -> int:
             seen_names.setdefault(name, rel(path))
             secs = parse_sections(body, 2)
             actual = [heading for heading, _ in secs]
-            if actual != PROCESS_SECTIONS:
+            if actual != PROCESS_SECTIONS and actual != PROCESS_SECTIONS + [OPTIONAL_PROCESS_SECTION]:
                 findings.append(f"ERROR {where}: ## sections must be {PROCESS_SECTIONS}, got {actual}")
             sec_map = dict(secs)
             for heading, value in secs:
                 if not value.strip():
                     findings.append(f"ERROR {where} -> ## {heading}: section is empty")
+            process_skill = sec_map.get(OPTIONAL_PROCESS_SECTION, "").strip()
+            if OPTIONAL_PROCESS_SECTION in sec_map and process_skill != "None":
+                named = re.findall(r"`([a-z0-9-]+)`", process_skill)
+                if len(named) != 1:
+                    findings.append(f"ERROR {where} -> ## Process Skill: name exactly one skill in backticks, or None")
+                else:
+                    check_process_skill(named[0], f"{where} -> ## Process Skill", findings)
             supervisor = sec_map.get("Supervisor Role", "").strip()
             if supervisor:
                 if not SLUG_RE.match(supervisor):
@@ -528,7 +567,13 @@ def check_processes(findings: list[str]) -> int:
                 if not stage_name.startswith(f"Stage {index}: ") or not STAGE_HEADING_RE.match(stage_name):
                     findings.append(f"ERROR {where} -> ## Stages: expected 'Stage {index}: <Name>', got {stage_name!r}")
                 h4 = parse_sections(stage_body, 4)
-                if [heading for heading, _ in h4] != STAGE_SECTIONS:
+                h4_names = [heading for heading, _ in h4]
+                legacy = h4_names == STAGE_SECTIONS[:-1] + [LEGACY_STAGE_SKILL]
+                if legacy:
+                    findings.append(
+                        f"WARN  {stage_where}: '#### {LEGACY_STAGE_SKILL}' is deprecated; use '#### Stage Skill' with exactly one skill"
+                    )
+                elif h4_names != STAGE_SECTIONS:
                     findings.append(f"ERROR {stage_where}: #### sections must be {STAGE_SECTIONS}")
                 h4_map = dict(h4)
                 for heading, value in h4:
@@ -547,17 +592,21 @@ def check_processes(findings: list[str]) -> int:
                         findings.append(f"ERROR {stage_where} -> #### Owner: {slug!r} is not a role slug")
                     else:
                         active_role(slug, f"{stage_where} -> #### Owner")
-                skills_value = h4_map.get("Implementing Skills", "").strip()
+                skills_label = LEGACY_STAGE_SKILL if legacy else "Stage Skill"
+                skills_value = h4_map.get(skills_label, "").strip()
                 if kind == "Automation" and skills_value.startswith("Manual (Gap)"):
                     findings.append(
-                        f"ERROR {stage_where} -> #### Implementing Skills: an Automation stage must name a skill, not Manual (Gap)"
+                        f"ERROR {stage_where} -> #### {skills_label}: an Automation stage must name a skill, not Manual (Gap)"
                     )
-                if kind == "Automation" and not re.findall(r"`([a-z0-9-]+)`", skills_value):
-                    findings.append(f"ERROR {stage_where} -> #### Implementing Skills: an Automation stage must name a skill")
+                stage_skills = re.findall(r"`([a-z0-9-]+)`", skills_value)
+                if kind == "Automation" and not stage_skills:
+                    findings.append(f"ERROR {stage_where} -> #### {skills_label}: an Automation stage must name a skill")
                 if not skills_value.startswith(("Manual (Gap)", "External (")):
-                    for skill in re.findall(r"`([a-z0-9-]+)`", skills_value):
+                    if len(stage_skills) > 1 and not legacy:
+                        findings.append(f"ERROR {stage_where} -> #### Stage Skill: name exactly one skill, got {stage_skills}")
+                    for skill in stage_skills:
                         if not (SKILLS_DIR / skill / "SKILL.md").is_file():
-                            findings.append(f"ERROR {stage_where} -> #### Implementing Skills: unknown skill {skill!r}")
+                            findings.append(f"ERROR {stage_where} -> #### {skills_label}: unknown skill {skill!r}")
     return count
 
 
@@ -641,6 +690,8 @@ def check_skills(findings: list[str]) -> int:
     if not SKILLS_DIR.is_dir():
         findings.append("ERROR .agents/skills/: directory missing")
         return 0
+    roles = role_statuses()
+    stage_owners = stage_skill_owners()
     for folder in sorted(path for path in SKILLS_DIR.iterdir() if path.is_dir()):
         path = folder / "SKILL.md"
         count += 1
@@ -661,6 +712,19 @@ def check_skills(findings: list[str]) -> int:
             findings.append(f"ERROR {rel(path)}: front matter name must be {folder.name!r}")
         if not fields.get("description"):
             findings.append(f"ERROR {rel(path)}: front matter description is empty")
+        skill_roles = [slug.strip() for slug in fields.get("roles", "").split(",") if slug.strip()]
+        if not skill_roles:
+            findings.append(f"ERROR {rel(path)}: front matter roles is missing or empty; list Active role slugs, comma separated")
+        for slug in skill_roles:
+            if slug not in roles:
+                findings.append(f"ERROR {rel(path)}: front matter roles names unknown role {slug!r}")
+            elif roles[slug] != "Active":
+                findings.append(f"ERROR {rel(path)}: front matter roles names role {slug!r}, which is not Active")
+        for stage_name, owners in stage_owners.get(folder.name, []):
+            if owners and not set(owners) & set(skill_roles):
+                findings.append(
+                    f"WARN  {rel(path)}: implements {stage_name!r} but none of the stage owners {owners} is in its roles"
+                )
         headings = [heading for heading, _ in parse_sections(match.group(2), 2)]
         for required in SKILL_SECTIONS:
             if required not in headings:
@@ -764,7 +828,7 @@ def lint_roles(body: str, findings: list[str], where: str) -> dict[str, str]:
     statuses: dict[str, str] = {}
     if parsed is None:
         return statuses
-    processes, skills = reference_sets()
+    processes, _ = reference_sets()
     for heading, subs in parsed.items():
         if not SLUG_RE.match(heading):
             findings.append(f"ERROR {where} -> # {heading}: role heading must be a lowercase kebab-case slug")
@@ -776,7 +840,7 @@ def lint_roles(body: str, findings: list[str], where: str) -> dict[str, str]:
         if got["Status"] not in ROLE_STATUSES:
             findings.append(f"ERROR {where} -> # {heading} -> ## Status: {got['Status']!r} is not a role status")
         statuses[heading] = got["Status"]
-        for label, known in (("Processes", processes), ("Skills", skills)):
+        for label, known in (("Processes", processes),):
             values = bullets(got[label], findings, f"{where} -> # {heading} -> ## {label}")
             if values is None:
                 continue

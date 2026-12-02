@@ -1,6 +1,7 @@
 ---
 name: whats-next
 description: Find the in-flight process steps across a user's assigned clients that match the user's role, let the user take them on, and walk each one to its graduation criteria.
+roles: system-administrator, sales, customer-success-manager
 ---
 
 # whats-next
@@ -29,7 +30,7 @@ Use this skill when a person asks what they should work on next. It reads the us
 ## Reads
 
 - `system/users.md` (this user's record only), `system/user-roles.md`, and `system/AGENTS.md`.
-- `process/README.md` and every lifecycle stage file in `process/`, for the `#### Owner`, `#### Entry Criteria`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Implementing Skills` of each stage cited by an in-flight row.
+- `process/README.md` and every lifecycle stage file in `process/`, for the `#### Owner`, `#### Entry Criteria`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Stage Skill` of each stage cited by an in-flight row.
 - `formats/clients/open-items.md`.
 - `clients/<slug>/open-items.md`, `clients/<slug>/client.md`, and `clients/<slug>/decision-log.md` for each assigned client.
 - `.agents/skills/README.md` and the `SKILL.md` of each implementing skill it invokes.
@@ -45,7 +46,7 @@ Use this skill when a person asks what they should work on next. It reads the us
    - Otherwise skip it.
 3. **Present the list.** Show Mine first, then Owner matches, then Backup matches, each with the client slug, the process, the stage, the `Status Notes`, and the stage's `#### Entry Criteria` in one line. List Automation rows separately as information. Ask which steps the user takes on and in what order. Stop and wait for the answer. If the list is empty, stop on the Nothing matches boundary.
 4. **Take each chosen step on.** Set the row's `Responsible` to the user's email and `Updated` to today. Set the file header's `updated` and `updated_by`. Run `python3 scripts/check.py <slug>`.
-5. **Execute the stage.** Confirm the `#### Entry Criteria` hold from the client folder; if not, say what is missing and hand the step back with a status note. Otherwise invoke the stage's `#### Implementing Skills` in order for this client. When the stage is `Manual (Gap)`, walk the `#### Description` with the user, reading `decision-log.md` before asking a question the log may already answer, and do the work under `AGENTS.md` and the governing formats.
+5. **Execute the stage.** Confirm the `#### Entry Criteria` hold from the client folder; if not, say what is missing and hand the step back with a status note. Otherwise invoke the stage's `#### Stage Skill` for this client. When the stage is `Manual (Gap)`, walk the `#### Description` with the user, reading `decision-log.md` before asking a question the log may already answer, and do the work under `AGENTS.md` and the governing formats.
 6. **Graduate or branch.** When the `#### Graduation Criteria` are met, either advance the row to the next `Stage N: <Name>` with `Responsible` reset to that stage's owning role slug (or `Automation`), or, when a terminal path in `#### Branching and Terminal Paths` was reached, move the row to `# Completed` with today's date, the path name as `Outcome`, and the final note. When a branch returns the run to an earlier stage, set `Stage` to that stage and `Responsible` to its owning role. Update `Updated`, `Status Notes`, and the header. Run `python3 scripts/check.py <slug>`.
 7. **Continue** with the next chosen step until all are done or the user stops. Then write `tmp/whats-next-<email-slug>.md` (email with `@` and `.` replaced by `-`) listing each step taken on and its outcome, and run `python3 scripts/check.py`.
 

@@ -1,6 +1,7 @@
 ---
 name: review-question-journal
 description: Review open question-journal rows and turn each approved remedy into a process or prompting change.
+roles: system-administrator
 ---
 
 # review-question-journal
