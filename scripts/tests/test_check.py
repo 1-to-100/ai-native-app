@@ -2,6 +2,7 @@
 """Regression tests for scripts/check.py against temporary repository copies."""
 from __future__ import annotations
 
+import datetime as dt
 import os
 import shutil
 import re
@@ -22,6 +23,12 @@ def run_check(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         check=False,
     )
+
+
+def today() -> dt.date:
+    """The tests' single clock: AINATIVE_TODAY when set, else the real date. No test reads the date any other way."""
+    value = os.environ.get("AINATIVE_TODAY", "")
+    return dt.date.fromisoformat(value) if value else dt.date.today()
 
 
 def copy_repo(destination: Path) -> None:
@@ -534,6 +541,41 @@ class CheckTests(unittest.TestCase):
         out = run_check(self.repo, "--all").stdout
         self.assertNotIn("scope:", out)
         self.assertIn("document(s) checked", out)
+
+    def test_today_variable_empty_counts_as_unset(self) -> None:
+        populate(self.repo)
+        result = subprocess.run(
+            ["python3", str(CHECK), "--root", str(self.repo), "--framework"],
+            text=True, capture_output=True, check=False, env=dict(os.environ, AINATIVE_TODAY=""),
+        )
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_malformed_today_variable_exits_with_one_line_error(self) -> None:
+        populate(self.repo)
+        result = subprocess.run(
+            ["python3", str(CHECK), "--root", str(self.repo), "--framework"],
+            text=True, capture_output=True, check=False, env=dict(os.environ, AINATIVE_TODAY="2026-13-40"),
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(len(result.stdout.strip().splitlines()), 1)
+        self.assertIn("AINATIVE_TODAY must be YYYY-MM-DD", result.stdout)
+
+    def test_today_option_wins_over_the_variable(self) -> None:
+        populate(self.repo)
+        result = subprocess.run(
+            ["python3", str(CHECK), "--root", str(self.repo), "--framework", "--today", "2027-01-31"],
+            text=True, capture_output=True, check=False, env=dict(os.environ, AINATIVE_TODAY="not-a-date"),
+        )
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_malformed_today_option_fails(self) -> None:
+        result = run_check(self.repo, "--today", "yesterday")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("--today must be YYYY-MM-DD", result.stdout)
+
+    def test_tests_read_the_date_only_through_the_clock(self) -> None:
+        source = Path(__file__).read_text(encoding="utf-8")
+        self.assertEqual(source.count("dt.date" + ".today("), 1)
 
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)

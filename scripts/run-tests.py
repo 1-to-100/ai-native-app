@@ -2,19 +2,22 @@
 """Run the check.py regression tests in parallel.
 
 Splits the test cases across worker processes, one `python3 -m unittest` per shard, and
-prints a combined result. The test that lints the live repository runs only with `--full`.
+prints a combined result. The test that lints the live repository runs only with `--full`. `--today YYYY-MM-DD` sets the simulated date (AINATIVE_TODAY) for every worker.
 Uses only the standard library.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import os
+import re
 import subprocess
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "scripts" / "tests"
 
@@ -55,6 +58,17 @@ def main(argv: list[str]) -> int:
     ids = collect_ids()
     shards = [ids[i::workers] for i in range(min(workers, len(ids)))]
     env = dict(os.environ, CHECK_FULL="1" if full else "0")
+    for index, arg in enumerate(argv):
+        if arg == "--today":
+            value = argv[index + 1] if index + 1 < len(argv) else ""
+            try:
+                if not DATE_RE.match(value):
+                    raise ValueError(value)
+                dt.date.fromisoformat(value)
+            except ValueError:
+                print(f"ERROR --today must be YYYY-MM-DD, got {value!r}")
+                return 1
+            env["AINATIVE_TODAY"] = value
     failed = 0
     with ThreadPoolExecutor(max_workers=len(shards) or 1) as pool:
         for code, output in pool.map(lambda shard: run_shard(shard, env), shards):

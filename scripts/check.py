@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime as dt
 import functools
+import os
 import re
 import subprocess
 import sys
@@ -242,6 +243,25 @@ def rel(path: Path) -> str:
         return path.relative_to(ROOT).as_posix()
     except ValueError:
         return path.as_posix()
+
+
+TODAY_ENV = "AINATIVE_TODAY"
+TODAY_OVERRIDE: dt.date | None = None
+
+
+def today() -> dt.date:
+    """Today's date: the `--today` option, else the AINATIVE_TODAY test variable (empty counts as unset), else the real date."""
+    if TODAY_OVERRIDE is not None:
+        return TODAY_OVERRIDE
+    value = os.environ.get(TODAY_ENV, "")
+    if not value:
+        return dt.date.today()
+    if not DATE_RE.match(value):
+        raise ValueError(f"{TODAY_ENV} must be YYYY-MM-DD, got {value!r}")
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError:
+        raise ValueError(f"{TODAY_ENV} must be YYYY-MM-DD, got {value!r}") from None
 
 
 def valid_date(val: str) -> bool:
@@ -1354,6 +1374,10 @@ def parse_args(argv: list[str]) -> tuple[Path, list[str], set[str]]:
             root = Path(argv[index + 1]).resolve()
             index += 2
             continue
+        if arg == "--today":
+            flags.add(f"--today={argv[index + 1] if index + 1 < len(argv) else ''}")
+            index += 2
+            continue
         if arg.startswith("--"):
             flags.add(arg)
         else:
@@ -1411,6 +1435,18 @@ def changed_clients(all_clients: list[str]) -> tuple[set[str] | None, str]:
 def main(argv: list[str]) -> int:
     root, args, flags = parse_args(argv)
     configure(root)
+    global TODAY_OVERRIDE
+    try:
+        for flag in flags:
+            if flag.startswith("--today="):
+                value = flag.partition("=")[2]
+                if not DATE_RE.match(value):
+                    raise ValueError(f"--today must be YYYY-MM-DD, got {value!r}")
+                TODAY_OVERRIDE = dt.date.fromisoformat(value)
+        today()
+    except ValueError as exc:
+        print(f"ERROR {exc}")
+        return 1
     findings: list[str] = []
     headers: dict[str, dict[str, str]] = {}
     versions = load_formats(findings)

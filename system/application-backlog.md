@@ -407,7 +407,7 @@ Chore
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -440,22 +440,24 @@ With the variable unset, every script uses the real date.
 It depends on the fast check and test runs item, which introduces the runner. It becomes urgent when a test fails only because a date passed.
 
 ### Open Points
-- The override variable's name. Refinement would name it for this application.
+None
 
 ## Refined Requirement
-None
+A test-only AINATIVE_TODAY variable (empty counts as unset, malformed exits with a one-line error) and a --today option on check.py and run-tests.py supply today's date from one source; the option wins. The tests have one clock helper. No script or test reads the real date for a decision today, so the mechanism is ready for the first consumer and no check decision changes.
 
 ## Acceptance Criteria
-None
+- check.py and run-tests.py accept --today and the variable with the stated precedence and errors.
+- Tests read the date only through one clock helper.
+- The suite passes on the real date and on simulated dates including a leap day and year boundaries (five sampled dates run, not the full two-year grid).
 
 ## Plan
-None
+1. today() and --today in scripts/check.py. 2. --today in scripts/run-tests.py. 3. One test clock and tests. 4. scripts/README.md.
 
 ## Dependencies
 - APP-0006
 
 ## Resolution
-None
+Implemented in `scripts/check.py`, `scripts/run-tests.py`, `scripts/tests/test_check.py`, and `scripts/README.md`. Review fixed the handling of a bare or impossible --today. The full 72-date simulation grid was not run; five sampled dates passed.
 
 # APP-0008
 ## Title
