@@ -341,7 +341,7 @@ The user approves the connection in the agent environment.
     )
     write(
         repo / "clients" / "acme" / "decision-log.md",
-        client_header("Acme — Decision Log", "clients/decision-log", 2)
+        client_header("Acme — Decision Log", "clients/decision-log", 3)
         + """# Decisions
 | # | Date | Area | Decision | Source |
 | --- | --- | --- | --- | --- |
@@ -428,7 +428,7 @@ class CheckTests(unittest.TestCase):
         populate(self.repo)
         write(
             self.repo / "clients" / "acme" / "decision-log.md",
-            client_header("Acme — Decision Log", "clients/decision-log", 2) + "# Decisions\nNone\n",
+            client_header("Acme — Decision Log", "clients/decision-log", 3) + "# Decisions\nNone\n",
         )
         result = run_check(self.repo)
         self.assertIn("closed issue 1", result.stdout)
@@ -650,6 +650,56 @@ class CheckTests(unittest.TestCase):
         out = self._edit("clients/acme/decision-log.md", "open-items #1", "open-issues #1")
         self.assertIn("stale open-issues reference", out)
         self.assertNotIn("review-open-issues", "".join(line for line in out.splitlines() if "stale" in line))
+
+
+    def _decision_log(self, rows: str, extra: str = "") -> str:
+        write(
+            self.repo / "clients" / "acme" / "decision-log.md",
+            client_header("Acme — Decision Log", "clients/decision-log", 3)
+            + "# Decisions\n| # | Date | Area | Decision | Source |\n| --- | --- | --- | --- | --- |\n"
+            + rows
+            + extra,
+        )
+        return run_check(self.repo).stdout
+
+    def test_decision_log_numbering_gap_fails(self) -> None:
+        populate(self.repo)
+        out = self._decision_log(
+            "| 1 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n"
+            "| 2 | 2026-10-23 | Client | Second. | operator |\n"
+            "| 99 | 2026-10-24 | Client | Third. | operator |\n"
+        )
+        self.assertIn("ERROR", out)
+        self.assertIn("decision # '99' must be 3", out)
+
+    def test_decision_log_must_start_at_one(self) -> None:
+        populate(self.repo)
+        out = self._decision_log("| 2 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n")
+        self.assertIn("decision # '2' must be 1", out)
+
+    def test_decision_log_sequential_numbers_pass(self) -> None:
+        populate(self.repo)
+        out = self._decision_log(
+            "| 1 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n"
+            "| 2 | 2026-10-23 | Client | Second. | operator |\n"
+        )
+        self.assertNotIn("must be", out)
+
+    def test_decision_log_repeated_section_fails(self) -> None:
+        populate(self.repo)
+        out = self._decision_log(
+            "| 1 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n",
+            "\n# Decisions\nNone\n",
+        )
+        self.assertIn("# sections must be ['Decisions']", out)
+
+    def test_decision_log_gap_is_error_not_warning(self) -> None:
+        populate(self.repo)
+        out = self._decision_log("| 3 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n")
+        lines = [line for line in out.splitlines() if "decision #" in line and "must be" in line]
+        self.assertTrue(lines)
+        self.assertTrue(all(line.startswith("ERROR") for line in lines))
+        self.assertEqual(run_check(self.repo).returncode, 1)
 
 
 if __name__ == "__main__":

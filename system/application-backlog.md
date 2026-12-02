@@ -634,7 +634,7 @@ None
 Decision-log integrity checks: continuous numbering, one log, and no downgrade of a log defect
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -670,19 +670,27 @@ The gap is small and no client log has failed on it yet.
 None
 
 ## Refined Requirement
-None
+A decision log is numbered exactly 1 through its row count in file order, `# Decisions` appears exactly once, and a decision-log defect is always an error and never a warning. The format moves to version 3. No client folders exist, so no existing log needs migration.
 
 ## Acceptance Criteria
-None
+- `formats/clients/decision-log.md` states the numbering rule and the one-log rule at version 3.
+- A log numbered 1, 2, 99 makes `check.py` report an error.
+- A log with a repeated `# Decisions` section fails.
+- A valid log numbered 1 to N passes.
+- `python3 scripts/check.py` and the test suite pass.
+- Out of scope: which decisions are recorded, and editing existing rows.
 
 ## Plan
-None
+1. `formats/clients/decision-log.md` to version 3 with the numbering and single-log rules and checks.
+2. `scripts/check.py` `validate_decision_log`: error on a numbering gap, and confirm no decision-log finding is demoted to a warning.
+3. `scripts/tests/test_check.py`: version 3 fixtures and tests for a gap, a log starting at 2, a repeated section, and no demotion.
+4. Verify `.agents/skills/setup-client/SKILL.md` needs no change.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `formats/clients/decision-log.md` (version 3, numbering and one-log rules), `scripts/check.py` (error on a numbering gap), and `scripts/tests/test_check.py` (version 3 fixtures and five new tests). Independent review found no misses.
 
 # APP-0013
 ## Title

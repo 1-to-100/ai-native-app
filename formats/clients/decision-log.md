@@ -1,4 +1,4 @@
-# Format: clients/decision-log (version 2)
+# Format: clients/decision-log (version 3)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The single log of decisions made for one client. It replaces any file-specific d
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/decision-log`, `format_version: 2`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/decision-log`, `format_version: 3`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -24,6 +24,8 @@ One row per decision, or the single line `None` when no decision has been record
 
 ## Rules
 
+- The log is the one place decisions live, and `# Decisions` appears exactly once.
+- Rows are numbered exactly 1 through the row count, in file order. A row is never removed or renumbered, so a gap or a repeated number is a defect.
 - Rows are append-only. A reversal is a new dated row. No row is deleted or reworded.
 - Closing an issue in `open-items.md` appends exactly one decision row whose `Source` is `open-items #<id>` and whose `Area` matches that issue.
 - An in-flight process row completing in `open-items.md` does not require a decision row. A decision cites an issue, never an in-flight item.
@@ -36,8 +38,9 @@ Uses Areas from `formats/clients/open-items.md`.
 
 ## Checks
 
-- Client header with `format: clients/decision-log`, `format_version: 2`, and `client` matching the folder name.
+- Client header with `format: clients/decision-log`, `format_version: 3`, and `client` matching the folder name.
 - The only `#` section is `# Decisions`, containing either `None` or a Markdown table with columns `#`, `Date`, `Area`, `Decision`, and `Source`.
-- Every `#` is a unique positive integer. `Date` is `YYYY-MM-DD`. `Area` is a valid Areas Display Name.
+- The `#` column runs exactly 1 through the row count in file order, with no gap and no repeat, and `# Decisions` appears once. A defect in the log is always an error and is never reported as a warning.
+- `Date` is `YYYY-MM-DD`. `Area` is a valid Areas Display Name.
 - `Source` is `operator` or `open-items #<id>`, and that id is a `# Closed` issue in the client's `open-items.md`.
 - Every closed issue id in `open-items.md` is cited by exactly one `Source` cell.

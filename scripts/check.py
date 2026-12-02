@@ -1161,15 +1161,11 @@ def validate_decision_log(body: str, findings: list[str], where: str) -> list[tu
         secs[0][1], ["#", "Date", "Area", "Decision", "Source"], findings, f"{where} -> # Decisions"
     )
     sources: list[tuple[str, str]] = []
-    seen: set[int] = set()
-    for row in rows or []:
-        try:
-            number = int(row[0])
-            if number <= 0 or number in seen:
-                raise ValueError
-            seen.add(number)
-        except ValueError:
-            findings.append(f"ERROR {where}: decision # {row[0]!r} is duplicate or not a positive integer")
+    for position, row in enumerate(rows or [], start=1):
+        if not re.fullmatch(r"[1-9]\d*", row[0]) or int(row[0]) != position:
+            findings.append(
+                f"ERROR {where}: decision # {row[0]!r} must be {position}; rows are numbered 1 through the row count with no gap or repeat"
+            )
         if not valid_date(row[1]):
             findings.append(f"ERROR {where}: Date must be YYYY-MM-DD")
         if row[2] not in ISSUE_AREAS:
