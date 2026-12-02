@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import os
 import shutil
 import re
@@ -819,6 +820,120 @@ class CheckTests(unittest.TestCase):
     def test_checklist_script_rejects_a_bad_date(self) -> None:
         populate(self.repo)
         self.assertIn("--today must be YYYY-MM-DD", self._run_checklist("--today", "tomorrow"))
+
+    def _fake_gh(self, issues: list[dict] | None = None) -> tuple[Path, Path]:
+        log = Path(self.temp.name) / "gh.log"
+        data = Path(self.temp.name) / "issues.json"
+        data.write_text(json.dumps(issues or []), encoding="utf-8")
+        script = Path(self.temp.name) / "fake-gh"
+        script.write_text(
+            "#!/usr/bin/env python3\nimport os, sys\n"
+            "open(os.environ['FAKE_GH_LOG'], 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+            "if sys.argv[1:3] == ['issue', 'list']:\n    print(open(os.environ['FAKE_GH_ISSUES']).read())\n",
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
+        self.gh_env = dict(os.environ, GH_BIN=str(script), FAKE_GH_LOG=str(log), FAKE_GH_ISSUES=str(data))
+        return log, data
+
+    def _enable_work_layer(self) -> None:
+        path = self.repo / "system" / "work-layer.md"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("## Status\nDisabled\n\n## Repository\nNone", "## Status\nEnabled\n\n## Repository\nacme-org/work", 1), encoding="utf-8")
+
+    def _sync(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["python3", str(ROOT / "scripts" / "sync-github.py"), "--root", str(self.repo), *args],
+            text=True, capture_output=True, check=False, env=self.gh_env,
+        )
+
+    def test_disabled_work_layer_does_nothing(self) -> None:
+        populate(self.repo)
+        log, _ = self._fake_gh()
+        result = self._sync()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Disabled", result.stdout)
+        self.assertFalse(log.exists())
+
+    def test_enabled_sync_creates_an_issue_per_open_item_and_never_deletes(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        log, _ = self._fake_gh()
+        result = self._sync()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = log.read_text(encoding="utf-8")
+        self.assertIn("issue create --repo acme-org/work --title [acme #2]", calls)
+        self.assertIn("[APP-0001] Example", calls)
+        self.assertNotIn("delete", calls)
+        self.assertIn("created  run:acme:2", result.stdout)
+
+    def test_dry_run_changes_nothing(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        log, _ = self._fake_gh()
+        result = self._sync("--dry-run")
+        self.assertIn("DRY-RUN gh issue create", result.stdout)
+        self.assertNotIn("issue create", log.read_text(encoding="utf-8"))
+
+    def test_existing_issue_is_edited_and_closed_issue_is_closed(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        stale = {
+            "number": 7, "title": "old title", "state": "OPEN",
+            "body": "<!-- ainative-key: open:acme:1 -->\nstale", "labels": [{"name": "ai-native"}, {"name": "type:open-issue"}],
+        }
+        log, _ = self._fake_gh([stale])
+        result = self._sync()
+        calls = log.read_text(encoding="utf-8")
+        self.assertIn("issue edit 7 --repo acme-org/work --title [acme #1]", calls)
+        self.assertIn("issue close 7 --repo acme-org/work", calls)
+        self.assertIn("updated  open:acme:1", result.stdout)
+        self.assertIn("closed   open:acme:1", result.stdout)
+
+    def test_item_with_contact_detail_is_skipped(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        path = self.repo / "system" / "application-backlog.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("## Title\nExample", "## Title\nCall pat@example.com", 1), encoding="utf-8")
+        log, _ = self._fake_gh()
+        result = self._sync()
+        self.assertIn("SKIP backlog:APP-0001", result.stdout)
+        self.assertNotIn("pat@example.com", log.read_text(encoding="utf-8"))
+
+    def test_dates_are_not_mistaken_for_phone_numbers(self) -> None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("sync_github", ROOT / "scripts" / "sync-github.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertFalse(module.contact_detail("Completed: 2026-12-02"))
+        self.assertTrue(module.contact_detail("Call 555-123-4567"))
+
+    def test_disabled_work_layer_ignores_a_repo_override(self) -> None:
+        populate(self.repo)
+        log, _ = self._fake_gh()
+        result = self._sync("--repo", "acme-org/work")
+        self.assertIn("Disabled", result.stdout)
+        self.assertFalse(log.exists())
+
+    def test_sync_never_writes_a_repository_file(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        self._fake_gh()
+        before = {p: p.read_bytes() for p in (self.repo / "system").glob("*.md")}
+        self._sync()
+        self.assertEqual(before, {p: p.read_bytes() for p in (self.repo / "system").glob("*.md")})
+
+    def test_enabled_work_layer_requires_a_repository(self) -> None:
+        populate(self.repo)
+        path = self.repo / "system" / "work-layer.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("## Status\nDisabled", "## Status\nEnabled", 1), encoding="utf-8")
+        self.assertIn("an Enabled work layer must name owner/name", run_check(self.repo).stdout)
+
+    def test_work_layer_requires_the_three_issue_types(self) -> None:
+        populate(self.repo)
+        path = self.repo / "system" / "work-layer.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("| Backlog Item | `system/application-backlog.md` | `[APP-NNNN] <Title>` | The status is `Done` or `Cancelled`. |\n", ""), encoding="utf-8")
+        self.assertIn("rows must be", run_check(self.repo).stdout)
 
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)

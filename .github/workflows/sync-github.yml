@@ -1,0 +1,32 @@
+name: sync-github
+
+# Keeps GitHub issues equal to the repository's work items (see system/work-layer.md).
+# The script does nothing while the work layer's Status is Disabled.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "system/**"
+      - "clients/**"
+      - "process/**"
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sync-github
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/sync-github.py

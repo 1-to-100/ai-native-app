@@ -485,7 +485,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-02
@@ -519,23 +519,26 @@ Never write a credential, contact detail, or personal data into an issue. The re
 It is the largest and most opinionated item, and it waits until the operator decides GitHub belongs in the template.
 
 ### Open Points
-- Whether GitHub is built into the template or stays optional.
-- How much of an approved work item moves out of repository files into its issue.
+None
 
 ## Refined Requirement
-None
+GitHub is an optional template module as the work layer. One governed record, system/work-layer.md (format system/work-layer), defines what lives in repository files and what lives in issues, the three issue types (Open Issue, In Flight Run, Backlog Item), what an issue may and may not hold (never a credential or personal contact detail), and routing by role label. scripts/sync-github.py keeps GitHub issues equal to the repository one way, from files to issues, and a workflow runs it after each push to main and hourly. The record ships Disabled. open-items.md and the other files stay the source of truth; moving their content into issues was deliberately not done.
 
 ## Acceptance Criteria
-None
+- system/work-layer.md validates against its format and ships Disabled, in which case the sync does nothing.
+- When Enabled, the sync creates, edits, closes, and reopens issues to match the repository, never deletes an issue, and never writes a repository file.
+- An item whose text holds a credential or contact detail is skipped and reported.
+- The workflow runs the script on push to main and hourly.
+- check.py and the tests pass (sync tested with a fake gh; never run against real GitHub).
 
 ## Plan
-None
+1. Work-layer format and record. 2. check.py lint_work_layer. 3. scripts/sync-github.py. 4. .github/workflows/sync-github.yml. 5. Inventories, docs, and tests.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `formats/system/work-layer.md`, `system/work-layer.md`, `scripts/check.py`, `scripts/sync-github.py`, `.github/workflows/sync-github.yml`, `scripts/tests/test_check.py`, and the READMEs and docs that inventory them. Review fixed date-as-phone and --repo bypass bugs. Not enabled and not run against real GitHub: the operator must set Status to Enabled and name the repository.
 
 # APP-0009
 ## Title

@@ -83,6 +83,7 @@ SYSTEM_FILES = {
     "application-backlog.md": "system/application-backlog",
     "question-journal.md": "system/question-journal",
     "management-checklist.md": "system/management-checklist",
+    "work-layer.md": "system/work-layer",
 }
 RESERVED = [
     "AGENTS.md",
@@ -196,6 +197,16 @@ AUTOMATION_RE = re.compile(r"^Automation: (?:On-Demand|Recurring \((?P<schedule>
 TARGET_SCOPES = {"Client", "Prospect", "Management", "Application"}
 DEFAULT_CADENCES = {"On Demand", "Daily", "Weekly", "Monthly", "Quarterly", "Annually"}
 MANAGEMENT_FILE = "management.md"
+WORK_LAYER_STATUSES = {"Disabled", "Enabled"}
+WORK_LAYER_FIELDS = {
+    "Mode": ["Status", "Repository"],
+    "Division of Work": ["In Repository Files", "In GitHub"],
+    "Issues": ["Issue Types", "Content Rules", "Assignment"],
+    "Sync": ["Direction", "Trigger"],
+}
+WORK_LAYER_TYPES = ["Open Issue", "In Flight Run", "Backlog Item"]
+WORK_LAYER_COLUMNS = ["Type", "Source", "Title Format", "Closes When"]
+REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 CHECKLIST_COLUMNS = ["#", "Process", "Period", "Completed", "Completed By", "Report"]
 PROCESS_SECTIONS = [
     "Purpose",
@@ -559,6 +570,40 @@ PERIOD_PATTERNS = {
     "Quarterly": r"\d{4}-Q[1-4]",
     "Annually": r"\d{4}",
 }
+
+
+def lint_work_layer(body: str, findings: list[str], where: str) -> None:
+    secs = parse_sections(body, 1)
+    if [heading for heading, _ in secs] != list(WORK_LAYER_FIELDS):
+        findings.append(f"ERROR {where}: # sections must be {list(WORK_LAYER_FIELDS)}")
+        return
+    values: dict[str, str] = {}
+    for heading, text in secs:
+        subs = parse_sections(text, 2)
+        if [name for name, _ in subs] != WORK_LAYER_FIELDS[heading]:
+            findings.append(f"ERROR {where} -> # {heading}: ## fields must be {WORK_LAYER_FIELDS[heading]}")
+            continue
+        for name, value in subs:
+            if not value.strip():
+                findings.append(f"ERROR {where} -> # {heading} -> ## {name}: section is empty")
+            values[name] = value.strip()
+    if "Status" not in values:
+        return
+    status, repository = values["Status"], values.get("Repository", "None")
+    if status not in WORK_LAYER_STATUSES:
+        findings.append(f"ERROR {where} -> ## Status: {status!r} is not a work layer status")
+    if repository != "None" and not REPO_RE.match(repository):
+        findings.append(f"ERROR {where} -> ## Repository: must be None or owner/name")
+    if status == "Enabled" and not REPO_RE.match(repository):
+        findings.append(f"ERROR {where} -> ## Repository: an Enabled work layer must name owner/name")
+    rows = parse_table(values.get("Issue Types", ""), WORK_LAYER_COLUMNS, findings, f"{where} -> ## Issue Types")
+    if rows is not None and [row[0] for row in rows] != WORK_LAYER_TYPES:
+        findings.append(f"ERROR {where} -> ## Issue Types: rows must be exactly {WORK_LAYER_TYPES} in order")
+    rules = values.get("Content Rules", "").lower()
+    if "credential" not in rules or "contact" not in rules:
+        findings.append(f"ERROR {where} -> ## Content Rules: must say an issue never holds a credential or a personal contact detail")
+    if has_secret(body):
+        findings.append(f"ERROR {where}: must not contain a credential")
 
 
 def lint_checklist(body: str, findings: list[str], where: str) -> None:
@@ -1301,6 +1346,8 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
     user_status = lint_users(bodies.get("users.md", "None"), role_status, findings, "system/users.md")
     lint_external(bodies.get("external-systems.md", "None"), set(user_status), findings, "system/external-systems.md")
     lint_backlog(bodies.get("application-backlog.md", "None"), findings, "system/application-backlog.md", user_status)
+    if "work-layer.md" in bodies:
+        lint_work_layer(bodies["work-layer.md"], findings, "system/work-layer.md")
     if "management-checklist.md" in bodies:
         lint_checklist(bodies["management-checklist.md"], findings, "system/management-checklist.md")
     if "question-journal.md" in bodies:

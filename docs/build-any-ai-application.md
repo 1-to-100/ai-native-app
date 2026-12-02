@@ -155,7 +155,7 @@ An AI application in this framework is built from seven interlocking mechanisms.
 | **4** | **Subtree Agents** | `<dir>/AGENTS.md` | Defines local guardrails for agents working inside a specific directory (`process/`, `formats/`, `clients/`, `system/`, `docs/`). | Adds stricter rules for its folder; never relaxes the root `AGENTS.md`. |
 | **5** | **Skills** | `<skills-dir>/<name>/SKILL.md` | Defines the step-by-step procedure an agent runs when invoked to execute a stage of a process. | Operates strictly inside `AGENTS.md`, `process/`, and `formats/`. If a skill disagrees with a format, fix the skill. |
 | **6** | **Deterministic Scripts** | `scripts/*.py` (or `.ts`) | Enforces format schemas, reference resolution, header attribution, and skill links mechanically. | The automated gatekeeper. No skill run or commit is complete until `check.py` exits with zero errors. |
-| **7** | **Client, Catalog & System Data** | `clients/<slug>/`, catalogs, `system/` | Holds client records and the shared application records: users (with assigned clients), roles, external-system guidance, the application backlog, the management checklist, and the question journal. | Must conform 100% to `formats/` and pass `scripts/check.py` at all times. |
+| **7** | **Client, Catalog & System Data** | `clients/<slug>/`, catalogs, `system/` | Holds client records and the shared application records: users (with assigned clients), roles, external-system guidance, the application backlog, the management checklist, the work layer, and the question journal. | Must conform 100% to `formats/` and pass `scripts/check.py` at all times. |
 
 ### 5.2. Global Context (Root `AGENTS.md`)
 
@@ -222,7 +222,7 @@ For example:
 * `formats/AGENTS.md` enforces the atomic migration rule: you never change a format without bumping `format_version`, updating every active document that uses that format, and updating `scripts/check.py` in the same commit.
 * `process/AGENTS.md` enforces that processes state business intent without duplicating format schemas or skill procedures, and that client-specific commercial overrides live in `clients/<slug>/client.md`, never in `process/`.
 * `clients/AGENTS.md` enforces strict tenant isolation: a client folder may never link to, copy from, or compare against another client folder.
-* `system/AGENTS.md` enforces the shared-data boundary: `system/` holds users and assigned-client routing, roles, external-system guidance, the backlog, the management checklist, and the question journal. An agent doing client-specific work may read users, roles, external-system guidance, and the assigned-client entries for that client only, and never writes a client business fact into `system/`.
+* `system/AGENTS.md` enforces the shared-data boundary: `system/` holds users and assigned-client routing, roles, external-system guidance, the backlog, the management checklist, the work layer (the optional GitHub issue sync, `Disabled` by default), and the question journal. An agent doing client-specific work may read users, roles, external-system guidance, and the assigned-client entries for that client only, and never writes a client business fact into `system/`.
 
 ### 5.6. Skills (`<skills-dir>/<skill-name>/SKILL.md`)
 
@@ -375,6 +375,7 @@ system/                     Application-wide shared records
   external-systems.md       External systems and how agents should coordinate with them
   application-backlog.md    Application changes held for later implementation
   management-checklist.md   Log of completed management reviews
+  work-layer.md             What lives in repository files vs GitHub issues; the optional GitHub sync switch (ships Disabled)
   question-journal.md       Questions asked beyond what a skill requires, and the change that absorbed each one
 archive/                    Retired client folders and retired catalog items (nothing is ever deleted)
   README.md                 Rules and inventory for archived records
@@ -399,6 +400,7 @@ scripts/                    Deterministic verification and environment setup pro
   AGENTS.md                 Rules for scripts/
   check.py                  Format, process, header, reference, and staged-diff linter
   setup-scripts.py          Configures and checks skill exposure for Claude, OpenAI, or Gemini
+  sync-github.py            Optional one-way sync of work items to GitHub issues (run by .github/workflows/sync-github.yml)
   tests/                    Regression tests for the scripts; not an inventoried script
 tmp/                        Git-ignored working directory for interstitial agent files, drafts, and reports
   .gitkeep                  Keeps the empty tmp/ directory present in every clone
