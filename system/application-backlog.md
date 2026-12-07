@@ -4,7 +4,7 @@ format: system/application-backlog
 format_version: 4
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-02
+updated: 2026-12-07
 updated_by: springer@1to100.com
 ---
 
@@ -882,3 +882,90 @@ None
 
 ## Resolution
 Implemented in `formats/clients/decision-log.md` (version 4, significance test), `formats/clients/open-items.md` (version 5, `No decision recorded:` closure), `scripts/check.py` and `scripts/tests/test_check.py` (at-most-one citation and marker check, three new tests), `.agents/skills/review-open-issues/SKILL.md` and `.agents/skills/improve-process/SKILL.md`. Independent review found one missed Purpose sentence, which it fixed.
+
+# APP-0014
+## Title
+Default external-system stack: Google Workspace Business Standard, Slack Pro, and GitHub Team as the normalized baseline
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-07
+
+## Request
+### Statement
+Normalize this system to use a few external apps as defaults in external-systems.md. These apps will be the minimum stack available: Google Apps Business Standard, Slack Pro, and GitHub (GitHub Issues, GitHub Projects). Instruct the app to default to, for example, sending email via Gmail, scheduling appointments via Calendar, setting up appointment request links via Calendar, getting signatures via the signature tool, and notetaking through Google Meet. GitHub Team is the license agreement, and GitHub licenses are guaranteed to be active.
+
+### Problem and Trigger
+`system/external-systems.md` is `None`, so each deployment chooses its own tools, and agents improvise how to send email, book meetings, get signatures, take notes, and track work. The template has no standard baseline. The GitHub work layer (`system/work-layer.md`) exists but ships `Disabled`, and nothing requires turning it on, even though GitHub licenses are guaranteed. This affects every operator and every agent that takes an external action.
+
+### Desired Outcome
+The template ships `system/external-systems.md` with seven `Planned` records: `gmail`, `google-calendar`, `google-meet`, `google-drive`, `google-docs-esignature`, `slack`, and `github`. Each record's `## Purpose` and `## Coordination Guidance` name the default tool for each action. Someone checks this by asking how the application does an action (for example "how does it request a signature?") and finding exactly one answer in that file. `setup-application` starts from these records and has the operator confirm, activate, or retire each one. `setup-application` cannot graduate until `system/work-layer.md` is `Enabled` and names the repository as `owner/name`.
+
+### In Scope
+Defaults recorded in Coordination Guidance:
+- Gmail: send, reply to, and forward client and internal email. Draft first and send only once a person approves. File threads under client labels.
+- Google Calendar: create events with a Meet link, check free/busy, send invites from Calendar, and use appointment booking pages for appointment request links.
+- Google Docs eSignature: request and track signatures on Docs and PDFs.
+- Google Meet: record meetings, keep transcripts, and use "Take notes for me" for notes. Summaries and action items from the notes go back into the repository record.
+- Google Drive: one shared drive or folder per client. Repository records link to Drive files and never copy them. Docs, Sheets, and Slides hold the client-facing documents that `formats/external/` contracts describe. Forms handle intake, and Groups provide role-based mailing lists.
+- Slack: channels and threads for internal coordination with one internal channel per client, Slack Connect for shared client channels, and application notifications posted to the owning role's channel or user group. Also huddles, canvases, and lists (as copies, never the source of truth), Workflow Builder, scheduled messages and reminders, and the GitHub and Google apps.
+- GitHub: the repository as the system of record for governed documents, with PR review under branch protection and CODEOWNERS. Issues (issue types, sub-issues, labels, assignees, milestones) as defined in `system/work-layer.md`, which the `github` record points to rather than repeats. Projects with custom fields, iterations, and automations. Actions for scheduled and on-push automation.
+- Category vocabulary gains Messaging, Meetings, and Signatures.
+- `setup-application` gets a required step that sets `system/work-layer.md` to `Enabled` with the repository as `owner/name`.
+- Changes to the existing `scripts/sync-github.py` and `sync-github` workflow, only if the required step needs them.
+
+### Out of Scope
+- New integrations or scripts that call these APIs.
+- Google Chat and Google Sites.
+- A CRM.
+- Billing and administration of the tools.
+- Paid add-ons and higher tiers, including Slack AI, GitHub plans above Team, and Workspace tiers above Business Standard.
+- Shipping the template's own work layer `Enabled`. It ships `Disabled` and is turned on during `setup-application`.
+
+### Mechanisms and Records Affected
+- `formats/system/external-systems.md`: version 3, adding the Messaging, Meetings, and Signatures categories.
+- `system/external-systems.md`: seven `Planned` records on format version 3. Purpose and Coordination Guidance are filled. Data Mapping, System Administration, and User Connection are `None`.
+- `scripts/check.py`: the hardcoded category list.
+- `scripts/tests/test_check.py`: the version 2 test files.
+- `setup-application`: step 5 starts from the shipped records, and its graduation requires the work layer to be `Enabled`.
+- `setup-user`, `remove-user`, and `setup-my-integrations`: to be checked, with no logic change expected.
+- `docs/build-any-ai-application.md` and `system/README.md`: a sentence naming the default stack.
+- Root `AGENTS.md` and the work-layer format stay unchanged.
+- No active documents need migrating.
+
+### Constraints
+- The repository stays the source of truth. A decision that exists only in Slack, email, or a Meet transcript is recorded back in the repository.
+- `setup-client` still never searches Slack, email, or Drive to fill a gap.
+- No credential, setup URL, or client fact goes into `system/`. No setup step is invented.
+- An agent never sends email or a signature request without a person's approval.
+- Client isolation carries into Slack and Drive: no cross-client channels or folders.
+- Every listed default must be included in Workspace Business Standard, Slack Pro, or GitHub Team. During `process-backlog`, each is checked against current vendor documentation, and any default not included is dropped.
+
+### Why Held
+The template works without it. It becomes urgent when the first real deployment connects these tools.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
