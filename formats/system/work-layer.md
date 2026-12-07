@@ -1,8 +1,8 @@
-# Format: system/work-layer (version 1)
+# Format: system/work-layer (version 2)
 
 ## Purpose
 
-The single definition of what lives in repository files and what lives in GitHub issues when GitHub is used as the application's work layer. GitHub is optional: the record ships `Disabled`. When `Enabled`, `scripts/sync-github.py` keeps GitHub issues equal to the repository, one way, from the files to the issues, so the repository stays the source of truth. The record names the issue types, what an issue may and may not hold, and how work is assigned. It holds no client fact.
+The single definition of what lives in repository files and what lives in GitHub issues when GitHub is used as the application's work layer. GitHub Team is part of the default stack in `system/external-systems.md`. The record ships `Disabled` so the template syncs to no repository, and a full `setup-application` run sets it to `Enabled` and names the deployment's repository. When `Enabled`, `scripts/sync-github.py` keeps GitHub issues equal to the repository, one way, from the files to the issues, so the repository stays the source of truth. The record names the issue types, what an issue may and may not hold, and how work is assigned. It holds no client fact.
 
 ## Location
 
@@ -10,7 +10,7 @@ The single definition of what lives in repository files and what lives in GitHub
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/work-layer` and `format_version: 1`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/work-layer` and `format_version: 2`. No `client` key.
 
 ## Body
 
@@ -69,7 +69,7 @@ Work Layer Statuses:
 
 ## Checks
 
-- System header with `format: system/work-layer` and `format_version: 1`.
+- System header with `format: system/work-layer` and `format_version: 2`.
 - The `#` sections are `# Mode`, `# Division of Work`, `# Issues`, and `# Sync` in order, each holding the `##` fields listed above in order, none empty.
 - `## Status` is a Work Layer Status Display Name. `## Repository` is `None` or `owner/name`, and is `owner/name` when `Enabled`.
 - `## Issue Types` is a table with the columns `Type`, `Source`, `Title Format`, and `Closes When` and exactly the three types above.

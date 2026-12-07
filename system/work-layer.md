@@ -1,10 +1,10 @@
 ---
 title: Work Layer
 format: system/work-layer
-format_version: 1
+format_version: 2
 created: 2026-12-02
 created_by: springer@1to100.com
-updated: 2026-12-02
+updated: 2026-12-07
 updated_by: springer@1to100.com
 ---
 

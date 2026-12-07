@@ -6,7 +6,7 @@ Repository-wide records that are shared across the application live here. Client
 | --- | --- | --- |
 | [`users.md`](users.md) | `system/users` | People who use the application, by email, and each person's primary role. |
 | [`user-roles.md`](user-roles.md) | `system/user-roles` | Operational roles (groups of people who do the same work, kept few), the processes each role takes part in, and the tasks that role takes on. Process stages name these roles as owners and supervisors. |
-| [`external-systems.md`](external-systems.md) | `system/external-systems` | External systems agents coordinate with, plus shared setup, the data mapping between application data and the system's concepts, and per-user connection guidance. |
+| [`external-systems.md`](external-systems.md) | `system/external-systems` | External systems agents coordinate with, plus shared setup, the data mapping between application data and the system's concepts, and per-user connection guidance. Ships the default stack (Google Workspace Business Standard, Slack Pro, and GitHub Team) as `Planned` records naming the one default tool for each action. |
 | [`application-backlog.md`](application-backlog.md) | `system/application-backlog` | Application changes and enhancements to implement later. |
 | [`management-checklist.md`](management-checklist.md) | `system/management-checklist` | The log of completed management reviews, from which due and completed reviews are computed. |
 | [`work-layer.md`](work-layer.md) | `system/work-layer` | What lives in repository files and what lives in GitHub issues, the issue types and content rules, and whether the GitHub sync is enabled. |

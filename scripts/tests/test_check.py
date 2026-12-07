@@ -355,7 +355,7 @@ None
     )
     write(
         repo / "system" / "external-systems.md",
-        system_header("External Systems", "system/external-systems", 2)
+        system_header("External Systems", "system/external-systems", 3)
         + f"""# jira
 ## Display Name
 Jira
@@ -431,6 +431,18 @@ class CheckTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("formats/external/design-page.md", result.stdout)
         self.assertIn("external/design-page.md", result.stdout)
+
+    def test_external_system_categories_include_the_default_stack(self) -> None:
+        path = self.repo / "system" / "external-systems.md"
+        text = path.read_text(encoding="utf-8")
+        for category in ("Messaging", "Meetings", "Signatures"):
+            self.assertIn(f"## Category\n{category}\n", text)
+        result = run_check(self.repo)
+        self.assertNotIn("is not a category", result.stdout)
+        path.write_text(text.replace("## Category\nMessaging\n", "## Category\nChat\n", 1), encoding="utf-8")
+        result = run_check(self.repo)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("'Chat' is not a category", result.stdout)
 
     def test_external_system_requires_data_mapping(self) -> None:
         path = self.repo / "system" / "external-systems.md"

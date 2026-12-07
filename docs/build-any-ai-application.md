@@ -222,7 +222,7 @@ For example:
 * `formats/AGENTS.md` enforces the atomic migration rule: you never change a format without bumping `format_version`, updating every active document that uses that format, and updating `scripts/check.py` in the same commit.
 * `process/AGENTS.md` enforces that processes state business intent without duplicating format schemas or skill procedures, and that client-specific commercial overrides live in `clients/<slug>/client.md`, never in `process/`.
 * `clients/AGENTS.md` enforces strict tenant isolation: a client folder may never link to, copy from, or compare against another client folder.
-* `system/AGENTS.md` enforces the shared-data boundary: `system/` holds users and assigned-client routing, roles, external-system guidance, the backlog, the management checklist, the proactive runs log, the work layer (the optional GitHub issue sync, `Disabled` by default), and the question journal. An agent doing client-specific work may read users, roles, external-system guidance, and the assigned-client entries for that client only, and never writes a client business fact into `system/`.
+* `system/AGENTS.md` enforces the shared-data boundary: `system/` holds users and assigned-client routing, roles, external-system guidance, the backlog, the management checklist, the proactive runs log, the work layer (the GitHub issue sync, which ships `Disabled` and is enabled by a full `setup-application` run), and the question journal. An agent doing client-specific work may read users, roles, external-system guidance, and the assigned-client entries for that client only, and never writes a client business fact into `system/`.
 
 ### 5.6. Skills (`<skills-dir>/<skill-name>/SKILL.md`)
 
@@ -290,9 +290,10 @@ Every repository built on this framework starts with the skills in `.agents/skil
 1. **Reads the Blueprint:** Reads this governing document (`docs/build-any-ai-application.md`) and inspects the current repository state.
 2. **Routes the Request:** If the operator supplied a request, names the `system/` files it changes. A mechanism change is handed to `improve-process`. User and assigned-client changes are handed to `setup-user`.
 3. **Scans When No Request Is Given:** Checks root `AGENTS.md` and the `README.md` and `AGENTS.md` files for `process/`, `formats/`, `.agents/skills/`, `scripts/`, `clients/`, and `system/`, plus every governed file in `system/`. Missing framework files are created in Global Context, Process, Format, Subtree Agent, Skill, then Script order. The root `AGENTS.md` conforms to `formats/system/global-context.md`. Processes conform to `formats/system/process.md`.
-4. **Interviews for External Systems:** Asks which systems agents should coordinate with, such as a tracker, CRM, email system, or calendar, and records them in `system/external-systems.md`.
+4. **Interviews for External Systems:** Starts from the default stack the template ships as `Planned` records in `system/external-systems.md`—Google Workspace Business Standard (Gmail, Google Calendar, Google Meet, Google Drive, and Google Docs eSignature), Slack Pro, and GitHub Team—whose coordination guidance names the one default tool for each action, such as sending email through Gmail or getting signatures through Docs eSignature. The operator confirms or retires each record and adds any other system, such as a CRM.
 5. **Walks Shared Administration:** Walks the operator through the shared installation or administration those systems need before any individual user connects.
-6. **Verifies:** Runs `python3 scripts/setup-scripts.py` and `python3 scripts/check.py`, and writes `tmp/setup-application-report.md`.
+6. **Enables the Work Layer:** In a full run with no request, sets `system/work-layer.md` to `Enabled` with the deployment's repository. GitHub Team licenses are guaranteed, so this step is not deferred.
+7. **Verifies:** Runs `python3 scripts/setup-scripts.py` and `python3 scripts/check.py`, and writes `tmp/setup-application-report.md`.
 
 ### 6.2. `improve-process` — Turning Operational Friction into Factory Upgrades
 
@@ -375,7 +376,7 @@ system/                     Application-wide shared records
   external-systems.md       External systems and how agents should coordinate with them
   application-backlog.md    Application changes held for later implementation
   management-checklist.md   Log of completed management reviews
-  work-layer.md             What lives in repository files vs GitHub issues; the optional GitHub sync switch (ships Disabled)
+  work-layer.md             What lives in repository files vs GitHub issues; the GitHub sync switch (ships Disabled, enabled by setup-application)
   question-journal.md       Questions asked beyond what a skill requires, and the change that absorbed each one
 archive/                    Retired client folders and retired catalog items (nothing is ever deleted)
   README.md                 Rules and inventory for archived records
@@ -400,7 +401,7 @@ scripts/                    Deterministic verification and environment setup pro
   AGENTS.md                 Rules for scripts/
   check.py                  Format, process, header, reference, and staged-diff linter
   setup-scripts.py          Configures and checks skill exposure for Claude, OpenAI, or Gemini
-  sync-github.py            Optional one-way sync of work items to GitHub issues (run by .github/workflows/sync-github.yml)
+  sync-github.py            One-way sync of work items to GitHub issues (run by .github/workflows/sync-github.yml)
   tests/                    Regression tests for the scripts; not an inventoried script
 tmp/                        Git-ignored working directory for interstitial agent files, drafts, and reports
   .gitkeep                  Keeps the empty tmp/ directory present in every clone

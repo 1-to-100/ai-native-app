@@ -894,7 +894,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-07
@@ -956,16 +956,23 @@ The template works without it. It becomes urgent when the first real deployment 
 None
 
 ## Refined Requirement
-None
+The template ships `system/external-systems.md` on format version 3 with seven `Planned` records for the minimum stack: `gmail`, `google-calendar`, `google-meet`, `google-drive`, and `google-docs-esignature` (Google Workspace Business Standard), `slack` (Slack Pro), and `github` (GitHub Team). Each record's Purpose and Coordination Guidance name exactly one default tool per action, and Data Mapping, System Administration, User Connection, and Owner are `None`. The category vocabulary gains Messaging, Meetings, and Signatures. A full no-request `setup-application` run starts from the shipped records and cannot graduate until `system/work-layer.md` is `Enabled` with the repository as `owner/name`. A narrow requested change is not blocked by that rule. The template's own work layer stays `Disabled`, and `check.py` does not enforce `Enabled`. The work-layer format moves to version 2 with wording only: it no longer calls GitHub optional. Root `AGENTS.md` is unchanged. Edition check (2026-12-07): every listed default is included in Business Standard, Slack Pro, or GitHub Team, and nothing was dropped.
 
 ## Acceptance Criteria
-None
+- `formats/system/external-systems.md` is version 3 with Messaging, Meetings, and Signatures. `check.py` accepts them and still rejects an unknown category.
+- `system/external-systems.md` is format version 3 with the seven `Planned` records, each with Purpose and Coordination Guidance, and with Data Mapping, System Administration, User Connection, and Owner `None`.
+- Each action in the Statement (send email, schedule, appointment request links, signatures, notetaking) has exactly one default named across the records.
+- `setup-application` starts from the shipped records. A no-request run cannot graduate until the work layer is `Enabled` with `owner/name`, and a requested change is not blocked by it.
+- `system/work-layer.md` stays `Disabled` on format version 2, the work-layer format no longer calls GitHub optional, and `check.py` passes.
+- `setup-user`, `remove-user`, and `setup-my-integrations` need no change and cover the new records.
+- `docs/build-any-ai-application.md` and `system/README.md` name the default stack.
+- `scripts/setup-scripts.py`, `check.py --all`, and the test suite pass.
 
 ## Plan
-None
+1. External-systems format version 3 (categories, Purpose, shipped-defaults rule). 2. The seven records in `system/external-systems.md`. 3. Work-layer format version 2 (wording only) and the `system/work-layer.md` header. 4. `setup-application`: start from the shipped records, a required Enable the work layer step, and a graduation clause for no-request runs. 5. The `check.py` categories, test fixtures, and a new category test. 6. `system/README.md`, `docs/build-any-ai-application.md`, and the skills inventory if needed.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `formats/system/external-systems.md` (version 3: Messaging, Meetings, and Signatures categories, the default stack in Purpose, and a shipped-defaults rule), `system/external-systems.md` (seven `Planned` records), `formats/system/work-layer.md` (version 2, wording only) and the `system/work-layer.md` header, `.agents/skills/setup-application/SKILL.md` (starts from the shipped records, with a required Enable the work layer step and graduation clause for no-request runs), `scripts/check.py` (categories), `scripts/tests/test_check.py` (version 3 fixture and a category test), `.agents/skills/README.md`, `system/README.md`, and `docs/build-any-ai-application.md`. Edition check on 2026-12-07 dropped nothing. Independent review trimmed guidance the operator had not approved, limited the no-search rule to `setup-client`, and removed a clause that would have blocked a requested change.

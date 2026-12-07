@@ -43,6 +43,9 @@ SYSTEM_CATEGORIES = {
     "Files",
     "Analytics",
     "Identity",
+    "Messaging",
+    "Meetings",
+    "Signatures",
     "Other",
 }
 EXTERNAL_STATUSES = {"Planned", "Active", "Retired"}
