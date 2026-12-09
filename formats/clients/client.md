@@ -1,4 +1,4 @@
-# Format: clients/client (version 6)
+# Format: clients/client (version 7)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The authoritative record for one client or primary business entity: who they are
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 6`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 7`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -34,6 +34,9 @@ The date the engagement began, written `YYYY-MM-DD`, or `None` if not yet starte
 ## Contact
 The primary point of contact as exactly two bullets in this order: `- Name: ...` and `- Email: ...`.
 
+## Owner Role
+One Active role slug from `system/user-roles.md`: the role that owns this client account. `setup-client` proposes `customer-success-manager` by default; that role is not required to exist (the application may rename or retire it).
+
 # Business Overview
 Who the client is, what they do, who they serve, and the goals of this engagement, grounded in their own words. Write `None` when not yet captured (with a matching open client issue in GitHub, `system/work-layer.md`).
 
@@ -51,6 +54,8 @@ Approval rules, exclusions, and anything negotiated for this client that does no
 
 - `client.md` is the single authority for client identity inside `clients/<slug>/`. What the client is owed, and when, lives in `contracted-products.md`, translated from the signed order form PDFs in `order-forms/`.
 - Contact details appear only here, never in other documents.
+- `## Owner Role` holds a role slug, never a person's name or email, so no staff member is named in the client folder. The account owner is derived, never written: the one `Active` user in `system/users.md` whose `## Assigned Clients` names this client and whose `## Primary Role` equals the Owner Role. The owner is the client's one point of ownership inside the organization, and the Owner Role is the default owning role of its client issues.
+- Changing the Owner Role after onboarding is an edit to this field plus a `decision-log.md` row with Area `Client` and Source `operator`.
 - Payment card or bank numbers must never appear in `client.md`.
 - Any section left `None` during onboarding must have a matching open client issue in GitHub, opened through `scripts/client-issues.py` with Kind `Gap` and Area `Client`. `check.py` cannot see GitHub, so `setup-client` enforces this rule.
 - `setup-application` and `improve-process` may extend this format with domain-specific sections by bumping `format_version` and updating `scripts/check.py`.
@@ -61,7 +66,8 @@ None in the base format. Domain-specific vocabularies are added when `setup-appl
 
 ## Checks
 
-- Client header with `format: clients/client`, `format_version: 6`, and `client` matching the parent folder name.
+- Client header with `format: clients/client`, `format_version: 7`, and `client` matching the parent folder name.
 - All five `#` sections (`# General Information`, `# Business Overview`, `# Business Problem`, `# Solution`, `# Notes`) and their `##` subsections are present in exact order.
 - `## Contact` holds two bullets (`- Name: ...` and `- Email: ...`) with a valid email address, or `None` when tracked as an open issue.
 - `## Engagement Started` is `YYYY-MM-DD` or `None`.
+- `## Owner Role` is the slug of an `Active` role in `system/user-roles.md`. Exactly one `Active` user whose `## Assigned Clients` names this client has that primary role: two or more is an error, and none is a warning naming the client. The check reads only this client's slug in users' Assigned Clients.

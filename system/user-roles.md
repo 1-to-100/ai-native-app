@@ -36,9 +36,9 @@ Active
 ## Display Name
 Customer Success Manager
 ## Purpose
-Manages a customer on an ongoing basis and manages the delivery of the products they purchased.
+Owns each client account by default: runs all ongoing account management for it and manages the delivery of the products the client purchased.
 ## Core Tasks
-Onboard customers; keep client records current; resolve open issues; check delivery against the customer's contracted products; help the customer's team connect their systems.
+Own the client account and its ongoing account management; onboard customers; keep client records current; resolve open issues; check delivery against the customer's contracted products; help the customer's team connect their systems.
 ## Processes
 None
 ## Status

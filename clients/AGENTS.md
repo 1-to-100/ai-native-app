@@ -4,6 +4,7 @@ One folder per client or primary entity, named by its slug (lowercase kebab-case
 
 - A client folder references only itself and shared repository catalogs. Never link, copy, or compare across client folders.
 - `client.md` is the authoritative source for client identity and business overview. Read it first, and do not restate those values in another document.
+- `client.md` → `## Owner Role` names the role that owns the account, never a person. The account owner is the one `Active` user whose `## Assigned Clients` names the client and whose primary role is that role; `customer-success-manager` is the default. A client issue's owning role defaults to it.
 - A signed order form exists here only as its PDF in `order-forms/`, stored exactly as signed and never edited, renamed, or deleted. There is no Markdown copy of an order form.
 - `contracted-products.md` (when present) is the single authority for the products the client is owed, each line traced to its signed PDF. Only `update-contracted-products` changes it, from a signed PDF. Skills that check delivery read it directly. Do not restate those values elsewhere.
 - `client.md` is the only place contact details appear.

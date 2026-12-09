@@ -95,6 +95,8 @@ America/New_York
 ## Contact
 - Name: Ada
 - Email: ada@example.com
+## Owner Role
+operator
 
 # Business Overview
 None
@@ -1422,6 +1424,75 @@ class CheckTests(unittest.TestCase):
         self.assertNotIn("is not a known area", result.stdout)
         path.write_text(path.read_text(encoding="utf-8").replace("| Contracted Products |", "| Order Form |"), encoding="utf-8")
         self.assertIn("is not a known area", run_check(self.repo).stdout)
+
+    def _second_user(self, role: str = "operator", status: str = "Active") -> None:
+        path = self.repo / "system" / "users.md"
+        path.write_text(
+            path.read_text(encoding="utf-8")
+            + f"\n# second@example.com\n## Name\nSecond\n## Primary Role\n{role}\n## Assigned Clients\n- acme\n## Status\n{status}\n## Notes\nNone\n",
+            encoding="utf-8",
+        )
+
+    def test_one_account_owner_passes(self) -> None:
+        populate(self.repo)
+        self._second_user(role="reviewer")
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("account owner", result.stdout)
+
+    def test_two_account_owners_fail(self) -> None:
+        populate(self.repo)
+        self._second_user()
+        out = run_check(self.repo).stdout
+        self.assertIn("ERROR clients/acme/client.md -> ## Owner Role: client 'acme' has 2 account owners", out)
+        self.assertIn("second@example.com", out)
+
+    def test_no_account_owner_warns(self) -> None:
+        populate(self.repo)
+        out = self._edit("clients/acme/client.md", "## Owner Role\noperator", "## Owner Role\nreviewer")
+        self.assertIn("WARN  clients/acme/client.md -> ## Owner Role: client 'acme' has no Active user with primary role 'reviewer'", out)
+        self.assertEqual(run_check(self.repo).returncode, 0)
+
+    def test_owner_role_must_be_an_active_role(self) -> None:
+        populate(self.repo)
+        out = self._edit("clients/acme/client.md", "## Owner Role\noperator", "## Owner Role\naccount-owner")
+        self.assertIn("'account-owner' is not a role in system/user-roles.md", out)
+        roles = self.repo / "system" / "user-roles.md"
+        text = roles.read_text(encoding="utf-8")
+        start = text.index("# reviewer")
+        roles.write_text(text[:start] + text[start:].replace("## Status\nActive", "## Status\nRetired", 1), encoding="utf-8")
+        out = self._edit("clients/acme/client.md", "## Owner Role\naccount-owner", "## Owner Role\nreviewer")
+        self.assertIn("'reviewer' is not an Active role", out)
+
+    def test_owner_role_is_required(self) -> None:
+        populate(self.repo)
+        out = self._edit("clients/acme/client.md", "## Owner Role\noperator\n", "")
+        self.assertIn("# General Information: ## sections must be", out)
+
+    def test_client_issue_role_defaults_to_the_owner_role(self) -> None:
+        log = self._issues_env()
+        args = [a for a in self.OPEN_ASK]
+        i = args.index("--role"); del args[i:i + 2]
+        result = self._issues(*args, "--due", "2026-12-20", "--default", "x")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        create = next(call for call in self._calls(log) if call[:2] == ["issue", "create"])
+        self.assertIn("role:operator", create)
+        log.unlink()
+        result = self._issues(*args, "--role", "reviewer", "--due", "2026-12-20", "--default", "x")
+        create = next(call for call in self._calls(log) if call[:2] == ["issue", "create"])
+        self.assertIn("role:reviewer", create)
+
+    def test_client_issue_without_role_or_valid_owner_role_is_refused(self) -> None:
+        log = self._issues_env()
+        args = [a for a in self.OPEN_ASK]
+        i = args.index("--role"); del args[i:i + 2]
+        path = self.repo / "clients" / "acme" / "client.md"
+        for value in ("None", "account-owner"):
+            text = path.read_text(encoding="utf-8")
+            path.write_text(text.split("## Owner Role\n")[0] + f"## Owner Role\n{value}\n\n# Business Overview" + text.split("\n# Business Overview", 1)[1], encoding="utf-8")
+            result = self._issues(*args, "--due", "2026-12-20", "--default", "x")
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertFalse(any(call[:2] == ["issue", "create"] for call in self._calls(log)))
 
     def test_entitlements_area_is_rejected(self) -> None:
         populate(self.repo)

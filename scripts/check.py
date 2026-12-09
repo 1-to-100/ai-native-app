@@ -1590,7 +1590,7 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
     return count
 
 
-def validate_client_body(body: str, where: str, findings: list[str]) -> None:
+def validate_client_body(body: str, where: str, findings: list[str]) -> str:
     expected = ["General Information", "Business Overview", "Business Problem", "Solution", "Notes"]
     secs = parse_sections(body, 1)
     if [heading for heading, _ in secs] != expected:
@@ -1600,7 +1600,7 @@ def validate_client_body(body: str, where: str, findings: list[str]) -> None:
         if not value.strip():
             findings.append(f"ERROR {where} -> # {heading}: section cannot be empty (use None if unknown)")
     general = parse_sections(sec_map.get("General Information", ""), 2)
-    expected_general = ["Name", "Organization", "Website", "Time Zone", "Engagement Started", "Contact"]
+    expected_general = ["Name", "Organization", "Website", "Time Zone", "Engagement Started", "Contact", "Owner Role"]
     if [heading for heading, _ in general] != expected_general:
         findings.append(f"ERROR {where} -> # General Information: ## sections must be {expected_general}")
     general_map = dict(general)
@@ -1617,6 +1617,36 @@ def validate_client_body(body: str, where: str, findings: list[str]) -> None:
             or not EMAIL_RE.match(lines[1][len("- Email: "):].strip())
         ):
             findings.append(f"ERROR {where} -> ## Contact: must be '- Name: ...' and '- Email: <valid-email>' or None")
+    return general_map.get("Owner Role", "").strip()
+
+
+def account_owners(slug: str, owner_role: str) -> list[str]:
+    """Active users assigned to this client whose Primary Role is the Owner Role. Reads only this slug."""
+    body = read_system_body("users.md")
+    owners: list[str] = []
+    for email, subs in (records(body, [], "") or {}).items() if body is not None else []:
+        fields = dict(subs)
+        clients = [line.strip()[2:].strip() for line in fields.get("Assigned Clients", "").splitlines() if line.strip().startswith("- ")]
+        if fields.get("Status", "").strip() == "Active" and fields.get("Primary Role", "").strip() == owner_role and slug in clients:
+            owners.append(email)
+    return sorted(owners)
+
+
+def check_account_owner(slug: str, owner_role: str, where: str, findings: list[str]) -> None:
+    if not owner_role:
+        return
+    status = role_statuses().get(owner_role)
+    if status is None:
+        findings.append(f"ERROR {where} -> ## Owner Role: {owner_role!r} is not a role in system/user-roles.md")
+        return
+    if status != "Active":
+        findings.append(f"ERROR {where} -> ## Owner Role: {owner_role!r} is not an Active role")
+        return
+    owners = account_owners(slug, owner_role)
+    if len(owners) > 1:
+        findings.append(f"ERROR {where} -> ## Owner Role: client {slug!r} has {len(owners)} account owners with role {owner_role!r}: {', '.join(owners)}")
+    elif not owners:
+        findings.append(f"WARN  {where} -> ## Owner Role: client {slug!r} has no Active user with primary role {owner_role!r} assigned, so no account owner")
 
 
 def validate_process_runs(body: str, findings: list[str], where: str, user_emails: set[str] | None) -> None:
@@ -1738,7 +1768,8 @@ def lint_client_folder(
         headers[rel(path)] = header
         bodies[filename] = body
     if "client.md" in bodies:
-        validate_client_body(bodies["client.md"], rel(folder / "client.md"), findings)
+        owner_role = validate_client_body(bodies["client.md"], rel(folder / "client.md"), findings)
+        check_account_owner(slug, owner_role, rel(folder / "client.md"), findings)
     if "process-runs.md" in bodies:
         validate_process_runs(bodies["process-runs.md"], findings, rel(folder / "process-runs.md"), user_emails)
     if "decision-log.md" in bodies:

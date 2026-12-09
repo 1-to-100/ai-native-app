@@ -6,7 +6,7 @@ system/work-layer.md names, and every one is added to its Client Issues project.
 through this script, which keeps their shape (system/work-layer.md -> Client Issue Shape):
 
   list   --client SLUG [--kind KIND] [--state open|closed|all]
-  open   --client SLUG --kind KIND --area AREA --role ROLE --summary TEXT --issue TEXT --next-step TEXT
+  open   --client SLUG --kind KIND --area AREA [--role ROLE] --summary TEXT --issue TEXT --next-step TEXT
          [--due YYYY-MM-DD --default TEXT]                 (Due and Default only, and always, on a Client Ask)
   update --client SLUG --number N [--issue TEXT] [--next-step TEXT] [--due YYYY-MM-DD] [--default TEXT]
          [--reminded YYYY-MM-DD]                           (records the one reminder of a Client Ask)
@@ -259,10 +259,27 @@ def cmd_list(gh: Gh, values: dict[str, str]) -> int:
     return 0
 
 
+def owner_role(slug: str) -> str:
+    """The client's ## Owner Role from client.md, the default owning role of its issues."""
+    path = check.CLIENTS_DIR / slug / "client.md"
+    match = check.FRONT_MATTER_RE.match(path.read_text(encoding="utf-8")) if path.is_file() else None
+    if not match:
+        return ""
+    general = dict(check.parse_sections(match.group(2), 1)).get("General Information", "")
+    for section, content in check.parse_sections(general, 2):
+        if section == "Owner Role":
+            value = content.strip()
+            return "" if value == "None" else value
+    return ""
+
+
 def cmd_open(gh: Gh, values: dict[str, str]) -> int:
-    require(values, "client", "kind", "area", "role", "summary", "issue", "next-step")
-    slug, kind, area, role = values["client"], values["kind"], values["area"], values["role"]
+    require(values, "client", "kind", "area", "summary", "issue", "next-step")
+    slug, kind, area = values["client"], values["kind"], values["area"]
     check_client(slug)
+    role = values.get("role") or owner_role(slug)
+    if not role:
+        raise Refused(f"--role is required: clients/{slug}/client.md names no Owner Role")
     if kind not in KINDS:
         raise Refused(f"--kind must be one of {sorted(KINDS)}")
     if area not in check.ISSUE_AREAS:

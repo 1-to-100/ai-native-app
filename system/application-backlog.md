@@ -1062,7 +1062,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-09
@@ -1108,19 +1108,24 @@ No client folders exist yet. It becomes urgent when a second user starts serving
 None
 
 ## Refined Requirement
-None
+client.md (format clients/client, version 6 to 7) gains a required ## Owner Role, the last field of # General Information, holding one Active role slug; setup-client proposes customer-success-manager. The account owner is derived: the one Active user whose ## Assigned Clients names the client and whose Primary Role equals the Owner Role. check.py errors on an unknown or non-Active Owner Role and on two or more qualifying users, and warns naming the client when none qualifies, reading only that client's slug in users' Assigned Clients. client-issues.py open defaults --role to the client's Owner Role (an explicit Active role wins); this replaces the sync-github.py labelling, since client issues are native GitHub issues since APP-0018. report-client-status shows the Owner Role and the owner's email (tmp/ only); remove-user lists the clients the user owns and points to setup-user for a successor; changing the Owner Role is a client.md edit plus a decision-log row (Area Client, Source operator). The customer-success-manager role owns each client account by default and runs all ongoing account management; setup-application and improve-process propose it as stage owner and Supervisor Role for account-management work when it is Active. Decisions H1-H9 in the plan.
 
 ## Acceptance Criteria
-None
+- A test client with Owner Role customer-success-manager passes check.py with exactly one qualifying Active user, fails with two, and warns naming the client with none.
+- An unknown or Retired Owner Role is an error.
+- client-issues.py open without --role labels the issue role:<Owner Role>; an explicit --role wins.
+- setup-client proposes customer-success-manager; report-client-status shows the owner; remove-user warns about the clients the user owns.
+- The customer-success-manager role record says it owns client accounts by default.
+- setup-scripts.py --check, check.py --all, and run-tests.py --full pass.
 
 ## Plan
-None
+tmp/backlog-plan-APP-0016.md
 
 ## Dependencies
 None
 
 ## Resolution
-None
+client.md gains a required ## Owner Role (formats/clients/client.md version 6 to 7); the account owner is derived as the one Active user assigned to the client with that primary role, and check.py errors on an unknown or non-Active Owner Role or two owners and warns on none, reading only that client's slug. client-issues.py open defaults --role to the client's Owner Role. The customer-success-manager role owns each client account by default. Changed: formats/clients/client.md; system/user-roles.md; clients/AGENTS.md, clients/README.md; skills setup-client, report-client-status, remove-user, review-open-issues, setup-application, improve-process; scripts/check.py, scripts/client-issues.py, scripts/tests/test_check.py, scripts/README.md; docs/build-any-ai-application.md. The fresh-context review fixed seven gaps (format wording, a docs sentence, the scripts README row, the clients README line, a third no-owner reason, and two tests).
 
 # APP-0017
 ## Title

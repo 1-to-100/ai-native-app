@@ -2,6 +2,8 @@
 
 Each client (or primary business entity) has one isolated folder under `clients/<slug>/`, where `<slug>` is lowercase kebab-case. Every client folder contains `client.md`, `process-runs.md`, and `decision-log.md`, and holds `contracted-products.md`, with the signed order form PDFs in `order-forms/`, once the client has signed an order form, all governed by `formats/clients/`. A client's issues live in GitHub, in the `Client Issues` project (`system/work-layer.md`), not in the folder.
 
+`client.md` → `## Owner Role` names the role that owns the account (`customer-success-manager` by default), never a person; the account owner is the one `Active` user assigned to the client with that primary role.
+
 Use the `setup-client` skill (`/setup-client`) to onboard a new client folder from whatever information you have; it interviews you for the rest. Never create a client folder by hand outside `setup-client`. Use `/report-client-status <slug>` to see what is in flight for a client, and `/find-next-steps` to pick up the steps that match your role.
 
 | Client Slug | Name | Status |
