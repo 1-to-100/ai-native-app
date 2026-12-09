@@ -1343,3 +1343,249 @@ None
 
 ## Resolution
 None
+
+# APP-0020
+## Title
+train-me practice mode on fictional practice clients, and teaching only what the learner does
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-09
+
+## Request
+### Statement
+Teach each learner only the actions they take and the decisions they make, and leave out what the system does on its own, except for the System Administrator. Add a practice mode to `train-me` in which a learner runs their role's skills on fictional practice clients, with the agent playing the client, and can reset the practice clients at any time. Source: the maintenance application's APP-0117, APP-0125.
+
+### Problem and Trigger
+`train-me` teaches eleven topics to every role, including format concepts (topic 3) and running `check.py` (topic 10), so learners are taught internals the system runs on its own instead of their own actions and decisions. A new user also has no way to practise their role's skills on realistic accounts without touching real client data. It affects every new user and every role change.
+
+### Desired Outcome
+`train-me` teaches only the learner's actions and decisions. Checks, scripts, syncs, and scheduled or Automation runs are mentioned only by what they put in front of the learner, and format concepts and verification are taught only to the System Administrator. A full run for a Customer Success Manager mentions no script, check, or format convention, while a System Administrator run still covers them.
+
+Practice mode works like this:
+- It is offered at the close of a completed `train-me` run and runs standalone as `train-me practice`, defaulting to the learner's primary role, with any Active role selectable.
+- The sequence is worked out at request time, with no stored lesson scripts, from the skills whose `roles` include the role and from each practice client's current state.
+- Where a skill needs the client, the agent plays the client in chat, answering only from the practice client's records, with every reply labelled simulated.
+- Progress is kept in `tmp/train-me-<email-slug>.md`.
+- Practice clients are committed client folders with a reserved `practice-` slug prefix, so every skill works on them unchanged and `check.py` keeps them current with the formats. The template ships two: a newly set-up client with blank fields and open Gap rows, and an established client with closed issues, decision rows, and an order form.
+- `train-me practice reset` runs `scripts/reset-practice-clients.py`, which restores only `clients/practice-*` from the last commit.
+- A Gmail draft made during practice is a draft only, labelled practice, and never sent. The work layer's sync skips `practice-` clients, so no practice issue reaches GitHub.
+
+### In Scope
+- The teach-only-what-the-learner-does rule and the System Administrator exception.
+- The practice mode: its two entry points, the live sequence, the simulated client, and the progress record.
+- Two fictional practice clients under `clients/practice-*`.
+- The reset script and `train-me practice reset`.
+- `check.py` rules:
+  - a warning when staged changes touch `clients/practice-*` outside an `improve-process` run;
+  - an error when a real record or user references a practice slug.
+- `find-next-steps` and `report-client-status` working on a practice client only when it is named.
+- `sync-github.py` skipping practice clients.
+- The rule that an application adds or updates practice clients through `setup-application` or `improve-process` when it adds processes.
+
+### Out of Scope
+- Copying, combining, or anonymizing real client data.
+- Practice copies of external systems (GitHub projects, Drive folders, Slack channels).
+- Sending anything.
+- Scoring or certifying a learner, and any new user field.
+- Stored per-role lesson scripts.
+- A separate reset skill.
+
+### Mechanisms and Records Affected
+`.agents/skills/train-me/SKILL.md` and its row in `.agents/skills/README.md`, `.agents/skills/find-next-steps/SKILL.md` and `report-client-status/SKILL.md`, new `clients/practice-*/` folders, `clients/AGENTS.md` and `clients/README.md`, a new `scripts/reset-practice-clients.py`, `scripts/check.py` and `scripts/sync-github.py` with their tests and `scripts/README.md`, and `docs/build-any-ai-application.md` (its descriptions of `train-me`). No format changes and no record to migrate.
+
+### Constraints
+No practice record names, copies, or resembles a real client, person, or organization. Practice slugs never enter a user's `## Assigned Clients`, and a practice client never references a real client. Reset touches only `clients/practice-*`. `train-me`'s existing modes and its rule against stored lesson text stand. It never presents a `Manual (Gap)` stage as automated or an Automation stage as hand work. No credential is read or stored.
+
+### Why Held
+There are no users to train yet. It becomes urgent when the first new user joins.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0021
+## Title
+setup-my-account: rename setup-my-integrations, add per-system User Setup steps and Google Calendar booking links, and make sure every recurring duty is scheduled, re-runnable at any time
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-09
+
+## Request
+### Statement
+Rename `setup-my-integrations` to `setup-my-account` and extend it. It covers service-specific and role-specific setup steps in each external system, records what those steps produce (for Google Calendar, booking pages of 15 minutes, 30 minutes, and one hour) in the user's record, and guides the user through scheduling every recurring duty their role owns, so it runs on a guaranteed basis. It can be run at any time, checking first and fixing only what is missing. Source: the maintenance application's APP-0122, APP-0123.
+
+### Problem and Trigger
+A user's setup stops at connecting accounts. Nothing walks them through the per-system steps their role needs, such as the Google Calendar booking pages that `system/external-systems.md` makes the default for appointment links (APP-0014), and nothing records the result. Nothing makes sure every recurring duty their role owns is actually scheduled, and the skill cannot be re-run to check an existing setup. Appointment links are improvised and recurring work depends on memory. It affects every user.
+
+### Desired Outcome
+`setup-my-integrations` is `setup-my-account` everywhere, with no alias.
+- **User Setup steps.** Every record in `system/external-systems.md` has a `## User Setup` table (`Step | Roles | Check | Fills`; Roles is `All` or role slugs, and Fills is the `system/users.md` field filled, or `—`). `google-calendar` carries the 15, 30, and 60 minute booking-page step. The other shipped records' steps are drafted in implementation and confirmed in the plan dialog.
+- **Booking links.** Each user record has `## Booking Links`, three lines labelled `15`, `30`, and `60`, each a Google Calendar booking page URL or `None`. `check.py` warns on an Active user with a missing link and errors on a link that is not a Google Calendar booking page.
+- **Check first, run any time.** Every run first checks each due system's connection, each User Setup step due for the user's role and the field it fills, and each scheduled task they owe. It then walks only through what is missing or wrong, or says in one line that the account is fully set up.
+- **Scheduling stage.** The skill lists every `Automation: Recurring` stage in processes the user's role supervises, and each Management process their role owns, at its default cadence. It walks the user through creating each as a scheduled task in the agent environment, at the default time unless they change it, then lists their live scheduled tasks against the required ones. It ends only when each is present or each declined one is named in the report.
+- **No questions in a scheduled run.** A scheduled run never asks: where its skill would ask, it skips that client and records why. A Management review that needs the operator is scheduled as a reminder to run it.
+
+Someone checks it by running `setup-my-account` for a new user (booking links recorded, tasks created), then again (one line: fully set up), then after deleting one task (only that task offered).
+
+### In Scope
+- The rename and every reference outside history.
+- The `## User Setup` section with its migration of the seven shipped records.
+- The `## Booking Links` field and its checks.
+- The check-first behaviour.
+- The scheduling stage and its closing check.
+- The no-questions rule for scheduled runs.
+
+### Out of Scope
+- A per-skill `run:` flag (schedules stay on Automation stages).
+- Booking pages in any tool other than Google Calendar.
+- Which booking length a skill offers, and an email footer.
+- Client calendars.
+- Scheduling outside the agent environment's scheduled tasks.
+- Storing any credential.
+
+### Mechanisms and Records Affected
+- **Skill:** the renamed `.agents/skills/setup-my-account/` and its `.claude/skills` link through `scripts/setup-scripts.py`, and `.agents/skills/README.md`.
+- **Formats and records:** `formats/system/external-systems.md` (version 3 to 4) and the seven records in `system/external-systems.md`; `formats/system/users.md` (version 2 to 3) and `system/users.md` (empty today).
+- **Scripts:** `scripts/check.py`, its tests, and `scripts/README.md`.
+- **References:** `README.md`, `.agents/skills/train-me/SKILL.md`, `setup-application/SKILL.md`, `setup-user/SKILL.md`, `docs/build-any-ai-application.md`, and `process/README.md` if it describes scheduling.
+
+### Constraints
+No credential, token, or secret is recorded; booking links are public URLs. History rows keep the old skill name. APP-0009's rules stand: a proactive run's result lands as a proposed change for review. `setup-my-account` never performs shared administration, which stays with `setup-application`.
+
+### Why Held
+No users are recorded yet. It becomes urgent when the first users connect their accounts.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0022
+## Title
+Signed order forms stored as signed and translated into contracted-services.md product line items, on a one-file-per-product catalog under system/products
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-09
+
+## Request
+### Statement
+Keep copies of the signed order forms currently in effect in the client folder, and separately model a `contracted-services.md` that translates them into the client's current, contracted set of services across every in-effect order form, each line mapped to a specific product in a catalog under `system/products`. Use the maintenance application's `clients/contracted-services` and `system/product` formats as the baseline. Source: the maintenance application's APP-0016.
+
+### Problem and Trigger
+`formats/clients/order-form.md` (version 2) records one order with one Order Number, Term End, and Renewal. A client with several signed forms in force, or a change order on top of a first sale, cannot be recorded. The signed form and the obligation it creates are mixed in one record. A contractual ceiling cannot be told apart from the agreed cadence, and a product missing from the catalog lands in Notes. The catalog is one file, `system/products-and-services.md`, so a product cannot be referenced or retired on its own. It affects every client with more than one signed form, and every delivery check.
+
+### Desired Outcome
+- **Signed forms stored.** Each signed order form is stored as signed at `clients/<slug>/order-forms/<YYYY-MM-DD>-<order-number-slug>.pdf` (the date is its Signed Date), never edited. When it shows a card or bank number, only those numbers are redacted in the stored copy and its row is marked `Redacted`.
+- **Contracted services.** A new format, `clients/contracted-services` version 1, replaces `clients/order-form`. `contracted-services.md` is the sum of every In Force form; where two forms cover the same item, the later form governs. It holds:
+  - `# Order Forms`: `Order Number | Mode | Status | Signed Date | Effective Date | Term End | Renewal | Notice Days | Signed PDF | SHA-256`. Mode is New Sale, Renewal, or Change Order. Status is In Force or Superseded. Rows and PDFs are never removed.
+  - `# Parties`: Customer Legal Name, and Customer Signatory of the latest In Force form.
+  - `# Line Items`: `Product or Service | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Notes | Starts | Order Number`. Product or Service is the exact Name of a product in `system/products/` (or `system/products/archive/` for one the signed form named and since retired). Specification is the signed form's wording. A bundled form line is split into one row per product. Ceiling is the contractual maximum per Frequency, or `—` when it equals Quantity. Starts is `Effective Date` or a date. Order Number names an In Force form.
+  - `# Commercial Terms`: Currency, Billing Contact, Payment Terms, and Discounts and Adjustments, attributed by Order Number when more than one form is in force.
+  - `# Notes`.
+- **Owed work is a product.** Form wording that matches no product becomes a product through `update-product`. Until then it is an Open Issue Gap row with Area `Contracted Services`, never Notes.
+- **Product catalog.** `system/products/<slug>.md`, one product per file, uses a new format `system/product` version 1. It replaces `system/products-and-services`, and the empty record is moved to the archive, not deleted. Each file holds `# <Name>`, Slug, Description (client-facing), Pricing Model, Pricing Unit, Standard Price (`<amount> <ISO currency> <Frequency>`, `None`, or marked ` (placeholder)`), Deliverables (`Item | Frequency | Quantity | Definition`, where an Item in backticks bundles another product), Client Responsibilities, Service Limits, Exclusions, Onboarding (the process or stage a purchase starts, or `None`), and Internal Notes. A retired product moves to `system/products/archive/` and is never deleted. Names and slugs are unique across both folders.
+- **External systems.** The `google-drive` record names one exception: a signed order form is stored in the client folder, and the client's Drive folder keeps the filed copy under `Order Forms/`, matching its SHA-256. The stored PDF is the one Google Docs eSignature produced.
+- **Checks.** `check.py` enforces the tables and vocabularies, product resolution, In Force Order Numbers, Ceiling not below Quantity, Signed PDF existence and SHA-256, and no card or bank number in the Markdown.
+
+Someone checks it by writing a test client with two signed forms (a New Sale and a Change Order that overrides one line), seeing `contracted-services.md` list the combined current lines each naming a catalog product and its form, and seeing `check.py` pass. An unknown product, a ceiling below quantity, a missing PDF, or a wrong hash each fails.
+
+### In Scope
+- Stored signed forms and the redaction rule.
+- The `clients/contracted-services` format and its checks.
+- The `system/product` format, the `system/products/` and `system/products/archive/` folders, and retiring both old formats.
+- The missing-product route through `update-product` and a Gap row.
+- The `google-drive` exception.
+
+### Out of Scope
+- Sections and rules specific to the baseline's business: Monthly Deliverables, Standing Services, Readiness Criteria and On Readiness starts, Deferred Billing, Bills From, Prepaid, Content Plan Length, Media Strategy, Tactical Controls, Publication Plan, Delivery Variances, add-ons, and selling a single item of a product.
+- Product Category, Default Discounts, Hours, Delivery Weeks, and Role Split on products.
+- Drafting, generating, or sending an order form or its signature request; sending stays a manual step a person approves.
+- Pricing decisions and change orders themselves.
+- Any particular product for the catalog.
+
+### Mechanisms and Records Affected
+- **Formats:** new `formats/clients/contracted-services.md` and `formats/system/product.md`; `formats/clients/order-form.md` and `formats/system/products-and-services.md` retired; `formats/README.md`.
+- **Records:** `system/products/` (with `system/products/archive/`), the empty `system/products-and-services.md` moved to the archive, and the `google-drive` record in `system/external-systems.md`.
+- **Scripts:** `scripts/check.py`, its tests, and `scripts/README.md`.
+- **Skills and inventories:** `.agents/skills/setup-client/SKILL.md`, `update-product/SKILL.md`, `setup-application/SKILL.md`, and `.agents/skills/README.md`.
+- **Docs:** `clients/AGENTS.md`, `system/AGENTS.md`, `system/README.md`, and `docs/build-any-ai-application.md`.
+
+No client folders exist, so no client document needs migrating.
+
+### Constraints
+The signed form always wins over any other source. A stored form is never edited beyond redacting a card or bank number. No card or bank number enters any Markdown file. No staff member is named in a client folder. Drive copies sit only in this client's own folder. No price, term, or quantity is invented. Catalog files hold no client facts. A catalog item is never deleted.
+
+### Why Held
+No clients exist yet. It becomes urgent with the first client who signs a second order form.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
