@@ -329,7 +329,7 @@ Active
     )
     write(
         repo / "system" / "users.md",
-        system_header("Users", "system/users", 2)
+        system_header("Users", "system/users", fmt_version("system/users"))
         + f"""# {OPERATOR}
 ## Name
 Example Operator
@@ -337,6 +337,10 @@ Example Operator
 operator
 ## Assigned Clients
 - acme
+## Booking Links
+- 15: None
+- 30: None
+- 60: None
 ## Status
 Active
 ## Notes
@@ -363,6 +367,10 @@ None
 The operator completed the shared installation.
 ## User Connection
 The user approves the connection in the agent environment.
+## User Setup
+| Step | Roles | Check | Fills |
+| --- | --- | --- | --- |
+| Watch the operator board. | All | The board shows as watched. | — |
 ## Owner
 {OPERATOR}
 """,
@@ -439,12 +447,87 @@ class CheckTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("'Chat' is not a category", result.stdout)
 
+    def _set_booking(self, fifteen: str = "None", roles: str | None = None) -> str:
+        populate(self.repo)
+        users = self.repo / "system" / "users.md"
+        users.write_text(users.read_text(encoding="utf-8").replace("- 15: None", f"- 15: {fifteen}", 1), encoding="utf-8")
+        if roles is not None:
+            ext = self.repo / "system" / "external-systems.md"
+            ext.write_text(ext.read_text(encoding="utf-8").replace(
+                "| Watch the operator board. | All | The board shows as watched. | — |",
+                f"| Create booking pages. | {roles} | Each page opens. | Booking Links |", 1), encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    def test_booking_link_must_be_a_google_calendar_booking_page(self) -> None:
+        self.assertIn("0 error(s)", self._set_booking("https://calendar.app.google/AbC123"))
+        out = self._set_booking("https://calendly.com/someone/15min")
+        self.assertIn("the 15-minute link must be a Google Calendar booking page URL", out)
+
+    def test_booking_links_need_three_bullets_in_order(self) -> None:
+        populate(self.repo)
+        users = self.repo / "system" / "users.md"
+        users.write_text(users.read_text(encoding="utf-8").replace("- 30: None\n- 60: None", "- 60: None\n- 30: None", 1), encoding="utf-8")
+        self.assertIn("must be exactly the bullets", run_check(self.repo).stdout)
+
+    def test_missing_booking_link_warns_only_for_a_due_role(self) -> None:
+        out = self._set_booking("None", "operator")
+        self.assertIn("no 15, 30, 60-minute booking link yet", out)
+        self.assertIn("0 error(s)", out)
+
+    def test_user_setup_roles_must_resolve_and_other_roles_are_not_warned(self) -> None:
+        out = self._set_booking("None", "nobody-role")
+        self.assertIn("Roles 'nobody-role' is not a role", out)
+        self.assertNotIn("booking link yet", out)
+
+    def test_user_setup_fills_must_be_a_user_field(self) -> None:
+        populate(self.repo)
+        ext = self.repo / "system" / "external-systems.md"
+        ext.write_text(ext.read_text(encoding="utf-8").replace("| The board shows as watched. | — |", "| The board shows as watched. | Phone |", 1), encoding="utf-8")
+        self.assertIn("Fills 'Phone' must be", run_check(self.repo).stdout)
+
+    def test_stale_setup_my_integrations_reference(self) -> None:
+        path = self.repo / "README.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\nRun setup-my-integrations first.\n", encoding="utf-8")
+        self.assertIn("stale skill reference 'setup-my-integrations'", run_check(self.repo).stdout)
+
+    def test_stale_setup_my_integrations_allowed_in_history(self) -> None:
+        backlog = self.repo / "system" / "application-backlog.md"
+        backlog.write_text(backlog.read_text(encoding="utf-8") + "\nFormerly setup-my-integrations.\n", encoding="utf-8")
+        write(self.repo / "archive" / "old" / "ARCHIVED.md", "Ran setup-my-integrations.\n")
+        self.assertNotIn("stale skill reference 'setup-my-integrations'", run_check(self.repo).stdout)
+
+    def test_booking_link_rejects_plain_http(self) -> None:
+        out = self._set_booking("http://calendar.app.google/AbC123")
+        self.assertIn("the 15-minute link must be a Google Calendar booking page URL", out)
+
+    def test_retired_user_is_not_warned_for_booking_links(self) -> None:
+        populate(self.repo)
+        users = self.repo / "system" / "users.md"
+        users.write_text(users.read_text(encoding="utf-8").replace("## Assigned Clients\n- acme\n", "## Assigned Clients\nNone\n", 1).replace("## Status\nActive", "## Status\nRetired", 1), encoding="utf-8")
+        ext = self.repo / "system" / "external-systems.md"
+        ext.write_text(ext.read_text(encoding="utf-8").replace("| Watch the operator board. | All |", "| Create booking pages. | All |", 1).replace("| — |\n## Owner", "| Booking Links |\n## Owner", 1), encoding="utf-8")
+        self.assertNotIn("booking link yet", run_check(self.repo).stdout)
+
+    def test_user_setup_role_must_be_active(self) -> None:
+        populate(self.repo)
+        roles = self.repo / "system" / "user-roles.md"
+        roles.write_text(roles.read_text(encoding="utf-8").replace("## Processes\nNone\n## Status\nActive\n\n# customer-success-manager", "## Processes\nNone\n## Status\nRetired\n\n# customer-success-manager", 1), encoding="utf-8")
+        ext = self.repo / "system" / "external-systems.md"
+        ext.write_text(ext.read_text(encoding="utf-8").replace("| Watch the operator board. | All |", "| Watch the operator board. | sales |", 1), encoding="utf-8")
+        self.assertIn("Roles 'sales' is not an Active role", run_check(self.repo).stdout)
+
+    def test_user_setup_columns_must_match(self) -> None:
+        populate(self.repo)
+        ext = self.repo / "system" / "external-systems.md"
+        ext.write_text(ext.read_text(encoding="utf-8").replace("| Step | Roles | Check | Fills |", "| Step | Check | Roles | Fills |", 1), encoding="utf-8")
+        self.assertIn("table columns must be ['Step', 'Roles', 'Check', 'Fills']", run_check(self.repo).stdout)
+
     def test_external_system_requires_data_mapping(self) -> None:
         path = self.repo / "system" / "external-systems.md"
         record = (
             "# jira\n## Display Name\nJira\n## Category\nWork Management\n## Status\nPlanned\n"
             "## Purpose\nTrack work.\n## Coordination Guidance\nNone\n## System Administration\nNone\n"
-            "## User Connection\nNone\n## Owner\nNone\n"
+            "## User Connection\nNone\n## User Setup\nNone\n## Owner\nNone\n"
         )
         path.write_text(path.read_text(encoding="utf-8").replace("\nNone\n", "\n" + record, 1), encoding="utf-8")
         result = run_check(self.repo)
@@ -452,7 +535,7 @@ class CheckTests(unittest.TestCase):
 
     def test_system_header_rejects_client_key(self) -> None:
         path = self.repo / "system" / "users.md"
-        path.write_text(path.read_text(encoding="utf-8").replace("format_version: 2\n", "format_version: 2\nclient: acme\n"), encoding="utf-8")
+        path.write_text(path.read_text(encoding="utf-8").replace("format_version: 3\n", "format_version: 3\nclient: acme\n"), encoding="utf-8")
         result = run_check(self.repo)
         self.assertIn("header keys must be", result.stdout)
 
@@ -529,7 +612,7 @@ class CheckTests(unittest.TestCase):
         populate(self.repo)
         users = self.repo / "system" / "users.md"
         users.write_text(
-            users.read_text(encoding="utf-8").replace("## Assigned Clients\n- acme\n## Status\nActive", "## Assigned Clients\nNone\n## Status\nRetired", 1),
+            users.read_text(encoding="utf-8").replace("## Assigned Clients\n- acme\n## Booking Links\n- 15: None\n- 30: None\n- 60: None\n## Status\nActive", "## Assigned Clients\nNone\n## Booking Links\n- 15: None\n- 30: None\n- 60: None\n## Status\nRetired", 1),
             encoding="utf-8",
         )
         out = run_check(self.repo).stdout
@@ -1437,7 +1520,7 @@ class CheckTests(unittest.TestCase):
         path = self.repo / "system" / "users.md"
         path.write_text(
             path.read_text(encoding="utf-8")
-            + f"\n# second@example.com\n## Name\nSecond\n## Primary Role\n{role}\n## Assigned Clients\n- acme\n## Status\n{status}\n## Notes\nNone\n",
+            + f"\n# second@example.com\n## Name\nSecond\n## Primary Role\n{role}\n## Assigned Clients\n- acme\n## Booking Links\n- 15: None\n- 30: None\n- 60: None\n## Status\n{status}\n## Notes\nNone\n",
             encoding="utf-8",
         )
 

@@ -103,7 +103,11 @@ RESERVED = [
     "system/README.md",
     "system/AGENTS.md",
 ]
-USER_FIELDS = ["Name", "Primary Role", "Assigned Clients", "Status", "Notes"]
+USER_FIELDS = ["Name", "Primary Role", "Assigned Clients", "Booking Links", "Status", "Notes"]
+BOOKING_LENGTHS = ["15", "30", "60"]
+BOOKING_URL_RE = re.compile(r"^https://(?:calendar\.app\.google/[A-Za-z0-9_-]+|calendar\.google\.com/calendar/appointments/\S+)$")
+USER_SETUP_COLUMNS = ["Step", "Roles", "Check", "Fills"]
+USER_SETUP_FILLS = {"Booking Links"}
 ROLE_FIELDS = ["Display Name", "Purpose", "Core Tasks", "Processes", "Status"]
 EXTERNAL_FIELDS = [
     "Display Name",
@@ -114,6 +118,7 @@ EXTERNAL_FIELDS = [
     "Data Mapping",
     "System Administration",
     "User Connection",
+    "User Setup",
     "Owner",
 ]
 PRODUCT_FIELDS = [
@@ -191,6 +196,7 @@ CARD_RE = re.compile(r"\b(?:\d[ -]?){13,19}\b")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 FRONT_MATTER_RE = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
 STALE_SKILL_RE = re.compile(r"(?<![\w-])create-application(?![\w-])")
+STALE_ACCOUNT_SKILL_RE = re.compile(r"(?<![\w-])setup-my-integrations(?![\w-])")
 STALE_FORMAT_RE = re.compile(
     r"(?<![\w/])formats/(global-context|process|client|open-issues|open-items|decision-log|question-journal)\.md"
 )
@@ -1084,6 +1090,12 @@ def check_stale_references(versions: dict[str, int], findings: list[str]) -> Non
             findings.append(f"ERROR {rel(path)}: stale skill reference 'create-application'")
         if STALE_FORMAT_RE.search(text):
             findings.append(f"ERROR {rel(path)}: stale flat format path; use formats/system/, formats/clients/, or formats/external/")
+        if (
+            ARCHIVE_DIR not in path.parents
+            and path not in {SYSTEM_DIR / "application-backlog.md", SYSTEM_DIR / "source-backlog-reviews.md"}
+            and STALE_ACCOUNT_SKILL_RE.search(text)
+        ):
+            findings.append(f"ERROR {rel(path)}: stale skill reference 'setup-my-integrations'; use setup-my-account")
         if ARCHIVE_DIR not in path.parents and STALE_ISSUES_RE.search(text):
             findings.append(f"ERROR {rel(path)}: stale open-issues reference; client issues live in GitHub (system/work-layer.md)")
         if (
@@ -1185,6 +1197,22 @@ def lint_roles(body: str, findings: list[str], where: str) -> dict[str, str]:
     return statuses
 
 
+def booking_links(text: str, findings: list[str], where: str) -> dict[str, str]:
+    """Parse the three Booking Links bullets; return {length: url-or-None}."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    labels = [line[2:].split(":", 1)[0].strip() if line.startswith("- ") and ":" in line else "" for line in lines]
+    if labels != BOOKING_LENGTHS:
+        findings.append(f"ERROR {where}: must be exactly the bullets '- 15: ...', '- 30: ...', and '- 60: ...' in order")
+        return {}
+    links: dict[str, str] = {}
+    for label, line in zip(labels, lines):
+        value = line[2:].split(":", 1)[1].strip()
+        if value != "None" and not BOOKING_URL_RE.match(value):
+            findings.append(f"ERROR {where}: the {label}-minute link must be a Google Calendar booking page URL or None, got {value!r}")
+        links[label] = value
+    return links
+
+
 def lint_users(body: str, role_status: dict[str, str], findings: list[str], where: str) -> dict[str, str]:
     parsed = records(body, findings, where)
     statuses: dict[str, str] = {}
@@ -1208,6 +1236,7 @@ def lint_users(body: str, role_status: dict[str, str], findings: list[str], wher
             findings.append(f"ERROR {where} -> # {heading} -> ## Primary Role: unknown role {role!r}")
         elif got["Status"] == "Active" and role_status[role] != "Active":
             findings.append(f"ERROR {where} -> # {heading}: an Active user requires an Active primary role")
+        booking_links(got["Booking Links"], findings, f"{where} -> # {heading} -> ## Booking Links")
         clients = bullets(got["Assigned Clients"], findings, f"{where} -> # {heading} -> ## Assigned Clients") or []
         if len(set(clients)) != len(clients):
             findings.append(f"ERROR {where} -> # {heading} -> ## Assigned Clients: duplicate client slug")
@@ -1221,7 +1250,8 @@ def lint_users(body: str, role_status: dict[str, str], findings: list[str], wher
     return statuses
 
 
-def lint_external(body: str, users: set[str], findings: list[str], where: str) -> None:
+def lint_external(body: str, users: set[str], findings: list[str], where: str, role_status: dict[str, str] | None = None) -> None:
+    role_status = role_status or {}
     parsed = records(body, findings, where)
     if not parsed:
         return
@@ -1242,6 +1272,50 @@ def lint_external(body: str, users: set[str], findings: list[str], where: str) -
         owner = got["Owner"]
         if owner != "None" and owner not in users:
             findings.append(f"ERROR {where} -> # {heading} -> ## Owner: unknown user {owner!r}")
+        for row in parse_table(got["User Setup"], USER_SETUP_COLUMNS, findings, f"{where} -> # {heading} -> ## User Setup") or []:
+            step, roles, check_text, fills = row
+            row_where = f"{where} -> # {heading} -> ## User Setup"
+            if not step or not check_text:
+                findings.append(f"ERROR {row_where}: Step and Check are required")
+            if roles != "All":
+                for role in (part.strip() for part in roles.split(",")):
+                    if role not in role_status:
+                        findings.append(f"ERROR {row_where}: Roles {role!r} is not a role in system/user-roles.md")
+                    elif role_status[role] != "Active":
+                        findings.append(f"ERROR {row_where}: Roles {role!r} is not an Active role")
+            if fills != "—" and fills not in USER_SETUP_FILLS:
+                findings.append(f"ERROR {row_where}: Fills {fills!r} must be — or a system/users.md field ({', '.join(sorted(USER_SETUP_FILLS))})")
+
+
+def booking_link_roles(external_body: str) -> tuple[bool, set[str]]:
+    """Roles due for a User Setup step that fills Booking Links in a non-Retired system: (all roles?, role slugs)."""
+    parsed = records(external_body, [], "") or {}
+    all_roles, roles_due = False, set()
+    for subs in parsed.values():
+        got = dict(subs)
+        if got.get("Status", "").strip() == "Retired":
+            continue
+        for row in parse_table(got.get("User Setup", "None"), USER_SETUP_COLUMNS, [], "") or []:
+            if row[3] == "Booking Links":
+                if row[1] == "All":
+                    all_roles = True
+                roles_due.update(part.strip() for part in row[1].split(","))
+    return all_roles, roles_due
+
+
+def check_booking_links(users_body: str, external_body: str, findings: list[str], where: str) -> None:
+    """WARN for each None booking link of an Active user whose role is due for the booking-page step."""
+    all_roles, roles_due = booking_link_roles(external_body)
+    for heading, subs in (records(users_body, [], "") or {}).items():
+        got = dict(subs)
+        if got.get("Status", "").strip() != "Active":
+            continue
+        if not all_roles and got.get("Primary Role", "").strip() not in roles_due:
+            continue
+        links = booking_links(got.get("Booking Links", ""), [], "")
+        missing = [length for length, value in links.items() if value == "None"]
+        if missing:
+            findings.append(f"WARN  {where} -> # {heading}: no {', '.join(missing)}-minute booking link yet; run setup-my-account")
 
 
 def read_system_body(filename: str) -> str | None:
@@ -1567,7 +1641,8 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
     count += lint_product_catalog(versions, findings, headers)
     role_status = lint_roles(bodies.get("user-roles.md", "None"), findings, "system/user-roles.md")
     user_status = lint_users(bodies.get("users.md", "None"), role_status, findings, "system/users.md")
-    lint_external(bodies.get("external-systems.md", "None"), set(user_status), findings, "system/external-systems.md")
+    lint_external(bodies.get("external-systems.md", "None"), set(user_status), findings, "system/external-systems.md", role_status)
+    check_booking_links(bodies.get("users.md", "None"), bodies.get("external-systems.md", "None"), findings, "system/users.md")
     lint_backlog(bodies.get("application-backlog.md", "None"), findings, "system/application-backlog.md", user_status)
     if "proactive-runs.md" in bodies:
         lint_proactive_runs(bodies["proactive-runs.md"], findings, "system/proactive-runs.md")

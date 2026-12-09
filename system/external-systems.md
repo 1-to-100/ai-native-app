@@ -1,7 +1,7 @@
 ---
 title: External Systems
 format: system/external-systems
-format_version: 4
+format_version: 5
 created: 2026-10-22
 created_by: springer@1to100.com
 updated: 2026-12-09
@@ -38,6 +38,11 @@ None
 ## User Connection
 None
 
+## User Setup
+| Step | Roles | Check | Fills |
+| --- | --- | --- | --- |
+| Create a Gmail label for each assigned client and file that client's existing threads under it. | All | Each assigned client has its own label. | — |
+
 ## Owner
 None
 
@@ -56,7 +61,7 @@ The default system for scheduling. Agents book meetings and give out appointment
 
 ## Coordination Guidance
 - Schedule an appointment: Google Calendar is the one default. Check free and busy time across attendees, create the event with a Google Meet link, and send the invitation from Calendar rather than as email text.
-- Appointment request links: use a Google Calendar appointment booking page instead of trading times by email.
+- Appointment request links: use a Google Calendar appointment booking page instead of trading times by email. Each user's 15, 30, and 60 minute pages are recorded in `system/users.md` `## Booking Links`.
 
 ## Data Mapping
 None
@@ -66,6 +71,12 @@ None
 
 ## User Connection
 None
+
+## User Setup
+| Step | Roles | Check | Fills |
+| --- | --- | --- | --- |
+| Set working hours and the time zone in Calendar settings. | All | Calendar settings show working hours in the user's time zone. | — |
+| Create three appointment booking pages of 15, 30, and 60 minutes, each adding a Google Meet link. | sales, customer-success-manager | Each page opens and offers slots. | Booking Links |
 
 ## Owner
 None
@@ -97,6 +108,11 @@ None
 
 ## User Connection
 None
+
+## User Setup
+| Step | Roles | Check | Fills |
+| --- | --- | --- | --- |
+| Turn on Gemini "Take notes for me" with recording and transcript by default. | All | A test meeting offers notes by default. | — |
 
 ## Owner
 None
@@ -130,6 +146,11 @@ None
 ## User Connection
 None
 
+## User Setup
+| Step | Roles | Check | Fills |
+| --- | --- | --- | --- |
+| Confirm access to each assigned client's folder or shared drive. | All | Each assigned client's folder opens. | — |
+
 ## Owner
 None
 
@@ -159,6 +180,11 @@ None
 
 ## User Connection
 None
+
+## User Setup
+| Step | Roles | Check | Fills |
+| --- | --- | --- | --- |
+| Confirm eSignature requests can be sent from the user's account. | sales, customer-success-manager | The eSignature option appears on a test Doc. | — |
 
 ## Owner
 None
@@ -194,6 +220,11 @@ None
 ## User Connection
 None
 
+## User Setup
+| Step | Roles | Check | Fills |
+| --- | --- | --- | --- |
+| Join each assigned client's internal channel and Slack Connect channel and the owning role's channel, and set the time zone. | All | Each channel shows as joined and the profile shows the time zone. | — |
+
 ## Owner
 None
 
@@ -225,6 +256,11 @@ None
 
 ## User Connection
 None
+
+## User Setup
+| Step | Roles | Check | Fills |
+| --- | --- | --- | --- |
+| Accept the organization invitation, confirm access to this repository and the Client Issues project, and watch issues labelled with the user's role. | All | The repository and project open, and notifications are on. | — |
 
 ## Owner
 None

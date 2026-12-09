@@ -333,7 +333,7 @@ Every row in `system/question-journal.md` is a moment where the line stopped and
 These skills operate the shared records in `system/` and the client decision path:
 
 * `setup-user` is the front end for setting up a person: it adds or edits them, records their assigned clients in `system/users.md`, and has the operator validate that the external accounts the person needs exist in every listed system. `remove-user` is its complement: it retires the person (the record is never deleted), clears their assigned clients, hands over owned external systems and in-flight work, and has the operator confirm each external account is removed.
-* `setup-my-integrations` walks one user through connecting their own accounts. It does not repeat the shared administration `setup-application` already completed, and it does not store secrets.
+* `setup-my-account` checks one user's own account and fixes only what is missing, so it can be run at any time: their connections, the `## User Setup` steps in `system/external-systems.md` their role needs (recording Google Calendar booking links of 15, 30, and 60 minutes in `system/users.md` `## Booking Links`), and a scheduled task in the agent environment for every Recurring stage their role supervises and a reminder for every Management process their role owns. A scheduled run never asks a question; it skips the client and says why in its proposed change. It does not repeat the shared administration `setup-application` already completed, and it does not store secrets.
 * `train-me` teaches one user the application scope, their recorded role, the format concepts, the processes, and the operating rules those contracts depend on.
 * `add-to-backlog` interviews the operator until the request is fully specified, then records it as a later application change with a typed request. `process-backlog` triages the whole backlog with the operator, then plans, implements through `improve-process`, reviews, closes, and commits each accepted item in turn.
 * `review-source-backlog` asks for the path of another application's backlog, gives each of its rows a verdict (Adopt, Not Applicable, Already Covered, or Defer), hands each adopted item to `add-to-backlog`, and logs every verdict in `system/source-backlog-reviews.md` so a later run offers only new, changed, or deferred rows. Run in the template, an adopted item reaches every application through `upgrade-app` once it is implemented.
@@ -399,7 +399,7 @@ archive/                    Retired client folders and retired catalog items (no
   remove-user/              Skill: remove a user fully, including their external accounts
   update-client-owner/      Skill: hand a client account to its new account owner, end to end
   update-client-engagement/ Skill: pause, resume, or exit a client on the record
-  setup-my-integrations/    Skill: connect one user's own external-system accounts
+  setup-my-account/         Skill: set up or check one user's own account, booking links, and scheduled duties
   train-me/                 Skill: teach a user the system, their role, and the operating contracts
   add-to-backlog/           Skill: capture a later application change
   process-backlog/          Skill: triage the backlog, then work each accepted item to a commit

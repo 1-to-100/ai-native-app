@@ -26,7 +26,7 @@ tmp/                 git-ignored working folder for interstitial agent files, pr
 - Onboard a client or entity by describing it, or pointing to notes and files: `/setup-client`
 - Add or edit a user, their assigned clients, and validate their external accounts: `/setup-user`
 - Remove a user fully, including their external accounts: `/remove-user`
-- Connect one user's external-system accounts: `/setup-my-integrations`
+- Set up or check one user's own account (connections, setup steps, booking links, scheduled duties): `/setup-my-account`
 - Teach a user the system and their role: `/train-me`
 - Save a later application change: `/add-to-backlog`
 - Triage the backlog and work each accepted item through to a commit: `/process-backlog`

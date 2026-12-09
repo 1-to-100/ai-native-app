@@ -1,4 +1,4 @@
-# Format: system/external-systems (version 4)
+# Format: system/external-systems (version 5)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The list of external systems this application coordinates with, such as a work t
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 4`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 5`. No `client` key.
 
 ## Body
 
@@ -46,7 +46,16 @@ Mappings are written by format field, never by client value: client facts are no
 The shared installation or administration steps required before any user can connect, such as installing an integration, approving an app, or choosing a workspace. Write `None` until those steps are known. Never include a secret value.
 
 ## User Connection
-How one user connects their own account and permissions in the agent environment. `setup-my-integrations` follows this guidance. Write `None` until the operator supplies it. Never include a secret value.
+How one user connects their own account and permissions in the agent environment. `setup-my-account` follows this guidance. Write `None` until the operator supplies it. Never include a secret value.
+
+## User Setup
+The service-specific and role-specific steps each user completes in this system after connecting, as a table, or `None` when there are none:
+
+| Step | Roles | Check | Fills |
+| --- | --- | --- | --- |
+| What the user does, in one sentence. | `All`, or comma-separated `Active` role slugs from `system/user-roles.md`. | How the user or agent sees the step is done. | The `##` field of `system/users.md` the step's result fills, or `—`. |
+
+`setup-my-account` walks a user through every step whose Roles include their primary role. Never include a secret value.
 
 ## Owner
 The email heading of a user in `system/users.md` who owns the shared setup, or `None`.
@@ -54,11 +63,12 @@ The email heading of a user in `system/users.md` who owns the shared setup, or `
 
 ## Rules
 
-- The template ships the default stack as `Planned` records with `## Data Mapping`, `## System Administration`, `## User Connection`, and `## Owner` set to `None`. `setup-application` starts from them: the operator confirms each one (and later activates it), retires one the deployment does not use, or adds another system.
+- The template ships the default stack as `Planned` records with `## Data Mapping`, `## System Administration`, `## User Connection`, and `## Owner` set to `None`, and with `## User Setup` drafted for the default stack. `setup-application` starts from them: the operator confirms each one (and later activates it), retires one the deployment does not use, or adds another system.
 - `setup-application` records the systems the operator wants and completes `## System Administration` for shared setup.
 - `setup-application` interviews the operator for `## Data Mapping` when it records a system, and refines it whenever the operator describes a new mapped concept. The mapping names formats and fields exactly, so a format change that renames a mapped field also updates this section.
 - `setup-user` and `remove-user` use `## Purpose`, `## Coordination Guidance`, and `## User Connection` to decide which accounts a user needs or no longer needs.
-- `setup-my-integrations` follows `## User Connection` for one person and does not write tokens, passwords, or API keys back into this file.
+- `setup-my-account` follows `## User Connection` and `## User Setup` for one person, writes only what a step's `Fills` names into that person's record in `system/users.md`, and never writes tokens, passwords, or API keys anywhere.
+- `## User Setup` steps are written by `setup-application` or `improve-process`; a step that fills a `system/users.md` field requires that field to exist in `formats/system/users.md`.
 - A `Retired` system stays in the file. Agents do not start new coordination with it.
 - Client-specific account identifiers, if a domain later needs them, belong in a client format. They are not copied here.
 
@@ -90,8 +100,9 @@ System Statuses:
 
 ## Checks
 
-- System header with `format: system/external-systems` and `format_version: 4`.
-- The body is `None`, or every `#` heading is a unique lowercase kebab-case slug and contains `## Display Name`, `## Category`, `## Status`, `## Purpose`, `## Coordination Guidance`, `## Data Mapping`, `## System Administration`, `## User Connection`, and `## Owner` in that order.
+- System header with `format: system/external-systems` and `format_version: 5`.
+- The body is `None`, or every `#` heading is a unique lowercase kebab-case slug and contains `## Display Name`, `## Category`, `## Status`, `## Purpose`, `## Coordination Guidance`, `## Data Mapping`, `## System Administration`, `## User Connection`, `## User Setup`, and `## Owner` in that order.
 - `## Display Name` and `## Purpose` are not `None`. `## Category` and `## Status` match their vocabularies.
 - `## Owner` is `None` or an email heading in `system/users.md`.
+- `## User Setup` is `None` or a table with exactly the columns `Step | Roles | Check | Fills`. `Step` and `Check` are not empty. `Roles` is `All` or comma-separated role slugs that each resolve to an `Active` role in `system/user-roles.md`. `Fills` is `—` or a `##` field of `formats/system/users.md` (today only `Booking Links`).
 - No section contains a credential-like value (`password`, `api_key`, `secret`, `token`, or a private-key block).

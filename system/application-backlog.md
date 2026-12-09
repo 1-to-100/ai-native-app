@@ -1457,7 +1457,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-09
@@ -1511,19 +1511,24 @@ No users are recorded yet. It becomes urgent when the first users connect their 
 None
 
 ## Refined Requirement
-None
+Rename setup-my-integrations to setup-my-account everywhere outside history, with a check.py stale-name rule. external-systems v5 adds ## User Setup (Step | Roles | Check | Fills) to every record, with the seven shipped records' steps from the plan (K3). users v3 adds ## Booking Links (15, 30, 60; Google Calendar booking pages or None); check.py warns on a due user's missing link and errors on a non-booking-page URL. The skill checks first and walks only what is missing; it schedules every Recurring stage the user's role supervises and a reminder for each Management process the role owns, at 09:00 local on the default cadence, named <repository folder>: <Process Name> — <Stage or reminder>. A scheduled run never asks: it skips the client and records why (process format rule). Decisions K1-K8 in the plan.
 
 ## Acceptance Criteria
-None
+- No reference to setup-my-integrations remains outside history; check.py errors on one.
+- Every external-system record has a valid ## User Setup; check.py errors on a bad Roles or Fills value.
+- check.py warns on a due Active user's missing booking link and errors on a non-booking-page URL.
+- setup-my-account checks first, walks only what is missing, schedules the required tasks by name, and reports declined ones.
+- The no-questions rule is in the process format and every scheduled task's prompt.
+- setup-scripts.py --check, check.py --all, and run-tests.py --full pass.
 
 ## Plan
-None
+tmp/backlog-plan-APP-0021.md
 
 ## Dependencies
 None
 
 ## Resolution
-None
+setup-my-integrations is renamed setup-my-account and rewritten: it checks first and walks only what is missing (connections, User Setup steps, Booking Links, scheduled tasks for Recurring stages the role supervises and reminders for Management processes it owns, named and timed by default), and scheduled runs never ask. external-systems v5 adds ## User Setup to all seven records; users v3 adds ## Booking Links; process format v8 adds the no-questions rule (skip reasons go in the proposed change); process/management.md v2 notes the reminder. check.py validates User Setup (Active roles, users fields), Booking Links (Google Calendar booking pages; WARN when a due user lacks one), and the stale name outside history. Changed: formats/system/external-systems.md, users.md, process.md; system/external-systems.md, users.md; process/management.md, process/README.md; .agents/skills/setup-my-account/ (renamed), setup-user, setup-application, train-me, .agents/skills/README.md; scripts/check.py, tests, scripts/README.md; README.md; docs/build-any-ai-application.md. The fresh-context review fixed eight gaps: the users header date, the management reminder rule, Active-role checks, missing tests, never scheduling On-Demand and On Trigger stages, the scripts README, and where an all-skipped run's reasons go.
 
 # APP-0022
 ## Title

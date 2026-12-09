@@ -1,4 +1,4 @@
-# Format: system/users (version 2)
+# Format: system/users (version 3)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The directory of people who use this application. Each record identifies one per
 
 ## Header
 
-The system header defined in `formats/README.md`: `title`, `format`, `format_version`, `created`, `created_by`, `updated`, and `updated_by`, with no `client` key. `format` is `system/users` and `format_version` is `2`.
+The system header defined in `formats/README.md`: `title`, `format`, `format_version`, `created`, `created_by`, `updated`, and `updated_by`, with no `client` key. `format` is `system/users` and `format_version` is `3`.
 
 ## Body
 
@@ -27,6 +27,9 @@ The exact `#` heading of one record in `system/user-roles.md`.
 ## Assigned Clients
 The single line `None`, or a bullet list with one client slug per line, each matching a folder under `clients/`. The list is the user's access to those clients.
 
+## Booking Links
+Exactly three bullets in this order: `- 15: <url>`, `- 30: <url>`, and `- 60: <url>`, each the user's Google Calendar appointment booking page of that many minutes, or `None` for that length. `setup-user` writes `None` for all three; `setup-my-account` fills them.
+
 ## Status
 A Display Name from User Statuses (`Active` or `Retired`).
 
@@ -42,6 +45,7 @@ Operational context that is not a secret, or `None`.
 - `## Assigned Clients` is routing metadata only: client slugs and nothing else about those clients. A slug appears at most once per user.
 - A user serves a client in their primary role. A user with `None` assigned clients has no client access.
 - Retiring a user is done through `remove-user`, which also sets that user's `## Assigned Clients` to `None`, hands over owned external systems and in-flight work, and has the operator confirm the user's external accounts are removed. Archiving a client removes its slug from every user's list.
+- `## Booking Links` are public booking page URLs, never a credential. Only Google Calendar appointment booking pages are allowed (`https://calendar.app.google/...` or `https://calendar.google.com/calendar/appointments/...`), the default in `system/external-systems.md`.
 - This file stores no password, token, recovery code, or other credential.
 - Header emails may exist before the first user row is interviewed. Once this registry has any record, new `updated_by` values on system files should be an email in this file.
 
@@ -56,9 +60,10 @@ User Statuses:
 
 ## Checks
 
-- System header with `format: system/users` and `format_version: 1`.
-- The body is `None`, or every `#` heading is a unique email address and contains `## Name`, `## Primary Role`, `## Assigned Clients`, `## Status`, and `## Notes` in that order.
+- System header with `format: system/users` and `format_version: 3`.
+- The body is `None`, or every `#` heading is a unique email address and contains `## Name`, `## Primary Role`, `## Assigned Clients`, `## Booking Links`, `## Status`, and `## Notes` in that order.
 - `## Name` is not `None`. `## Status` is a User Status Display Name. `## Primary Role` exactly matches a heading in `system/user-roles.md`.
 - An `Active` user does not reference a `Retired` role.
 - `## Assigned Clients` is `None` or a bullet list of unique, lowercase kebab-case slugs, each resolving to `clients/<slug>/`. A `Retired` user has `None`.
+- `## Booking Links` holds the three bullets `- 15:`, `- 30:`, and `- 60:` in order, each a Google Calendar booking page URL or `None`; any other value is an error. An `Active` user whose primary role is in the `Roles` of a `## User Setup` step that `Fills` `Booking Links` (in a system that is not `Retired`) gets a warning for each `None` link.
 - No record contains a credential-like value (`password`, `api_key`, `secret`, `token`, or a private-key block).

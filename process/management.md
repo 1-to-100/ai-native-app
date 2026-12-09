@@ -1,4 +1,4 @@
-# Lifecycle Stage: management (version 1)
+# Lifecycle Stage: management (version 2)
 
 # Application Health Review
 ## Purpose
@@ -78,6 +78,7 @@ Done: the review is complete for the period and the run ends.
 - The review reports facts the checks and records show. It never edits a client folder and never records a client fact.
 - A repeat review of a period is a new checklist row, never an edit of an earlier one.
 - Never skip an exception: each ends resolved, on the backlog, or accepted with the operator's word.
+- The review needs the operator, so it is never run as a scheduled task. `setup-my-account` schedules it, for each user whose primary role owns a stage, only as a reminder at the `## Default Cadence` to run `review-application-health`; the reminder asks no question and changes no record.
 
 ## Related
 - `system/management-checklist.md`, `scripts/management-checklist.py`, `scripts/check.py`, `scripts/run-tests.py`
