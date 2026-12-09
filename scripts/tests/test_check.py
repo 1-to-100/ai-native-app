@@ -1849,6 +1849,24 @@ class CheckTests(unittest.TestCase):
         self.assertIn("| 3 | 2026-12-08 | Due", out)
         self.assertNotIn("| 4 |", out)
 
+    def test_update_role_relabels_the_issue(self) -> None:
+        log = self._issues_env([self._ask(5, "2026-12-30")])
+        result = self._issues("update", "--client", "acme", "--number", "5", "--role", "reviewer")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        edit = next(call for call in self._calls(log) if call[:2] == ["issue", "edit"])
+        self.assertIn("--add-label", edit)
+        self.assertEqual(edit[edit.index("--add-label") + 1], "role:reviewer")
+        self.assertEqual(edit[edit.index("--remove-label") + 1], "role:operator")
+
+    def test_update_role_refuses_an_inactive_role_and_another_clients_issue(self) -> None:
+        log = self._issues_env([self._ask(5, "2026-12-30"), self._ask(9, "2026-12-30", client="globex")])
+        result = self._issues("update", "--client", "acme", "--number", "5", "--role", "ghost")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("--role must be an Active role slug", result.stdout)
+        result = self._issues("update", "--client", "acme", "--number", "9", "--role", "reviewer")
+        self.assertIn("is not an issue of client 'acme'", result.stdout)
+        self.assertFalse(any(call[:2] == ["issue", "edit"] for call in self._calls(log)))
+
     def test_one_reminder_only(self) -> None:
         self._issues_env([self._ask(2, "2026-12-10", "\nReminded: 2026-12-07")])
         result = self._issues("update", "--client", "acme", "--number", "2", "--reminded", "2026-12-08")

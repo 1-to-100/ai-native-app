@@ -1138,7 +1138,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-09
@@ -1188,19 +1188,24 @@ It depends on the account owner item. It becomes urgent the first time a client'
 None
 
 ## Refined Requirement
-None
+A new skill update-client-owner (roles customer-success-manager and system-administrator), run by the incoming owner, forces a seven-step handover and reports done only when every step graduates: (1) wait until setup-user has assigned the incoming owner and the outgoing owner no longer qualifies, so exactly one account owner qualifies; (2) move process-runs.md In Flight rows whose Responsible is the outgoing owner's email to the incoming owner's email; (3) write a handover brief to tmp/update-client-owner-<slug>.md (status overview, 90 days of decisions, client issues, contracted products in force, in-flight runs); (4) run review-open-issues review mode so every open client issue has a Next Step; (5) draft a client notice as a Gmail draft in the client's thread and label, never sent; (6) have the operator confirm access for each per-client external space (Slack channel, Slack Connect, Drive folder, Gmail label); (7) optionally change the Owner Role with a decision-log row, relabelling open issues through a new client-issues.py update --role. A step ledger in the brief lets a re-run resume. setup-user and remove-user point to the skill. Decisions I1-I9 in the plan.
 
 ## Acceptance Criteria
-None
+- update-client-owner exists with the seven steps, the step ledger and resume, roles customer-success-manager and system-administrator, and an inventory row.
+- Step 1 refuses to proceed while two owners or none qualify; In Flight rows move from the outgoing to the incoming owner's email.
+- The brief is in tmp/, every open client issue gets a Next Step, the notice is a Gmail draft never sent, and access is confirmed per per-client external space.
+- client-issues.py update --role relabels an issue, refuses a non-Active role and another client's issue.
+- setup-user and remove-user point to the skill.
+- setup-scripts.py --check, check.py --all, and run-tests.py --full pass.
 
 ## Plan
-None
+tmp/backlog-plan-APP-0017.md
 
 ## Dependencies
 - APP-0016
 
 ## Resolution
-None
+New skill update-client-owner (roles customer-success-manager and system-administrator) forces a seven-step handover with a resumable step ledger in tmp/: one owner assigned, In Flight rows taken over, a handover brief, every open client issue given a Next Step, a Gmail client notice drafted and never sent, external access confirmed, and an optional Owner Role change with a decision row. client-issues.py gains update --role to relabel an issue's owning role. Changed: .agents/skills/update-client-owner/SKILL.md (new), .agents/skills/README.md, setup-user and remove-user (pointers), scripts/client-issues.py, scripts/tests/test_check.py, scripts/README.md, docs/build-any-ai-application.md. The fresh-context review fixed nine gaps in the skill text and the scripts README.
 
 # APP-0018
 ## Title

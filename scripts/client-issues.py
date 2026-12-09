@@ -10,6 +10,7 @@ through this script, which keeps their shape (system/work-layer.md -> Client Iss
          [--due YYYY-MM-DD --default TEXT]                 (Due and Default only, and always, on a Client Ask)
   update --client SLUG --number N [--issue TEXT] [--next-step TEXT] [--due YYYY-MM-DD] [--default TEXT]
          [--reminded YYYY-MM-DD]                           (records the one reminder of a Client Ask)
+         [--role ROLE]                                     (relabels the owning role, an Active role slug)
   close  --client SLUG --number N --resolution TEXT [--no-decision | --default-applied]
   remind --client SLUG [--today YYYY-MM-DD]                (open asks due within two business days and not yet
                                                            reminded, or due today or earlier)
@@ -332,7 +333,16 @@ def cmd_update(gh: Gh, values: dict[str, str]) -> int:
             raise Refused("--reminded must be YYYY-MM-DD") from None
     check_due(kind, fields.get("Due", ""), fields.get("Default", ""))
     check_text(values)
-    gh.run("issue", "edit", values["number"], "--repo", gh.repo, "--body", make_body(fields), mutate=True)
+    role_args: list[str] = []
+    if "role" in values:
+        role = values["role"]
+        if check.role_statuses().get(role) != "Active":
+            raise Refused(f"--role must be an Active role slug in system/user-roles.md, got {role!r}")
+        old = label_value(issue, "role:")
+        if old != role:
+            gh.ensure_labels([f"role:{role}"])
+            role_args = ["--add-label", f"role:{role}"] + (["--remove-label", f"role:{old}"] if old else [])
+    gh.run("issue", "edit", values["number"], "--repo", gh.repo, "--body", make_body(fields), *role_args, mutate=True)
     for warning in gh.set_fields(issue.get("url", ""), project_values(slug, kind, area_of(issue), fields, False)):
         print(warning)
     print(f"updated issue #{values['number']}")
