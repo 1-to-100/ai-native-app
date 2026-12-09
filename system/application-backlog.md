@@ -4,7 +4,7 @@ format: system/application-backlog
 format_version: 4
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-07
+updated: 2026-12-09
 updated_by: springer@1to100.com
 ---
 
@@ -976,3 +976,71 @@ None
 
 ## Resolution
 Implemented in `formats/system/external-systems.md` (version 3: Messaging, Meetings, and Signatures categories, the default stack in Purpose, and a shipped-defaults rule), `system/external-systems.md` (seven `Planned` records), `formats/system/work-layer.md` (version 2, wording only) and the `system/work-layer.md` header, `.agents/skills/setup-application/SKILL.md` (starts from the shipped records, with a required Enable the work layer step and graduation clause for no-request runs), `scripts/check.py` (categories), `scripts/tests/test_check.py` (version 3 fixture and a category test), `.agents/skills/README.md`, `system/README.md`, and `docs/build-any-ai-application.md`. Edition check on 2026-12-07 dropped nothing. Independent review trimmed guidance the operator had not approved, limited the no-search rule to `setup-client`, and removed a clause that would have blocked a requested change.
+
+# APP-0015
+## Title
+review-source-backlog skill: review another application's backlog and adopt useful items into this one
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-09
+
+## Request
+### Statement
+Create a 'harvest-from-application-backlog' skill. What this skill does is look at the backlog of an application that is implemented using the generic AI native application framework and reviews each item to determine if any should be promoted to the generic application as a paradigm across all applications implemented on the framework. Skill is available only to system-administrator role. Prompt the user at the start of the skill for the location of the backlog file to read. The skill can ship with the app, as any application should be able to look at another application and pull in a feature from it that it thinks is useful; when run in the context of the template application it would then be available via the upgrade-app skill. Keep it as a distinct skill: it should call add-to-backlog to add in the items it finds, but its run mode and recording are different enough to have a different skill front end, and it keeps its own records of reviews of specific backlogs and dispositions of the features in those backlogs. (Name changed to `review-source-backlog` to meet the skill naming rule.)
+
+### Problem and Trigger
+Applications are now being built on the framework, and moving their backlog items into the template is done by hand: rows APP-0001 to APP-0013 each cite "Source: the maintenance application's APP-NNNN". There is no repeatable review, and nothing records which source items were already looked at and turned down, so each pass repeats that work. It affects System Administrators who maintain the template or any application that wants to adopt another application's work.
+
+### Desired Outcome
+A `review-source-backlog` skill, run in any application built on the framework, asks for the path of another application's backlog file. It proposes a short application name from that repository's root `AGENTS.md` or its folder name for the operator to confirm. It then gives every parseable source row one verdict: Adopt, Not Applicable, Already Covered (naming the row or mechanism that already covers it), or Defer. Each Adopt goes to `add-to-backlog` as a drafted request rewritten in this repository's terms. The operator confirms it through that skill's playback, and it becomes a new `Proposed` row whose Statement ends "Source: <application>'s APP-NNNN". Several source rows may merge into one row. The skill keeps its own governed record of each review of a source backlog and of each source row's verdict, the row's Status and a fingerprint of its text, and the adopted heading. A later run skips rows whose Status and fingerprint have not changed. `scripts/check.py` fails a record row with an unknown verdict, a missing source heading, or an Adopt that names a backlog heading that does not exist. Run in the template, an adopted item reaches applications through `upgrade-app` once implemented. Someone checks it by running the skill in the template on the maintenance application's backlog and seeing the record fill in and the adopted rows appear, then running it again and seeing only changed rows offered.
+
+### In Scope
+- The `review-source-backlog` skill, with `roles: system-administrator` only, shipped with every application.
+- Prompting for the source backlog path and confirming the application name.
+- Reading any source backlog format version that has `# APP-NNNN` headings, `## Title`, and `## Status`; unparseable rows are listed and skipped without stopping the run.
+- Reviewing every source row whatever its status, showing that status.
+- The four verdicts and the hand-off of each Adopt to `add-to-backlog`.
+- The skill's own governed record of reviews and verdicts, with change detection by Status and fingerprint, and its `check.py` checks.
+
+### Out of Scope
+- Implementing adopted items, which is `process-backlog`.
+- Writing anything in the source repository, including marking items there as adopted.
+- Harvesting anything other than backlog items, such as skills or formats directly.
+- Picking up template changes in an application, which is `upgrade-app`.
+- A template-only marker: the skill ships with every application.
+
+### Mechanisms and Records Affected
+A new `.agents/skills/review-source-backlog/SKILL.md`, its row in `.agents/skills/README.md`, and a run of `scripts/setup-scripts.py`. `.agents/skills/add-to-backlog/SKILL.md`, to accept a request handed over from `review-source-backlog` with its Source line. A new format `formats/system/source-backlog-reviews.md` and record `system/source-backlog-reviews.md`, written only by this skill, and the `formats/README.md` and `system/README.md` inventories. `system/AGENTS.md` (what `system/` may store). `scripts/check.py`, its tests, and `scripts/README.md`. `docs/build-any-ai-application.md` (the shared-records list, the starting skills, and the layout). No existing record needs migrating.
+
+### Constraints
+The source repository is read-only. No client name, client fact, or client-specific term from a source row enters this repository. Nothing is invented: an adopted row states only what the source row and the operator's answers support. Existing backlog rows are never edited. The skill name follows the verb-object rule, and the fresh-context overlap review was run, with the operator confirming that no existing skill fits as a mode.
+
+### Why Held
+It waits until the next pass over the maintenance application's backlog, and becomes urgent when that pass starts or when a second application is running on the framework.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
