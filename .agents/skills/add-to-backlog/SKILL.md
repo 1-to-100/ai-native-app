@@ -24,6 +24,7 @@ This skill covers `system/application-backlog.md` only. Triaging the backlog and
 - **Client fact.** The request is a missing or disputed fact about one client. Stop and point the operator to `review-open-issues` for that client.
 - **Implement now.** The operator decides not to wait. Stop and point the operator to `improve-process` with the same request and the answers so far.
 - **Duplicate.** An existing row already covers the request. Say so and ask whether to stop or still add a separate row that depends on it. Never edit the existing row.
+- **Handed-over request.** `review-source-backlog` hands over a drafted request adopted from another application's backlog, ending with a `Source: <application>'s APP-NNNN[, APP-NNNN]` line. Treat the draft as the recommended answers in the design tree, not as settled ones: the interview, the answer tests, and the playback run as usual. `### Statement` keeps the Source line. When the skill stops as a Duplicate or Not ready to capture, report the existing heading or the missing answers back to `review-source-backlog`.
 - **Not ready to capture.** The operator cannot yet state the problem, the desired outcome, the scope, or the mechanisms affected, or abandons the interview. Write no row, say which answers are missing, and stop.
 - **Completion is required.** The operator saying "that's enough" or "just add it" does not end the interview. Name the branches still open and keep asking. The only ways out are an answer, a confirmed `None` where the format allows it, an open point the operator cannot resolve now (step 6), or the Not ready to capture stop.
 - Never delete a backlog row or reuse an `APP-NNNN` heading.
@@ -31,7 +32,7 @@ This skill covers `system/application-backlog.md` only. Triaging the backlog and
 
 ## Inputs
 
-- The feature request or issue, in the operator's words.
+- The feature request or issue, in the operator's words, or a request handed over by `review-source-backlog` with its Source line.
 - The operator's answers to each interview round, and their word that the playback is right.
 - A short title. Propose one from the interview if the operator did not provide it.
 - Operator email address, asked once if it is not known.
@@ -74,7 +75,7 @@ This skill covers `system/application-backlog.md` only. Triaging the backlog and
 6. **Close the interview.** The interview is complete only when the frontier is empty and nothing is silently assumed. If the operator cannot answer a question after you looked it up, recommended an answer, and offered options, record it as a bullet under `### Open Points` that names what is missing and what would answer it. Never record an open point for Problem and Trigger, Desired Outcome, In Scope, or Mechanisms and Records Affected; those stop the capture.
 7. **Play it back and get confirmation.** Present the complete row as it would be written, with the proposed title, the Kind and Owner, every `###` subsection, the dependencies, and the open points. Stop and wait. Revise and present it again until the operator says in so many words that it is right. Do not write before then.
 8. **Assign the next heading.** Use `APP-0001` when the body is `None`. Otherwise use the next four-digit number after the highest existing `APP-NNNN`. Never reuse a heading.
-9. **Write the row.** Set `## Title` from the confirmed title. Set `## Kind` to the confirmed Display Name from Backlog Kinds in `formats/system/application-backlog.md`, and `## Owner` to the email of the `Active` user who will own the item (the operator unless they name another; when `system/users.md` holds no users, the operator's email). Set `## Request` to the typed subsections the format defines, in order, filled from the confirmed answers; `### Statement` holds the operator's request in their own words. Set `## Status` to `Proposed` and `## Opened` to today. Set `## Dependencies` to the confirmed `- APP-NNNN` lines, or `None`. Set `## Refined Requirement`, `## Acceptance Criteria`, `## Plan`, and `## Resolution` to `None`. Update the file header.
+9. **Write the row.** Set `## Title` from the confirmed title. Set `## Kind` to the confirmed Display Name from Backlog Kinds in `formats/system/application-backlog.md`, and `## Owner` to the email of the `Active` user who will own the item (the operator unless they name another; when `system/users.md` holds no users, the operator's email). Set `## Request` to the typed subsections the format defines, in order, filled from the confirmed answers; `### Statement` holds the operator's request in their own words, or for a handed-over request the confirmed draft ending with its Source line. Set `## Status` to `Proposed` and `## Opened` to today. Set `## Dependencies` to the confirmed `- APP-NNNN` lines, or `None`. Set `## Refined Requirement`, `## Acceptance Criteria`, `## Plan`, and `## Resolution` to `None`. Update the file header.
 10. **Verify.** Run `python3 scripts/check.py` and report the new heading.
 
 ## Writes

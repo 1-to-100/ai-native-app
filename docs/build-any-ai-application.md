@@ -222,7 +222,7 @@ For example:
 * `formats/AGENTS.md` enforces the atomic migration rule: you never change a format without bumping `format_version`, updating every active document that uses that format, and updating `scripts/check.py` in the same commit.
 * `process/AGENTS.md` enforces that processes state business intent without duplicating format schemas or skill procedures, and that client-specific commercial overrides live in `clients/<slug>/client.md`, never in `process/`.
 * `clients/AGENTS.md` enforces strict tenant isolation: a client folder may never link to, copy from, or compare against another client folder.
-* `system/AGENTS.md` enforces the shared-data boundary: `system/` holds users and assigned-client routing, roles, external-system guidance, the backlog, the management checklist, the proactive runs log, the work layer (the GitHub issue sync, which ships `Disabled` and is enabled by a full `setup-application` run), and the question journal. An agent doing client-specific work may read users, roles, external-system guidance, and the assigned-client entries for that client only, and never writes a client business fact into `system/`.
+* `system/AGENTS.md` enforces the shared-data boundary: `system/` holds users and assigned-client routing, roles, external-system guidance, the backlog, the source backlog reviews log, the management checklist, the proactive runs log, the work layer (the GitHub issue sync, which ships `Disabled` and is enabled by a full `setup-application` run), and the question journal. An agent doing client-specific work may read users, roles, external-system guidance, and the assigned-client entries for that client only, and never writes a client business fact into `system/`.
 
 ### 5.6. Skills (`<skills-dir>/<skill-name>/SKILL.md`)
 
@@ -264,7 +264,7 @@ Processes, formats, skills, and scripts are the machinery of your factory. Share
 
 The `system/` directory holds records shared by the whole application: users, the clients each user is assigned, operational roles, external-system guidance, the application backlog, and the question journal. Roles are groups of people who do the same work, not job titles: fewer, well-defined roles are better, the application does not need a role for every title, and a new role is added only when no existing role can own the work. Process stages name roles as owners and backups, and each process names a supervisor role. A user's `## Assigned Clients` in `system/users.md` may name a client slug. It does not hold that client's business facts. `system/AGENTS.md` lets client-specific work read users, roles, external-system guidance, and the assigned-client entry for the client being served, and forbids writing client facts into `system/`.
 
-The shared records are `system/users.md`, `system/user-roles.md`, `system/external-systems.md`, `system/application-backlog.md`, `system/management-checklist.md`, and the **Question Journal** (`system/question-journal.md`). Every question an agent asks the operator beyond the questions a skill's prompt explicitly requires is appended to the journal's `# Open` table with:
+The shared records are `system/users.md`, `system/user-roles.md`, `system/external-systems.md`, `system/application-backlog.md`, `system/source-backlog-reviews.md`, `system/management-checklist.md`, and the **Question Journal** (`system/question-journal.md`). Every question an agent asks the operator beyond the questions a skill's prompt explicitly requires is appended to the journal's `# Open` table with:
 
 * **Question** — The question exactly as it was asked.
 * **Skill** — The skill that was running when the question arose, or `—` when none applied.
@@ -335,6 +335,7 @@ These skills operate the shared records in `system/` and the client decision pat
 * `setup-my-integrations` walks one user through connecting their own accounts. It does not repeat the shared administration `setup-application` already completed, and it does not store secrets.
 * `train-me` teaches one user the application scope, their recorded role, the format concepts, the processes, and the operating rules those contracts depend on.
 * `add-to-backlog` interviews the operator until the request is fully specified, then records it as a later application change with a typed request. `process-backlog` triages the whole backlog with the operator, then plans, implements through `improve-process`, reviews, closes, and commits each accepted item in turn.
+* `review-source-backlog` asks for the path of another application's backlog, gives each of its rows a verdict (Adopt, Not Applicable, Already Covered, or Defer), hands each adopted item to `add-to-backlog`, and logs every verdict in `system/source-backlog-reviews.md` so a later run offers only new, changed, or deferred rows. Run in the template, an adopted item reaches every application through `upgrade-app` once it is implemented.
 * `review-open-issues` walks one client's open issues (the `# Open` queue of `open-items.md`) and, on acceptance, writes the answer and the decision log together.
 * `find-next-steps` reads a user's role and assigned clients, lists the in-flight process steps whose current stage that role owns or backs up, assigns the ones the user takes on, and walks each to its graduation criteria.
 * `report-client-status` reports everything in flight, open, and recently completed for one client from its `open-items.md`.
@@ -375,6 +376,7 @@ system/                     Application-wide shared records
   user-roles.md             Operational roles (kept few), with the processes and tasks of each role
   external-systems.md       External systems and how agents should coordinate with them
   application-backlog.md    Application changes held for later implementation
+  source-backlog-reviews.md Reviews of another application's backlog and the verdict on each row
   management-checklist.md   Log of completed management reviews
   work-layer.md             What lives in repository files vs GitHub issues; the GitHub sync switch (ships Disabled, enabled by setup-application)
   question-journal.md       Questions asked beyond what a skill requires, and the change that absorbed each one
@@ -395,6 +397,7 @@ archive/                    Retired client folders and retired catalog items (no
   add-to-backlog/           Skill: capture a later application change
   process-backlog/          Skill: triage the backlog, then work each accepted item to a commit
   review-question-journal/  Skill: turn journaled questions into process or prompting changes
+  review-source-backlog/    Skill: review another application's backlog and adopt useful items
   upgrade-app/              Skill: bring this repository up to the current template paradigm
 scripts/                    Deterministic verification and environment setup programs
   README.md                 Inventory of scripts and when to run them

@@ -22,6 +22,7 @@ The format identifier is the contract path relative to `formats/` without `.md`.
 | [`system/work-layer.md`](system/work-layer.md) | `system/work-layer.md` | System header | repository |
 | [`system/proactive-runs.md`](system/proactive-runs.md) | `system/proactive-runs.md` | System header | repository |
 | [`system/application-backlog.md`](system/application-backlog.md) | `system/application-backlog.md` | System header | repository |
+| [`system/source-backlog-reviews.md`](system/source-backlog-reviews.md) | `system/source-backlog-reviews.md` | System header | repository |
 | [`system/question-journal.md`](system/question-journal.md) | `system/question-journal.md` | System header | repository |
 | [`clients/client.md`](clients/client.md) | `clients/<slug>/client.md` | Client header | client |
 | [`clients/open-items.md`](clients/open-items.md) | `clients/<slug>/open-items.md` | Client header | client |

@@ -988,7 +988,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-09
@@ -1031,16 +1031,22 @@ It waits until the next pass over the maintenance application's backlog, and bec
 None
 
 ## Refined Requirement
-None
+A shipped review-source-backlog skill (roles: system-administrator) asks for another application's backlog path, confirms an application name, and runs scripts/source-backlog.py, which reads the source read-only and reports each row's heading, title, status, 12-hex SHA-256 fingerprint, and state (New, Changed, Unchanged, Deferred) against system/source-backlog-reviews.md, plus unparsed rows. Unchanged rows with a verdict other than Defer are skipped. The operator gives each offered row a verdict (Adopt, Not Applicable, Already Covered, Defer). Each Adopt is handed to add-to-backlog as a drafted request ending with a Source line, confirmed through its normal interview and playback; a Duplicate becomes Already Covered. The skill appends one Reviews row and one Dispositions row per verdict to the append-only record, which stores no source path, email, or credential. Root AGENTS.md and process/ are unchanged.
 
 ## Acceptance Criteria
-None
+- review-source-backlog exists with roles system-administrator, has a skills README row, and is linked under .claude/skills.
+- source-backlog.py on a fixture reports each row's state and unparsed rows and leaves the source byte-identical.
+- After dispositions are recorded, an unchanged source offers only Defer rows, and an edited row is offered as Changed.
+- check.py fails an unknown verdict, an Adopt naming a missing backlog heading, Already Covered without a Reference, a dangling Review, a bad fingerprint, and an email in a cell, and passes a valid record.
+- add-to-backlog documents the handed-over request and keeps its interview and playback.
+- setup-scripts.py --check, check.py --all, and run-tests.py pass.
+- Out of scope: running the skill against the maintenance application, a template-only marker, and writing to a source repository.
 
 ## Plan
-None
+1. New format formats/system/source-backlog-reviews.md and empty record system/source-backlog-reviews.md, with formats, system, and system AGENTS inventories. 2. New review-source-backlog skill, add-to-backlog handed-over request, skills README, setup-scripts.py. 3. scripts/source-backlog.py and check.py lint_source_backlog_reviews. 4. Tests and scripts/README.md. 5. Blueprint lists and layout.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Implemented in `formats/system/source-backlog-reviews.md` (version 1), `system/source-backlog-reviews.md`, `.agents/skills/review-source-backlog/SKILL.md` and its `.claude/skills` link, `.agents/skills/add-to-backlog/SKILL.md` (handed-over request), `.agents/skills/README.md`, `scripts/source-backlog.py`, `scripts/check.py` (`lint_source_backlog_reviews`), `scripts/tests/test_check.py`, `scripts/README.md`, `formats/README.md`, `system/README.md`, `system/AGENTS.md`, and `docs/build-any-ai-application.md`. A helper script computes fingerprints and row states so change detection is deterministic. Independent review added help output to the script, the exact Source-line form, per-verdict Reference and header rules in the skill, a definition of the latest disposition, and two negative tests. Not yet run against a real source backlog.

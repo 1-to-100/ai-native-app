@@ -88,6 +88,7 @@ SYSTEM_FILES = {
     "management-checklist.md": "system/management-checklist",
     "work-layer.md": "system/work-layer",
     "proactive-runs.md": "system/proactive-runs",
+    "source-backlog-reviews.md": "system/source-backlog-reviews",
 }
 RESERVED = [
     "AGENTS.md",
@@ -214,6 +215,10 @@ WORK_LAYER_COLUMNS = ["Type", "Source", "Title Format", "Closes When"]
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 RUN_OUTCOMES = {"Proposed", "Accepted", "Corrected", "Rejected", "Failed", "Skipped"}
 RUN_COLUMNS = ["#", "Date", "Process", "Stage", "Skill", "Trigger", "Outcome", "Proposal"]
+SOURCE_REVIEW_COLUMNS = ["#", "Date", "Application", "Rows Read", "Rows Offered", "Rows Unparsed"]
+SOURCE_DISPOSITION_COLUMNS = ["Review", "Application", "Source Heading", "Source Status", "Fingerprint", "Verdict", "Reference"]
+SOURCE_VERDICTS = {"Adopt", "Not Applicable", "Already Covered", "Defer"}
+FINGERPRINT_RE = re.compile(r"^[0-9a-f]{12}$")
 ELIGIBLE_WINDOW_DAYS = 30
 ELIGIBLE_MIN_ACCEPTED = 3
 CHECKLIST_COLUMNS = ["#", "Process", "Period", "Completed", "Completed By", "Report"]
@@ -684,6 +689,58 @@ def lint_proactive_runs(body: str, findings: list[str], where: str) -> None:
             findings.append(f"ERROR {where}: Proposal cannot be None for a {outcome} run")
         if has_secret(" ".join([trigger, proposal])) or CONTACT_EMAIL_RE.search(trigger) or CONTACT_EMAIL_RE.search(proposal):
             findings.append(f"ERROR {where}: a run row must not hold a credential or an email address")
+
+
+
+def lint_source_backlog_reviews(body: str, backlog_headings: set[str], findings: list[str], where: str) -> None:
+    secs = parse_sections(body, 1)
+    if [heading for heading, _ in secs] != ["Reviews", "Dispositions"]:
+        findings.append(f"ERROR {where}: # sections must be ['Reviews', 'Dispositions']")
+        return
+    reviews = parse_table(secs[0][1], SOURCE_REVIEW_COLUMNS, findings, f"{where} -> # Reviews") or []
+    dispositions = parse_table(secs[1][1], SOURCE_DISPOSITION_COLUMNS, findings, f"{where} -> # Dispositions") or []
+    applications: dict[str, str] = {}
+    for row in reviews:
+        number_text, day, application, *counts = row
+        if not number_text.isdigit() or int(number_text) <= 0 or number_text in applications:
+            findings.append(f"ERROR {where} -> # Reviews: # {number_text!r} is duplicate or not a positive integer")
+        else:
+            applications[number_text] = application
+        if not valid_date(day):
+            findings.append(f"ERROR {where} -> # Reviews: Date must be YYYY-MM-DD")
+        if not application or application in {"None", "—"} or "/" in application:
+            findings.append(f"ERROR {where} -> # Reviews: Application must be a short name with no '/'")
+        if any(not count.isdigit() for count in counts):
+            findings.append(f"ERROR {where} -> # Reviews: Rows Read, Rows Offered, and Rows Unparsed must be non-negative integers")
+        if has_secret(" ".join(row)) or any(CONTACT_EMAIL_RE.search(cell) for cell in row):
+            findings.append(f"ERROR {where} -> # Reviews: a row must not hold a credential or an email address")
+    seen: set[tuple[str, str]] = set()
+    for row in dispositions:
+        review, application, heading, status, prints, verdict, reference = row
+        cell_where = f"{where} -> # Dispositions -> {heading}"
+        if review not in applications:
+            findings.append(f"ERROR {cell_where}: Review {review!r} is not a # Reviews row")
+        elif applications[review] != application:
+            findings.append(f"ERROR {cell_where}: Application {application!r} differs from Review {review}'s {applications[review]!r}")
+        if not re.fullmatch(r"APP-\d{4}", heading):
+            findings.append(f"ERROR {cell_where}: Source Heading must look like APP-0001")
+        elif (review, heading) in seen:
+            findings.append(f"ERROR {cell_where}: Source Heading appears twice in Review {review}")
+        seen.add((review, heading))
+        if not status or status in {"None", "—"}:
+            findings.append(f"ERROR {cell_where}: Source Status is required")
+        if not FINGERPRINT_RE.match(prints):
+            findings.append(f"ERROR {cell_where}: Fingerprint must be 12 lowercase hexadecimal characters")
+        if verdict not in SOURCE_VERDICTS:
+            findings.append(f"ERROR {cell_where}: Verdict {verdict!r} is not a source verdict")
+        elif verdict == "Adopt" and reference not in backlog_headings:
+            findings.append(f"ERROR {cell_where}: an Adopt Reference must be a heading in system/application-backlog.md, got {reference!r}")
+        elif verdict == "Already Covered" and reference in {"", "—", "None"}:
+            findings.append(f"ERROR {cell_where}: an Already Covered Reference must name what covers the row")
+        elif verdict in {"Not Applicable", "Defer"} and reference != "—":
+            findings.append(f"ERROR {cell_where}: a {verdict} Reference must be —")
+        if has_secret(" ".join(row)) or any(CONTACT_EMAIL_RE.search(cell) for cell in row):
+            findings.append(f"ERROR {cell_where}: a row must not hold a credential or an email address")
 
 
 def lint_checklist(body: str, findings: list[str], where: str) -> None:
@@ -1428,6 +1485,9 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
     lint_backlog(bodies.get("application-backlog.md", "None"), findings, "system/application-backlog.md", user_status)
     if "proactive-runs.md" in bodies:
         lint_proactive_runs(bodies["proactive-runs.md"], findings, "system/proactive-runs.md")
+    if "source-backlog-reviews.md" in bodies:
+        backlog_headings = {heading for heading, _ in parse_sections(bodies.get("application-backlog.md", "None"), 1)}
+        lint_source_backlog_reviews(bodies["source-backlog-reviews.md"], backlog_headings, findings, "system/source-backlog-reviews.md")
     if "work-layer.md" in bodies:
         lint_work_layer(bodies["work-layer.md"], findings, "system/work-layer.md")
     if "management-checklist.md" in bodies:

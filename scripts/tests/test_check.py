@@ -991,6 +991,141 @@ class CheckTests(unittest.TestCase):
         row = "| 1 | 2026-12-01 | Lead Qualification | Stage 2: Confirm | setup-client | asked by pat@example.com | Proposed | branch-1 |\n"
         self.assertIn("must not hold a credential or an email address", self._log_runs(row))
 
+    def _log_reviews(self, reviews: str, dispositions: str) -> str:
+        path = self.repo / "system" / "source-backlog-reviews.md"
+        text = path.read_text(encoding="utf-8")
+        if reviews:
+            header = "# Reviews\n| # | Date | Application | Rows Read | Rows Offered | Rows Unparsed |\n| --- | --- | --- | --- | --- | --- |\n"
+            text = text.replace("# Reviews\nNone\n", header + reviews)
+        if dispositions:
+            header = (
+                "# Dispositions\n| Review | Application | Source Heading | Source Status | Fingerprint | Verdict | Reference |\n"
+                "| --- | --- | --- | --- | --- | --- | --- |\n"
+            )
+            text = text.replace("# Dispositions\nNone\n", header + dispositions)
+        path.write_text(text, encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    REVIEW = "| 1 | 2026-12-09 | maintenance | 4 | 4 | 0 |\n"
+    DISPOSITION = "| {review} | {app} | {heading} | Done | {prints} | {verdict} | {reference} |\n"
+
+    def _disposition(self, verdict: str, reference: str, review: str = "1", app: str = "maintenance", prints: str = "0123456789ab", heading: str = "APP-0007") -> str:
+        return self.DISPOSITION.format(review=review, app=app, heading=heading, prints=prints, verdict=verdict, reference=reference)
+
+    def test_valid_source_backlog_reviews_pass(self) -> None:
+        rows = (
+            self._disposition("Adopt", "APP-0001", heading="APP-0001")
+            + self._disposition("Not Applicable", "—", heading="APP-0002")
+            + self._disposition("Already Covered", "scripts/check.py", heading="APP-0003")
+            + self._disposition("Defer", "—", heading="APP-0004")
+        )
+        self.assertNotIn("ERROR system/source-backlog-reviews.md", self._log_reviews(self.REVIEW, rows))
+
+    def test_source_disposition_rejects_unknown_verdict(self) -> None:
+        self.assertIn("is not a source verdict", self._log_reviews(self.REVIEW, self._disposition("Maybe", "—")))
+
+    def test_source_adopt_must_name_an_existing_backlog_heading(self) -> None:
+        self.assertIn("an Adopt Reference must be a heading", self._log_reviews(self.REVIEW, self._disposition("Adopt", "APP-9999")))
+
+    def test_source_already_covered_needs_a_reference(self) -> None:
+        self.assertIn("must name what covers the row", self._log_reviews(self.REVIEW, self._disposition("Already Covered", "—")))
+
+    def test_source_defer_reference_must_be_a_dash(self) -> None:
+        self.assertIn("a Defer Reference must be —", self._log_reviews(self.REVIEW, self._disposition("Defer", "APP-0001")))
+
+    def test_source_disposition_needs_an_existing_review(self) -> None:
+        self.assertIn("is not a # Reviews row", self._log_reviews(self.REVIEW, self._disposition("Defer", "—", review="2")))
+
+    def test_source_disposition_application_matches_its_review(self) -> None:
+        self.assertIn("differs from Review 1", self._log_reviews(self.REVIEW, self._disposition("Defer", "—", app="other")))
+
+    def test_source_disposition_rejects_a_bad_fingerprint(self) -> None:
+        self.assertIn("12 lowercase hexadecimal", self._log_reviews(self.REVIEW, self._disposition("Defer", "—", prints="XYZ")))
+
+    def test_source_backlog_reviews_reject_an_email(self) -> None:
+        out = self._log_reviews(self.REVIEW, self._disposition("Already Covered", "asked pat@example.com"))
+        self.assertIn("must not hold a credential or an email address", out)
+
+    def test_source_review_number_is_unique(self) -> None:
+        self.assertIn("is duplicate or not a positive integer", self._log_reviews(self.REVIEW + self.REVIEW, ""))
+
+    def test_source_heading_appears_once_per_review(self) -> None:
+        row = self._disposition("Defer", "—")
+        self.assertIn("appears twice in Review 1", self._log_reviews(self.REVIEW, row + row))
+
+    def test_source_review_application_has_no_path(self) -> None:
+        out = self._log_reviews("| 1 | 2026-12-09 | /Users/someone/app | 1 | 1 | 0 |\n", "")
+        self.assertIn("short name with no '/'", out)
+
+    SOURCE = (
+        "---\ntitle: Application Backlog\n---\n\n"
+        "# APP-0001\n## Title\nFirst\n\n## Status\nDone\n\n## Request\n```\n# not a heading\n```\n\n"
+        "# APP-0002\n## Title\nSecond\n\n## Status\nProposed\n\n"
+        "# APP-0003\n## Title\nThird\n\n## Status\nDone\n\n"
+        "# APP-0004\n## Title\nNo status here\n\n"
+    )
+
+    def _source(self, text: str | None = None) -> Path:
+        path = Path(self.temp.name) / "other" / "system" / "application-backlog.md"
+        write(path, text if text is not None else self.SOURCE)
+        return path
+
+    def _read_source(self, path: Path, application: str = "maintenance") -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["python3", str(ROOT / "scripts" / "source-backlog.py"), "--root", str(self.repo), "--source", str(path), "--application", application],
+            text=True, capture_output=True, check=False,
+        )
+
+    @staticmethod
+    def _states(out: str) -> dict[str, tuple[str, str, str]]:
+        found = {}
+        for line in out.splitlines():
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if len(cells) == 5 and cells[0].startswith("APP-"):
+                found[cells[0]] = (cells[1], cells[2], cells[3])
+        return found
+
+    def test_source_backlog_reports_new_rows_and_unparsed_without_writing(self) -> None:
+        import hashlib
+        path = self._source()
+        before = path.read_bytes()
+        result = self._read_source(path)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        states = self._states(result.stdout)
+        self.assertEqual(sorted(states), ["APP-0001", "APP-0002", "APP-0003"])
+        self.assertTrue(all(state == "New" for _, _, state in states.values()))
+        row = "# APP-0001\n## Title\nFirst\n\n## Status\nDone\n\n## Request\n```\n# not a heading\n```"
+        self.assertEqual(states["APP-0001"][1], hashlib.sha256(row.encode("utf-8")).hexdigest()[:12])
+        self.assertIn("UNPARSED APP-0004", result.stdout)
+        self.assertIn("Rows Read: 3  Rows Offered: 3  Rows Unparsed: 1", result.stdout)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_source_backlog_offers_only_deferred_and_changed_rows_after_review(self) -> None:
+        path = self._source()
+        states = self._states(self._read_source(path).stdout)
+        rows = (
+            self._disposition("Adopt", "APP-0001", heading="APP-0001", prints=states["APP-0001"][1])
+            + self.DISPOSITION.format(review="1", app="maintenance", heading="APP-0002", prints=states["APP-0002"][1], verdict="Defer", reference="—").replace("| Done |", "| Proposed |")
+            + self._disposition("Not Applicable", "—", heading="APP-0003", prints=states["APP-0003"][1])
+        )
+        self.assertNotIn("ERROR system/source-backlog-reviews.md", self._log_reviews("| 1 | 2026-12-09 | maintenance | 3 | 3 | 1 |\n", rows))
+        again = self._read_source(path)
+        self.assertEqual({k: v[2] for k, v in self._states(again.stdout).items()}, {"APP-0001": "Unchanged", "APP-0002": "Deferred", "APP-0003": "Unchanged"})
+        self.assertIn("Rows Offered: 1", again.stdout)
+        self._source(self.SOURCE.replace("Third", "Third, revised"))
+        self.assertEqual(self._states(self._read_source(path).stdout)["APP-0003"][2], "Changed")
+        self.assertEqual(self._states(self._read_source(path, "another").stdout)["APP-0001"][2], "New")
+
+    def test_source_backlog_refuses_this_repositorys_own_backlog(self) -> None:
+        result = self._read_source(self.repo / "system" / "application-backlog.md")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("this repository's own backlog", result.stdout)
+
+    def test_source_backlog_reports_an_unreadable_path(self) -> None:
+        result = self._read_source(Path(self.temp.name) / "missing.md")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("cannot read the source backlog", result.stdout)
+
     def _eligibility(self, rows: str, today: str) -> str:
         self._bind_stage("Automation: Recurring (weekly)")
         self._log_runs(rows)
