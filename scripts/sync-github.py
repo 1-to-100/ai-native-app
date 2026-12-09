@@ -131,7 +131,7 @@ class Gh:
         return found
 
 
-def sync(items: list[dict], gh: Gh) -> list[str]:
+def sync(items: list[dict], gh: Gh, skipped_keys: frozenset[str] = frozenset()) -> list[str]:
     log: list[str] = []
     existing = gh.existing()
     made_labels: set[str] = set()
@@ -171,6 +171,16 @@ def sync(items: list[dict], gh: Gh) -> list[str]:
         elif not item["open"] and is_open:
             gh.run("issue", "close", number, "--repo", gh.repo, mutate=True)
             log.append(f"closed   {item['key']}")
+    wanted = {item["key"] for item in items} | set(skipped_keys)
+    for key, issue in sorted(existing.items()):
+        if key in wanted or issue.get("state", "").upper() != "OPEN":
+            continue
+        number = str(issue["number"])
+        gh.run("issue", "comment", number, "--repo", gh.repo, "--body",
+               "Its source row is no longer in the repository (for example, its client was archived). Closed by sync-github.py; never deleted.",
+               mutate=True)
+        gh.run("issue", "close", number, "--repo", gh.repo, mutate=True)
+        log.append(f"closed   {key} (source gone)")
     return log
 
 
@@ -200,7 +210,8 @@ def main(argv: list[str]) -> int:
         return 1
     items, skipped = work_items()
     try:
-        log = sync(items, Gh(repo, dry_run))
+        skipped_keys = frozenset(line.split()[1].rstrip(":") for line in skipped if line.startswith("SKIP "))
+        log = sync(items, Gh(repo, dry_run), skipped_keys)
     except (RuntimeError, OSError, json.JSONDecodeError) as exc:
         print(f"ERROR {exc}")
         return 1

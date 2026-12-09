@@ -1295,7 +1295,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-09
@@ -1346,20 +1346,23 @@ No clients exist yet. It becomes urgent with the first pause or departure.
 None
 
 ## Refined Requirement
-None
+A new skill update-client-engagement (modes pause, resume, exit; roles customer-success-manager and system-administrator). client.md (version 7 to 8) gains ## Engagement Status (Active or Paused) after ## Owner Role, and # Pause and # Exit sections (None unless in use) between # Solution and # Notes. # Pause holds Started, Resumes, Stops, Continues, Continuing Processes, Billing (Billing Paused, Billing Continues, Per Order Form), Stated Reason, and Decision; it returns to None on resume. # Exit holds Initiated By (Client or Us), Stated Reason (Budget, Results, Changed Needs, Moved In-House, Service Concerns, Other (as stated), No Reason Given), Reason Detail, Contract End, Last Day of Service, and Decision. Exit records the section and decision, completes In Flight runs as Client Exited, closes open client issues with a note, has users unassigned through setup-user, confirms external access, and archives the folder with ARCHIVED.md and inventory rows. sync-github.py closes orphaned mirrored issues. find-next-steps skips a paused client's steps except continuing processes and offers the resume decision from the resume date; report-client-status shows Paused and flags a dated notice for an ask more than 10 business days overdue, which client-issues.py remind reports as Notice. Save concessions are decision-log rows with Area Contracted Products (decision-log version 6 to 7). Notices are Gmail drafts, never sent. Decisions J1-J9 in the plan.
 
 ## Acceptance Criteria
-None
+- check.py passes an Active client with no pause and a Paused client with a complete # Pause; fails a Paused client with # Pause None, an Active client with a # Pause, an unknown exit reason, and a Decision naming a missing row.
+- client-issues.py remind shows Notice for an ask more than 10 business days overdue; sync-github.py closes an orphaned mirrored issue.
+- update-client-engagement exists with its three modes and the exit order; find-next-steps and report-client-status behave as planned.
+- setup-scripts.py --check, check.py --all, and run-tests.py --full pass.
 
 ## Plan
-None
+tmp/backlog-plan-APP-0019.md
 
 ## Dependencies
 - APP-0016
 - APP-0018
 
 ## Resolution
-None
+New skill update-client-engagement (modes pause, resume, exit). client.md v8 gains ## Engagement Status, # Pause, and # Exit with fixed vocabularies; decision-log v7 makes every save concession a Contracted Products row; process-runs v2 allows the Client Exited outcome on exit. check.py validates the engagement records (complete pause while Paused, exit reasons from the list, resolving decision references, no amount or card number); client-issues.py remind flags Notice for an ask more than 10 business days overdue; sync-github.py closes orphaned mirrored issues with a comment. Changed: formats/clients/client.md, decision-log.md, process-runs.md; .agents/skills/update-client-engagement/SKILL.md (new), setup-client, find-next-steps, report-client-status, .agents/skills/README.md; clients/AGENTS.md, clients/README.md, archive/README.md; scripts/check.py, client-issues.py, sync-github.py, tests, scripts/README.md; docs/build-any-ai-application.md. The fresh-context review fixed seven gaps: an empty status check, missing tests, the issue-closing wording, a concession-amount contradiction, a find-next-steps Never rule, and the docs.
 
 # APP-0020
 ## Title

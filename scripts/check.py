@@ -1591,7 +1591,7 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
 
 
 def validate_client_body(body: str, where: str, findings: list[str]) -> str:
-    expected = ["General Information", "Business Overview", "Business Problem", "Solution", "Notes"]
+    expected = ["General Information", "Business Overview", "Business Problem", "Solution", "Pause", "Exit", "Notes"]
     secs = parse_sections(body, 1)
     if [heading for heading, _ in secs] != expected:
         findings.append(f"ERROR {where}: # sections must be {expected}, got {[heading for heading, _ in secs]}")
@@ -1600,7 +1600,7 @@ def validate_client_body(body: str, where: str, findings: list[str]) -> str:
         if not value.strip():
             findings.append(f"ERROR {where} -> # {heading}: section cannot be empty (use None if unknown)")
     general = parse_sections(sec_map.get("General Information", ""), 2)
-    expected_general = ["Name", "Organization", "Website", "Time Zone", "Engagement Started", "Contact", "Owner Role"]
+    expected_general = ["Name", "Organization", "Website", "Time Zone", "Engagement Started", "Contact", "Owner Role", "Engagement Status"]
     if [heading for heading, _ in general] != expected_general:
         findings.append(f"ERROR {where} -> # General Information: ## sections must be {expected_general}")
     general_map = dict(general)
@@ -1618,6 +1618,85 @@ def validate_client_body(body: str, where: str, findings: list[str]) -> str:
         ):
             findings.append(f"ERROR {where} -> ## Contact: must be '- Name: ...' and '- Email: <valid-email>' or None")
     return general_map.get("Owner Role", "").strip()
+
+
+ENGAGEMENT_STATUSES = {"Active", "Paused"}
+BILLING_POSITIONS = {"Billing Paused", "Billing Continues", "Per Order Form"}
+EXIT_INITIATORS = {"Client", "Us"}
+EXIT_REASONS = {"Budget", "Results", "Changed Needs", "Moved In-House", "Service Concerns", "Other (as stated)", "No Reason Given"}
+PAUSE_FIELDS = ["Started", "Resumes", "Stops", "Continues", "Continuing Processes", "Billing", "Stated Reason", "Decision"]
+EXIT_FIELDS = ["Initiated By", "Stated Reason", "Reason Detail", "Contract End", "Last Day of Service", "Decision"]
+DECISION_REF_RE = re.compile(r"^decision #([1-9]\d*)$")
+AMOUNT_RE = re.compile(r"(?:[$€£¥]\s?\d|\b\d[\d,]*(?:\.\d+)?\s?(?:USD|EUR|GBP|CAD|AUD|JPY)\b)")
+
+
+def decision_numbers(body: str | None) -> set[int]:
+    numbers: set[int] = set()
+    for line in (body or "").splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if line.startswith("|") and cells and cells[0].isdigit():
+            numbers.add(int(cells[0]))
+    return numbers
+
+
+def validate_engagement(body: str, where: str, decisions: set[int], findings: list[str]) -> None:
+    """Engagement Status, # Pause, and # Exit in client.md."""
+    sec_map = dict(parse_sections(body, 1))
+    general = dict(parse_sections(sec_map.get("General Information", ""), 2))
+    status = general.get("Engagement Status", "").strip()
+    if "Engagement Status" in general and status not in ENGAGEMENT_STATUSES:
+        findings.append(f"ERROR {where} -> ## Engagement Status: {status!r} is not an engagement status")
+    processes = process_map()
+
+    def decision_ok(section: str, value: str) -> None:
+        match = DECISION_REF_RE.match(value)
+        if not match:
+            findings.append(f"ERROR {where} -> # {section} -> ## Decision: must be 'decision #<n>'")
+        elif int(match.group(1)) not in decisions:
+            findings.append(f"ERROR {where} -> # {section} -> ## Decision: decision #{match.group(1)} is not a row in decision-log.md")
+
+    def date_ok(section: str, field: str, value: str, allow_none: bool = False) -> None:
+        if not (allow_none and value == "None") and not valid_date(value):
+            findings.append(f"ERROR {where} -> # {section} -> ## {field}: must be YYYY-MM-DD{' or None' if allow_none else ''}")
+
+    pause = sec_map.get("Pause", "").strip()
+    if status == "Paused" and pause == "None":
+        findings.append(f"ERROR {where} -> # Pause: a Paused client must record its pause terms")
+    if status == "Active" and pause not in {"", "None"}:
+        findings.append(f"ERROR {where} -> # Pause: must be None while the client is Active")
+    if pause not in {"", "None"}:
+        got = fields_of(parse_sections(pause, 2), PAUSE_FIELDS, findings, f"{where} -> # Pause")
+        if got:
+            date_ok("Pause", "Started", got["Started"])
+            date_ok("Pause", "Resumes", got["Resumes"])
+            if valid_date(got["Started"]) and valid_date(got["Resumes"]) and got["Resumes"] <= got["Started"]:
+                findings.append(f"ERROR {where} -> # Pause -> ## Resumes: must be after Started")
+            if got["Billing"] not in BILLING_POSITIONS:
+                findings.append(f"ERROR {where} -> # Pause -> ## Billing: {got['Billing']!r} is not a billing position")
+            for name in bullets(got["Continuing Processes"], findings, f"{where} -> # Pause -> ## Continuing Processes") or []:
+                if name not in processes:
+                    findings.append(f"ERROR {where} -> # Pause -> ## Continuing Processes: {name!r} is not a process in process/")
+            if got["Stops"] == "None" or got["Stated Reason"] == "None":
+                findings.append(f"ERROR {where} -> # Pause: Stops and Stated Reason are required (Stated Reason may be 'No Reason Given')")
+            decision_ok("Pause", got["Decision"])
+        if CARD_RE.search(pause) or AMOUNT_RE.search(pause):
+            findings.append(f"ERROR {where} -> # Pause: must not contain an amount, card, or bank number")
+    exit_text = sec_map.get("Exit", "").strip()
+    if exit_text not in {"", "None"}:
+        got = fields_of(parse_sections(exit_text, 2), EXIT_FIELDS, findings, f"{where} -> # Exit")
+        if got:
+            if got["Initiated By"] not in EXIT_INITIATORS:
+                findings.append(f"ERROR {where} -> # Exit -> ## Initiated By: {got['Initiated By']!r} is not Client or Us")
+            if got["Stated Reason"] not in EXIT_REASONS:
+                findings.append(f"ERROR {where} -> # Exit -> ## Stated Reason: {got['Stated Reason']!r} is not an exit reason")
+            other = got["Stated Reason"] == "Other (as stated)"
+            if other == (got["Reason Detail"] == "None"):
+                findings.append(f"ERROR {where} -> # Exit -> ## Reason Detail: holds the client's words exactly when the reason is Other (as stated), otherwise None")
+            date_ok("Exit", "Contract End", got["Contract End"], allow_none=True)
+            date_ok("Exit", "Last Day of Service", got["Last Day of Service"])
+            decision_ok("Exit", got["Decision"])
+        if CARD_RE.search(exit_text) or AMOUNT_RE.search(exit_text):
+            findings.append(f"ERROR {where} -> # Exit: must not contain an amount, card, or bank number")
 
 
 def account_owners(slug: str, owner_role: str) -> list[str]:
@@ -1770,6 +1849,7 @@ def lint_client_folder(
     if "client.md" in bodies:
         owner_role = validate_client_body(bodies["client.md"], rel(folder / "client.md"), findings)
         check_account_owner(slug, owner_role, rel(folder / "client.md"), findings)
+        validate_engagement(bodies["client.md"], rel(folder / "client.md"), decision_numbers(bodies.get("decision-log.md")), findings)
     if "process-runs.md" in bodies:
         validate_process_runs(bodies["process-runs.md"], findings, rel(folder / "process-runs.md"), user_emails)
     if "decision-log.md" in bodies:

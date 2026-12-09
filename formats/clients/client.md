@@ -1,4 +1,4 @@
-# Format: clients/client (version 7)
+# Format: clients/client (version 8)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The authoritative record for one client or primary business entity: who they are
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 7`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 8`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -37,6 +37,9 @@ The primary point of contact as exactly two bullets in this order: `- Name: ...`
 ## Owner Role
 One Active role slug from `system/user-roles.md`: the role that owns this client account. `setup-client` proposes `customer-success-manager` by default; that role is not required to exist (the application may rename or retire it).
 
+## Engagement Status
+A Display Name from Engagement Statuses: `Active`, or `Paused` while a recorded pause is in force. `setup-client` writes `Active`.
+
 # Business Overview
 Who the client is, what they do, who they serve, and the goals of this engagement, grounded in their own words. Write `None` when not yet captured (with a matching open client issue in GitHub, `system/work-layer.md`).
 
@@ -45,6 +48,54 @@ The core problem this client is solving or hired us to address, in their own ter
 
 # Solution
 How the client or engagement addresses that problem. Write `None` when not yet captured.
+
+# Pause
+`None` unless the client is paused. While paused:
+
+## Started
+The `YYYY-MM-DD` date the pause began.
+
+## Resumes
+The `YYYY-MM-DD` date the pause ends, when the owner must decide to resume, extend, or exit.
+
+## Stops
+What stops during the pause, in plain words.
+
+## Continues
+What continues during the pause, in plain words, or `None`.
+
+## Continuing Processes
+One bullet per process in `process/` whose In Flight steps keep going during the pause, by its exact `# <Process Name>`, or `None`.
+
+## Billing
+A Display Name from Billing Positions. Never an amount.
+
+## Stated Reason
+The reason in the client's own words, or `No Reason Given`. Never an inferred reason.
+
+## Decision
+`decision #<n>`: the `decision-log.md` row that recorded the pause or its latest extension.
+
+# Exit
+`None` unless the client is exiting. When exiting:
+
+## Initiated By
+A Display Name from Exit Initiators.
+
+## Stated Reason
+A Display Name from Exit Reasons, as the client stated it. Never an inferred reason.
+
+## Reason Detail
+The client's own words when the Stated Reason is `Other (as stated)`, otherwise `None`.
+
+## Contract End
+The `YYYY-MM-DD` date the contract ends, or `None`.
+
+## Last Day of Service
+The `YYYY-MM-DD` real last day work was delivered.
+
+## Decision
+`decision #<n>`: the `decision-log.md` row that recorded the exit.
 
 # Notes
 Approval rules, exclusions, and anything negotiated for this client that does not belong in another section, or in `contracted-products.md`. Write `None` when there is nothing to record.
@@ -57,17 +108,58 @@ Approval rules, exclusions, and anything negotiated for this client that does no
 - `## Owner Role` holds a role slug, never a person's name or email, so no staff member is named in the client folder. The account owner is derived, never written: the one `Active` user in `system/users.md` whose `## Assigned Clients` names this client and whose `## Primary Role` equals the Owner Role. The owner is the client's one point of ownership inside the organization, and the Owner Role is the default owning role of its client issues.
 - Changing the Owner Role after onboarding is an edit to this field plus a `decision-log.md` row with Area `Client` and Source `operator`.
 - Payment card or bank numbers must never appear in `client.md`.
-- Any section left `None` during onboarding must have a matching open client issue in GitHub, opened through `scripts/client-issues.py` with Kind `Gap` and Area `Client`. `check.py` cannot see GitHub, so `setup-client` enforces this rule.
+- A pause or exit is recorded only through `update-client-engagement`. A pause never starts automatically. `# Pause` and `# Exit` never hold an amount, payment detail, or invoice number, and never a reason the client did not state.
+- While `## Engagement Status` is `Paused`, `# Pause` is complete; while it is `Active`, `# Pause` is `None`. On resume, `# Pause` returns to `None`; the pause stays on record in its decision row and in Git history. A pause never moves the folder.
+- An exit fills `# Exit`, then the folder is archived to `archive/<slug>/` with an `ARCHIVED.md` giving the date, the operator email, and the stated reason. Every concession offered to keep the client is a `decision-log.md` row before the exit is written.
+- Any section left `None` during onboarding, other than `# Pause` and `# Exit` (which are `None` by design until a pause or exit), must have a matching open client issue in GitHub, opened through `scripts/client-issues.py` with Kind `Gap` and Area `Client`. `check.py` cannot see GitHub, so `setup-client` enforces this rule.
 - `setup-application` and `improve-process` may extend this format with domain-specific sections by bumping `format_version` and updating `scripts/check.py`.
 
 ## Vocabularies
 
-None in the base format. Domain-specific vocabularies are added when `setup-application` customizes the repository.
+Engagement Statuses:
+
+| Display Name | Meaning |
+| --- | --- |
+| Active | The engagement is running. |
+| Paused | A recorded pause is in force; see `# Pause`. |
+
+Billing Positions:
+
+| Display Name | Meaning |
+| --- | --- |
+| Billing Paused | Billing stops for the pause. |
+| Billing Continues | Billing continues through the pause. |
+| Per Order Form | The signed order form governs billing during the pause. |
+
+Exit Initiators:
+
+| Display Name | Meaning |
+| --- | --- |
+| Client | The client ended the engagement. |
+| Us | We ended the engagement. |
+
+Exit Reasons:
+
+| Display Name | Meaning |
+| --- | --- |
+| Budget | The client cited budget. |
+| Results | The client cited results. |
+| Changed Needs | The client's needs changed. |
+| Moved In-House | The client moved the work in-house. |
+| Service Concerns | The client cited concerns about the service. |
+| Other (as stated) | Another reason, recorded in the client's words in `## Reason Detail`. |
+| No Reason Given | The client gave no reason. |
+
+Domain-specific vocabularies are added when `setup-application` customizes the repository.
 
 ## Checks
 
-- Client header with `format: clients/client`, `format_version: 7`, and `client` matching the parent folder name.
-- All five `#` sections (`# General Information`, `# Business Overview`, `# Business Problem`, `# Solution`, `# Notes`) and their `##` subsections are present in exact order.
+- Client header with `format: clients/client`, `format_version: 8`, and `client` matching the parent folder name.
+- All seven `#` sections (`# General Information`, `# Business Overview`, `# Business Problem`, `# Solution`, `# Pause`, `# Exit`, `# Notes`) and their `##` subsections are present in exact order.
 - `## Contact` holds two bullets (`- Name: ...` and `- Email: ...`) with a valid email address, or `None` when tracked as an open issue.
 - `## Engagement Started` is `YYYY-MM-DD` or `None`.
 - `## Owner Role` is the slug of an `Active` role in `system/user-roles.md`. Exactly one `Active` user whose `## Assigned Clients` names this client has that primary role: two or more is an error, and none is a warning naming the client. The check reads only this client's slug in users' Assigned Clients.
+- `## Engagement Status` is an Engagement Statuses Display Name. A `Paused` client has a `# Pause` with every field in order; an `Active` client has `# Pause` of `None`.
+- In `# Pause`: `Started` and `Resumes` are dates with `Resumes` after `Started`, `Billing` is a Billing Positions Display Name, each `Continuing Processes` bullet names a process in `process/`, and `Decision` names an existing `decision-log.md` row.
+- `# Exit` is `None` or has every field in order: `Initiated By` and `Stated Reason` are Display Names from their vocabularies, `Reason Detail` is not `None` exactly when the reason is `Other (as stated)`, `Contract End` is a date or `None`, `Last Day of Service` is a date, and `Decision` names an existing `decision-log.md` row.
+- No card or bank number, and no currency amount, appears in `# Pause` or `# Exit`.

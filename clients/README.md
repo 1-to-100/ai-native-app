@@ -4,7 +4,7 @@ Each client (or primary business entity) has one isolated folder under `clients/
 
 `client.md` → `## Owner Role` names the role that owns the account (`customer-success-manager` by default), never a person; the account owner is the one `Active` user assigned to the client with that primary role.
 
-Use the `setup-client` skill (`/setup-client`) to onboard a new client folder from whatever information you have; it interviews you for the rest. Never create a client folder by hand outside `setup-client`. Use `/report-client-status <slug>` to see what is in flight for a client, and `/find-next-steps` to pick up the steps that match your role.
+Use the `setup-client` skill (`/setup-client`) to onboard a new client folder from whatever information you have; it interviews you for the rest. Never create a client folder by hand outside `setup-client`. Use `/update-client-engagement` to pause, resume, or exit a client; an exit archives the folder and its row below becomes `Archived`. Use `/report-client-status <slug>` to see what is in flight for a client, and `/find-next-steps` to pick up the steps that match your role.
 
 | Client Slug | Name | Status |
 | --- | --- | --- |

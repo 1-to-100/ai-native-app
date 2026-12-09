@@ -1,4 +1,4 @@
-# Format: clients/process-runs (version 1)
+# Format: clients/process-runs (version 2)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The record of every run of a process from `process/` that this client is moving 
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/process-runs`, `format_version: 1`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/process-runs`, `format_version: 2`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -34,7 +34,7 @@ One row per finished process run, or the single line `None`. When a run reaches 
 - A row is never deleted. An in-flight row moves to `# Completed`.
 - A run enters `# In Flight` when a process starts for this client, at `Stage 1` with `Responsible` set to that stage's owning role. Each stage graduation advances `Stage` and resets `Responsible` to the next stage's owning role (or `Automation`). `find-next-steps` replaces the role slug with the email of the user who takes the stage on.
 - `Responsible` is a role slug only when it is the current stage's owning role; it is an email only when that email is a record in `system/users.md`; it is `Automation` only when the current stage is Automation-owned.
-- A run reaches `# Completed` only through a terminal path named in the process's `#### Branching and Terminal Paths`, and `Outcome` names that path.
+- A run reaches `# Completed` only through a terminal path named in the process's `#### Branching and Terminal Paths`, and `Outcome` names that path. The one exception: when the client exits, `update-client-engagement` moves every `# In Flight` row here with `Outcome` set to `Client Exited`.
 - A run completing does not require a decision row. A decision cites a client issue, never a run.
 - A fact a run needs and cannot find is written `None`, and a client issue is opened in GitHub through `scripts/client-issues.py`; the run's `Status Notes` may name that issue as `issue #<n>`.
 - `report-client-status` reads this file and writes nothing to it.
@@ -45,7 +45,7 @@ None. `Process`, `Stage`, and `Responsible` resolve to `process/` and `system/` 
 
 ## Checks
 
-- Client header with `format: clients/process-runs`, `format_version: 1`, and `client` matching the folder name.
+- Client header with `format: clients/process-runs`, `format_version: 2`, and `client` matching the folder name.
 - `# In Flight` and `# Completed` sections are present in exact order, each containing either `None` or a Markdown table with the exact column headers above.
 - Every `#` ID is a positive integer and unique across both tables.
 - `Opened`, `Completed`, and `Updated` are valid `YYYY-MM-DD` dates.

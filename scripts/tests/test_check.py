@@ -97,6 +97,8 @@ America/New_York
 - Email: ada@example.com
 ## Owner Role
 operator
+## Engagement Status
+Active
 
 # Business Overview
 None
@@ -105,6 +107,12 @@ None
 None
 
 # Solution
+None
+
+# Pause
+None
+
+# Exit
 None
 
 # Notes
@@ -1494,6 +1502,82 @@ class CheckTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1, result.stdout)
             self.assertFalse(any(call[:2] == ["issue", "create"] for call in self._calls(log)))
 
+    PAUSE = (
+        "# Pause\n## Started\n2026-11-01\n## Resumes\n2027-01-15\n## Stops\nNew work.\n## Continues\nOpen issues.\n"
+        "## Continuing Processes\n- Lead Qualification\n## Billing\nBilling Paused\n## Stated Reason\nSeasonal slowdown.\n## Decision\ndecision #1\n"
+    )
+    EXIT = (
+        "# Exit\n## Initiated By\nClient\n## Stated Reason\nBudget\n## Reason Detail\nNone\n## Contract End\n2027-03-31\n"
+        "## Last Day of Service\n2027-01-31\n## Decision\ndecision #1\n"
+    )
+
+    def _engagement(self, status: str = "Active", pause: str | None = None, exit_text: str | None = None) -> str:
+        populate(self.repo)
+        path = self.repo / "clients" / "acme" / "client.md"
+        text = path.read_text(encoding="utf-8").replace("## Engagement Status\nActive", f"## Engagement Status\n{status}", 1)
+        if pause is not None:
+            text = text.replace("# Pause\nNone\n", pause, 1)
+        if exit_text is not None:
+            text = text.replace("# Exit\nNone\n", exit_text, 1)
+        path.write_text(text, encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    def test_paused_client_with_terms_passes(self) -> None:
+        out = self._engagement("Paused", self.PAUSE)
+        self.assertIn("0 error(s)", out, out)
+
+    def test_paused_client_needs_terms_and_active_client_has_none(self) -> None:
+        self.assertIn("a Paused client must record its pause terms", self._engagement("Paused"))
+        self.assertIn("# Pause: must be None while the client is Active", self._engagement("Active", self.PAUSE))
+        self.assertIn("is not an engagement status", self._engagement("Dormant"))
+
+    def test_pause_values_are_checked(self) -> None:
+        out = self._engagement("Paused", self.PAUSE.replace("Billing Paused", "Half Price").replace("- Lead Qualification", "- Nowhere").replace("decision #1", "decision #7"))
+        self.assertIn("'Half Price' is not a billing position", out)
+        self.assertIn("'Nowhere' is not a process in process/", out)
+        self.assertIn("decision #7 is not a row in decision-log.md", out)
+        out = self._engagement("Paused", self.PAUSE.replace("New work.", "New work; credit of $500."))
+        self.assertIn("must not contain an amount", out)
+        out = self._engagement("Paused", self.PAUSE.replace("## Resumes\n2027-01-15", "## Resumes\n2026-10-01"))
+        self.assertIn("## Resumes: must be after Started", out)
+
+    def test_exit_passes_and_reason_must_be_in_list(self) -> None:
+        self.assertIn("0 error(s)", self._engagement("Active", None, self.EXIT))
+        self.assertIn("'Too Expensive' is not an exit reason", self._engagement("Active", None, self.EXIT.replace("Budget", "Too Expensive")))
+        self.assertIn("is not Client or Us", self._engagement("Active", None, self.EXIT.replace("## Initiated By\nClient", "## Initiated By\nBoth")))
+
+    def test_exit_other_reason_needs_the_clients_words(self) -> None:
+        self.assertIn("## Reason Detail: holds the client's words", self._engagement("Active", None, self.EXIT.replace("Budget", "Other (as stated)")))
+        out = self._engagement("Active", None, self.EXIT.replace("Budget", "Other (as stated)").replace("## Reason Detail\nNone", "## Reason Detail\nMerged with a partner."))
+        self.assertIn("0 error(s)", out, out)
+
+    def test_engagement_dates_status_decisions_and_card_numbers(self) -> None:
+        out = self._engagement("Paused", self.PAUSE.replace("## Started\n2026-11-01", "## Started\n2026-02-30"))
+        self.assertIn("# Pause -> ## Started: must be YYYY-MM-DD", out)
+        out = self._engagement("Active", None, self.EXIT.replace("## Last Day of Service\n2027-01-31", "## Last Day of Service\n2027-02-30"))
+        self.assertIn("# Exit -> ## Last Day of Service: must be YYYY-MM-DD", out)
+        out = self._engagement("Active", None, self.EXIT.replace("## Contract End\n2027-03-31", "## Contract End\n2027-13-01"))
+        self.assertIn("# Exit -> ## Contract End: must be YYYY-MM-DD or None", out)
+        out = self._engagement("Active", None, self.EXIT.replace("decision #1", "decision #9"))
+        self.assertIn("# Exit -> ## Decision: decision #9 is not a row in decision-log.md", out)
+        out = self._engagement("Active", None, self.EXIT.replace("decision #1", "row 1"))
+        self.assertIn("# Exit -> ## Decision: must be 'decision #<n>'", out)
+        out = self._engagement("Paused", self.PAUSE.replace("Open issues.", "Card 4111 1111 1111 1111 on file."))
+        self.assertIn("# Pause: must not contain an amount, card, or bank number", out)
+        out = self._engagement("Active", None, self.EXIT.replace("Budget", "Other (as stated)").replace("## Reason Detail\nNone", "## Reason Detail\nOffered 1,200 USD."))
+        self.assertIn("# Exit: must not contain an amount, card, or bank number", out)
+        self.assertIn("is not an engagement status", self._engagement(""))
+
+    def test_archived_client_is_never_linted(self) -> None:
+        populate(self.repo)
+        source = (self.repo / "clients" / "acme" / "client.md").read_text(encoding="utf-8")
+        write(self.repo / "archive" / "gone" / "client.md",
+              source.replace("client: acme", "client: gone").replace("## Engagement Status\nActive", "## Engagement Status\nPaused"))
+        write(self.repo / "archive" / "gone" / "ARCHIVED.md", "2026-12-01 ops@example.com Budget\n")
+        out = run_check(self.repo).stdout
+        self.assertNotIn("archive/gone", out)
+        self.assertIn("0 error(s)", out, out)
+
     def test_entitlements_area_is_rejected(self) -> None:
         populate(self.repo)
         path = self.repo / "clients" / "acme" / "decision-log.md"
@@ -1866,6 +1950,42 @@ class CheckTests(unittest.TestCase):
         result = self._issues("update", "--client", "acme", "--number", "9", "--role", "reviewer")
         self.assertIn("is not an issue of client 'acme'", result.stdout)
         self.assertFalse(any(call[:2] == ["issue", "edit"] for call in self._calls(log)))
+
+    def test_remind_flags_a_notice_after_ten_business_days(self) -> None:
+        gap = self._ask(9, "2026-10-01")
+        gap["labels"] = [{"name": "client:acme"}, {"name": "kind:gap"}, {"name": "area:client"}, {"name": "role:operator"}]
+        self._issues_env([self._ask(6, "2026-11-20"), self._ask(7, "2026-11-25"), self._ask(8, "2026-11-24"), self._ask(10, "2026-11-23"), gap])
+        out = self._issues("remind", "--client", "acme", "--today", "2026-12-08").stdout
+        self.assertIn("| 6 | 2026-11-20 | Notice", out)
+        self.assertIn("| 7 | 2026-11-25 | Due", out)
+        self.assertIn("| 8 | 2026-11-24 | Due", out)  # exactly 10 business days overdue: still Due
+        self.assertIn("| 10 | 2026-11-23 | Notice", out)  # 11 business days overdue
+        self.assertNotIn("| 9 |", out)  # not a Client Ask
+
+    def test_sync_closes_an_orphaned_mirrored_issue(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        orphan = {"number": 21, "title": "[gone #1] Old", "state": "OPEN",
+                  "body": "<!-- ainative-key: run:gone:1 -->\nold", "labels": [{"name": "ai-native"}]}
+        closed = {"number": 22, "title": "[gone #2] Old", "state": "CLOSED",
+                  "body": "<!-- ainative-key: run:gone:2 -->\nold", "labels": [{"name": "ai-native"}]}
+        unmarked = {"number": 23, "title": "[acme] Gap: Client - Logo", "state": "OPEN",
+                    "body": "Issue: Need it.", "labels": [{"name": "client:acme"}, {"name": "kind:gap"}]}
+        log, _ = self._fake_gh([orphan, closed, unmarked])
+        dry = self._sync("--dry-run")
+        self.assertEqual(dry.returncode, 0, dry.stdout)
+        self.assertIn("DRY-RUN gh issue close 21", dry.stdout)
+        self.assertNotIn("issue close 21", log.read_text(encoding="utf-8"))
+        result = self._sync()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        calls = log.read_text(encoding="utf-8")
+        self.assertIn("issue comment 21 --repo acme-org/work", calls)
+        self.assertIn("issue close 21 --repo acme-org/work", calls)
+        self.assertNotIn(" 22 ", calls)
+        self.assertNotIn(" 23 ", calls)
+        self.assertNotIn("issue delete", calls)
+        self.assertNotIn("issue reopen 21", calls)
+        self.assertIn("closed   run:gone:1 (source gone)", result.stdout)
 
     def test_one_reminder_only(self) -> None:
         self._issues_env([self._ask(2, "2026-12-10", "\nReminded: 2026-12-07")])

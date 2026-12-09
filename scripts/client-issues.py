@@ -13,7 +13,8 @@ through this script, which keeps their shape (system/work-layer.md -> Client Iss
          [--role ROLE]                                     (relabels the owning role, an Active role slug)
   close  --client SLUG --number N --resolution TEXT [--no-decision | --default-applied]
   remind --client SLUG [--today YYYY-MM-DD]                (open asks due within two business days and not yet
-                                                           reminded, or due today or earlier)
+                                                           reminded, due today or earlier, or more than ten
+                                                           business days overdue: a dated notice is due)
 
 Common options: --dry-run (print the gh calls that would change GitHub, change nothing), --root PATH.
 It refuses when the work layer is Disabled, when a value breaks the shape, when text holds a credential or a
@@ -391,7 +392,9 @@ def cmd_remind(gh: Gh, values: dict[str, str]) -> int:
             print(f"| {issue['number']} | {due_text or '—'} | Fix: no valid Due | {issue['title']} |")
             count += 1
             continue
-        if due <= today:
+        if due < today and business_days_until(due, today) > 10:
+            action = "Notice: more than 10 business days overdue; draft a dated notice (update-client-engagement pause)"
+        elif due <= today:
             action = "Due: close answered or with the default applied"
         elif business_days_until(today, due) <= 2 and not body.get("Reminded"):
             action = "Remind: draft the one reminder, then record it with update --reminded"

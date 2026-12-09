@@ -41,7 +41,7 @@ Use this skill when a person asks what they should work on next. It reads the us
 ## Procedure
 
 1. **Resolve the user.** Confirm the email is an `Active` record in `system/users.md`. Note the `## Primary Role` and the `## Assigned Clients`. Stop on the Unknown user, Work layer disabled, or No assigned clients boundary.
-2. **Scan the assigned clients.** For each slug in `## Assigned Clients`, read `clients/<slug>/process-runs.md` `# In Flight`, and run `python3 scripts/client-issues.py remind --client <slug>`. For each row, open the cited process in `process/` and its current stage's `#### Owner`. Classify the row as:
+2. **Scan the assigned clients.** For each slug in `## Assigned Clients`, read `clients/<slug>/process-runs.md` `# In Flight`, and run `python3 scripts/client-issues.py remind --client <slug>`. Read the client's `## Engagement Status` and `# Pause` in `client.md`. While the client is `Paused`, skip each In Flight row whose process is not listed under `## Continuing Processes`; its open client issues continue. From the pause's `## Resumes` date, offer the client's account owner the decision through `update-client-engagement` in `resume` mode: resume, extend, or exit. For each remaining row, open the cited process in `process/` and its current stage's `#### Owner`. Classify the row as:
    - **Mine** when `Responsible` is this user's email.
    - **Owner match** when `Responsible` is a role slug and the user's primary role is the first role under `#### Owner`.
    - **Backup match** when the user's primary role is a later role under `#### Owner`.
@@ -72,3 +72,4 @@ The user has no assigned clients, is unknown, or nothing matches their role; or 
 - Never invent a client fact to satisfy entry or graduation criteria. Write `None` and open a `Gap` client issue for that client through `scripts/client-issues.py`.
 - Never delete an in-flight or completed row, or a client issue.
 - Never write a client fact into `system/`.
+- Never start, extend, or end a pause yourself; only the operator does, through `update-client-engagement`.
