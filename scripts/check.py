@@ -32,7 +32,7 @@ SCRIPTS_DIR = ROOT / "scripts"
 
 VENDORS = {"Claude", "OpenAI", "Gemini"}
 SOR_MODES = {"Repository Markdown", "External System"}
-ISSUE_AREAS = {"Client", "Order Form", "Access", "Process"}
+ISSUE_AREAS = {"Client", "Contracted Products", "Access", "Process"}
 USER_STATUSES = {"Active", "Retired"}
 ROLE_STATUSES = {"Active", "Retired"}
 SYSTEM_CATEGORIES = {
@@ -51,8 +51,6 @@ SYSTEM_CATEGORIES = {
 EXTERNAL_STATUSES = {"Planned", "Active", "Retired"}
 PRICING_MODELS = {"Fixed Fee", "Per Unit", "Tiered", "Usage-Based", "Time and Materials"}
 FREQUENCIES = {"Daily", "Weekly", "Monthly", "Quarterly", "Annual", "One Time"}
-ITEM_STATUSES = {"Active", "Retired"}
-ORDER_STATUSES = {"Draft", "Sent", "Signed", "Cancelled"}
 RENEWAL_TERMS = {"Auto-Renew", "Manual Renewal", "Does Not Renew"}
 BACKLOG_STATUSES = {"Proposed", "Ready", "In Progress", "Done", "Cancelled"}
 BACKLOG_KINDS = {"Feature", "Bug", "Chore", "Docs"}
@@ -119,32 +117,36 @@ EXTERNAL_FIELDS = [
     "Owner",
 ]
 PRODUCT_FIELDS = [
-    "Overview",
+    "Slug",
+    "Description",
     "Specification",
+    "Pricing Model",
+    "Pricing Unit",
+    "Standard Price",
     "Deliverables",
     "Client Responsibilities",
     "Service Limits",
     "Exclusions",
-    "Pricing Model",
-    "Pricing Unit",
-    "List Price",
+    "Onboarding",
+    "Internal Notes",
+]
+DELIVERABLE_COLUMNS = ["Item", "Frequency", "Quantity", "Definition"]
+CONTRACTED_SECTIONS = ["Contracted Products", "Ended Products", "Notes"]
+CONTRACTED_COLUMNS = [
+    "Product",
+    "Specification",
+    "Quantity",
+    "Ceiling",
+    "Unit",
+    "Unit Price",
     "Frequency",
-    "Status",
-]
-ORDER_SECTIONS = ["Order Details", "Parties", "Line Items", "Commercial Terms", "Execution", "Notes"]
-ORDER_DETAIL_FIELDS = [
-    "Order Number",
-    "Status",
-    "Plan Name",
-    "Order Date",
-    "Effective Date",
-    "Term End",
+    "Starts",
+    "Ends",
     "Renewal",
+    "Notice Days",
+    "Source",
 ]
-ORDER_PARTY_FIELDS = ["Customer Legal Name", "Customer Signatory", "Sales Representative"]
-ORDER_TERMS_FIELDS = ["Currency", "Billing Contact", "Payment Terms", "Discounts and Adjustments"]
-ORDER_EXECUTION_FIELDS = ["Signed Date", "Signed Copy"]
-ORDER_LINE_COLUMNS = ["Product or Service", "Specification", "Quantity", "Unit", "Unit Price", "Frequency"]
+ENDED_COLUMNS = CONTRACTED_COLUMNS + ["Ended", "Ended By"]
 BACKLOG_FIELDS = [
     "Title",
     "Kind",
@@ -181,7 +183,9 @@ CONTACT_EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PRICE_RE = re.compile(r"^\d+(?:\.\d+)? [A-Z]{3}$")
-CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
+STANDARD_PRICE_RE = re.compile(r"^\d+\.\d{2} [A-Z]{3} (?P<frequency>.+?)(?P<placeholder> \(placeholder\))?$")
+ORDER_PDF_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.pdf$")
+WHOLE_RE = re.compile(r"^\d+$")
 NUMBER_RE = re.compile(r"^\d+(?:\.\d+)?$")
 CARD_RE = re.compile(r"\b(?:\d[ -]?){13,19}\b")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -198,6 +202,7 @@ STAGE_HEADING_LINE_RE = re.compile(r"^### Stage \d+: \S")
 STAGE_CITATION_RE = re.compile(r"(?<![\w#])Stage ([2-9]|\d{2,})(?![\w])")
 STALE_ISSUES_RE = re.compile(r"(?<![\w-])open-issues(?:\.md|(?= #\d))")
 STALE_OPEN_ITEMS_RE = re.compile(r"(?<![\w-])open-items(?:\.md|(?= #\d))")
+STALE_ORDER_FORM_RE = re.compile(r"(?<![\w-])(?:order-form\.md|order-form\.pdf|products-and-services\.md|clients/order-form|system/products-and-services)")
 ISSUE_SOURCE_RE = re.compile(r"issue #([1-9]\d*)")
 LIFECYCLE_TITLE_RE = re.compile(r"^# Lifecycle Stage: ([a-z0-9-]+) \(version (\d+)\)$")
 STAGE_HEADING_RE = re.compile(r"^Stage (\d+): \S.*$")
@@ -1089,6 +1094,14 @@ def check_stale_references(versions: dict[str, int], findings: list[str]) -> Non
             findings.append(
                 f"ERROR {rel(path)}: stale open-items reference; process runs are in process-runs.md and client issues live in GitHub"
             )
+        if (
+            ARCHIVE_DIR not in path.parents
+            and path not in {SYSTEM_DIR / "application-backlog.md", SYSTEM_DIR / "source-backlog-reviews.md"}
+            and STALE_ORDER_FORM_RE.search(text)
+        ):
+            findings.append(
+                f"ERROR {rel(path)}: stale order-form reference; signed order forms are PDFs and contracted-products.md holds the product lines"
+            )
         if not any(folder in path.parents for folder in (SYSTEM_DIR, CLIENTS_DIR, DOCS_DIR, ARCHIVE_DIR)):
             check_cross_references(path, text, versions, findings)
 
@@ -1231,30 +1244,6 @@ def lint_external(body: str, users: set[str], findings: list[str], where: str) -
             findings.append(f"ERROR {where} -> # {heading} -> ## Owner: unknown user {owner!r}")
 
 
-def lint_products(body: str, findings: list[str], where: str) -> dict[str, tuple[str, str]]:
-    parsed = records(body, findings, where)
-    specs: dict[str, tuple[str, str]] = {}
-    if not parsed:
-        return specs
-    for heading, subs in parsed.items():
-        got = fields_of(subs, PRODUCT_FIELDS, findings, f"{where} -> # {heading}")
-        if got is None:
-            continue
-        if "None" in (got["Overview"], got["Specification"], got["Deliverables"]):
-            findings.append(f"ERROR {where} -> # {heading}: Overview, Specification, and Deliverables are required")
-        if "|" in got["Specification"] or "\n" in got["Specification"]:
-            findings.append(
-                f"ERROR {where} -> # {heading} -> ## Specification: must be one line without a pipe character"
-            )
-        for name, vocab in (("Pricing Model", PRICING_MODELS), ("Frequency", FREQUENCIES), ("Status", ITEM_STATUSES)):
-            if got[name] not in vocab:
-                findings.append(f"ERROR {where} -> # {heading} -> ## {name}: {got[name]!r} is not in its vocabulary")
-        if got["List Price"] != "None" and not PRICE_RE.match(got["List Price"]):
-            findings.append(f"ERROR {where} -> # {heading} -> ## List Price: must be '<number> <CODE>' or None")
-        specs[heading] = (got["Specification"], got["Status"])
-    return specs
-
-
 def read_system_body(filename: str) -> str | None:
     path = SYSTEM_DIR / filename
     if not path.is_file():
@@ -1263,29 +1252,110 @@ def read_system_body(filename: str) -> str | None:
     return match.group(2) if match else None
 
 
-def contact_ok(text: str) -> bool:
-    if text == "None":
-        return True
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    return (
-        len(lines) == 2
-        and lines[0].startswith("- Name: ")
-        and lines[1].startswith("- Email: ")
-        and bool(EMAIL_RE.match(lines[1][len("- Email: "):].strip()))
-    )
+PRODUCTS_DIR_NAME = "products"
 
 
-def validate_order_form_body(
-    body: str,
-    where: str,
-    folder: Path | None,
-    catalog: dict[str, tuple[str, str]] | None,
-    user_emails: set[str] | None,
-    findings: list[str],
+def product_files(folder: Path) -> list[Path]:
+    if not folder.is_dir():
+        return []
+    return sorted(path for path in folder.glob("*.md") if path.name not in {"README.md", "AGENTS.md"})
+
+
+def product_name(path: Path) -> str | None:
+    """The `#` heading of a product file, read without reporting anything."""
+    match = FRONT_MATTER_RE.match(path.read_text(encoding="utf-8"))
+    body = match.group(2) if match else path.read_text(encoding="utf-8")
+    for line in body.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    return None
+
+
+def catalog_names() -> tuple[set[str], set[str]]:
+    """Names of active products (system/products/) and retired products (archive/products/)."""
+    active = {name for path in product_files(SYSTEM_DIR / PRODUCTS_DIR_NAME) if (name := product_name(path))}
+    retired = {name for path in product_files(ARCHIVE_DIR / PRODUCTS_DIR_NAME) if (name := product_name(path))}
+    return active, retired
+
+
+def lint_product_catalog(versions: dict[str, int], findings: list[str], headers: dict[str, dict[str, str]]) -> int:
+    folder = SYSTEM_DIR / PRODUCTS_DIR_NAME
+    files = product_files(folder)
+    archived = product_files(ARCHIVE_DIR / PRODUCTS_DIR_NAME)
+    readme = folder / "README.md"
+    if folder.is_dir() and not readme.is_file():
+        findings.append(f"ERROR {rel(readme)}: missing product inventory")
+    elif readme.is_file():
+        check_one_inventory(readme, {path.name for path in files}, findings)
+    processes = process_map()
+    all_slugs = {path.stem for path in files} | {path.stem for path in archived}
+    seen_names: dict[str, str] = {}
+    for path in archived:
+        name = product_name(path)
+        if name:
+            seen_names[name.lower()] = rel(path)
+    for path in files:
+        if path.stem in {p.stem for p in archived}:
+            findings.append(f"ERROR {rel(path)}: slug {path.stem!r} is already used by archive/products/{path.name}")
+    for path in files:
+        where = rel(path)
+        header, body = header_and_body(path, "system/product", versions, findings, None)
+        headers[where] = header
+        secs = parse_sections(body, 1)
+        if len(secs) != 1:
+            findings.append(f"ERROR {where}: must hold exactly one # heading (the product Name)")
+            continue
+        name, content = secs[0]
+        if header.get("title") != name:
+            findings.append(f"ERROR {where}: header title must equal the # heading {name!r}")
+        if name.lower() in seen_names:
+            findings.append(f"ERROR {where}: Name {name!r} is already used by {seen_names[name.lower()]}")
+        seen_names[name.lower()] = where
+        got = fields_of(parse_sections(content, 2), PRODUCT_FIELDS, findings, f"{where} -> # {name}")
+        if got is None:
+            continue
+        if got["Slug"] != path.stem or not SLUG_RE.match(got["Slug"]):
+            findings.append(f"ERROR {where} -> ## Slug: must be lowercase kebab-case and equal the filename {path.stem!r}")
+        for field in ("Description", "Specification"):
+            if got[field] == "None":
+                findings.append(f"ERROR {where} -> ## {field}: is required")
+        if "|" in got["Specification"] or "\n" in got["Specification"]:
+            findings.append(f"ERROR {where} -> ## Specification: must be one line without a pipe character")
+        if got["Pricing Model"] not in PRICING_MODELS:
+            findings.append(f"ERROR {where} -> ## Pricing Model: {got['Pricing Model']!r} is not a pricing model")
+        price = got["Standard Price"]
+        match = STANDARD_PRICE_RE.match(price)
+        if price == "None":
+            findings.append(f"WARN  {where} -> ## Standard Price: None on an active product")
+        elif not match or match.group("frequency") not in FREQUENCIES:
+            findings.append(f"ERROR {where} -> ## Standard Price: must be '<amount> <CODE> <Frequency>' with an optional ' (placeholder)', or None")
+        elif match.group("placeholder"):
+            findings.append(f"WARN  {where} -> ## Standard Price: is a placeholder on an active product")
+        if got["Deliverables"] != "None":
+            for row in parse_table(got["Deliverables"], DELIVERABLE_COLUMNS, findings, f"{where} -> ## Deliverables") or []:
+                item, frequency, quantity, _ = row
+                if frequency not in FREQUENCIES:
+                    findings.append(f"ERROR {where} -> ## Deliverables: {item!r} frequency {frequency!r} is not a frequency")
+                if quantity != "—" and not WHOLE_RE.match(quantity):
+                    findings.append(f"ERROR {where} -> ## Deliverables: {item!r} Quantity must be a whole number or —")
+                bundled = re.fullmatch(r"`([^`]+)`", item)
+                if bundled and bundled.group(1) not in all_slugs:
+                    findings.append(f"ERROR {where} -> ## Deliverables: {item} is not the slug of a product")
+        for field in ("Client Responsibilities", "Service Limits", "Exclusions"):
+            bullets(got[field], findings, f"{where} -> ## {field}")
+        for entry in bullets(got["Onboarding"], findings, f"{where} -> ## Onboarding") or []:
+            process, _, stage = entry.partition(": ")
+            if process not in processes or (stage and stage not in processes[process]):
+                findings.append(f"ERROR {where} -> ## Onboarding: {entry!r} is not a process or process stage in process/")
+    return len(files)
+
+
+def validate_contracted_products(
+    body: str, where: str, folder: Path, active: set[str], retired: set[str], findings: list[str]
 ) -> None:
     secs = parse_sections(body, 1)
-    if [heading for heading, _ in secs] != ORDER_SECTIONS:
-        findings.append(f"ERROR {where}: # sections must be {ORDER_SECTIONS}, got {[h for h, _ in secs]}")
+    if [heading for heading, _ in secs] != CONTRACTED_SECTIONS:
+        findings.append(f"ERROR {where}: # sections must be {CONTRACTED_SECTIONS}, got {[h for h, _ in secs]}")
         return
     sec_map = dict(secs)
     for heading, value in secs:
@@ -1293,63 +1363,70 @@ def validate_order_form_body(
             findings.append(f"ERROR {where} -> # {heading}: section cannot be empty (use None if unknown)")
     if CARD_RE.search(body):
         findings.append(f"ERROR {where}: must not contain a card or bank number")
+    pdf_dir = folder / "order-forms"
+    stored = {path.name for path in pdf_dir.iterdir() if path.is_file()} if pdf_dir.is_dir() else set()
+    cited: set[str] = set()
 
-    def fields(section: str, expected: list[str]) -> dict[str, str]:
-        got = fields_of(parse_sections(sec_map[section], 2), expected, findings, f"{where} -> # {section}")
-        return got or {}
+    def check_pdf(section: str, label: str, value: str) -> None:
+        if not ORDER_PDF_RE.match(value):
+            findings.append(f"ERROR {where} -> # {section}: {label} {value!r} must be a file name <YYYY-MM-DD>-<name>.pdf")
+            return
+        cited.add(value)
+        if value not in stored:
+            findings.append(f"ERROR {where} -> # {section}: {label} {value!r} is not in order-forms/")
 
-    def date_ok(field: str, value: str, allow_none: bool) -> None:
-        if value and not (allow_none and value == "None") and not valid_date(value):
-            findings.append(f"ERROR {where} -> ## {field}: must be YYYY-MM-DD{' or None' if allow_none else ''}")
+    for section, columns in (("Contracted Products", CONTRACTED_COLUMNS), ("Ended Products", ENDED_COLUMNS)):
+        text = sec_map[section].strip()
+        if text == "None":
+            continue
+        for row in parse_table(text, columns, findings, f"{where} -> # {section}") or []:
+            values = dict(zip(columns, row))
+            label = f"{where} -> # {section}: {values['Product']!r}"
+            product = values["Product"]
+            if product != "None" and product not in active and product not in retired:
+                findings.append(f"ERROR {label} is not a product in system/products/ or archive/products/")
+            spec = values["Specification"]
+            if spec == "None" or not spec:
+                findings.append(f"ERROR {label} Specification is required")
+            quantity, ceiling = values["Quantity"], values["Ceiling"]
+            if quantity != "None" and not NUMBER_RE.match(quantity):
+                findings.append(f"ERROR {label} Quantity must be a number or None")
+            if ceiling not in {"—", "None"}:
+                if not NUMBER_RE.match(ceiling):
+                    findings.append(f"ERROR {label} Ceiling must be a number, — or None")
+                elif NUMBER_RE.match(quantity) and float(ceiling) < float(quantity):
+                    findings.append(f"ERROR {label} Ceiling {ceiling} is below Quantity {quantity}")
+            if values["Unit Price"] != "None" and not PRICE_RE.match(values["Unit Price"]):
+                findings.append(f"ERROR {label} Unit Price must be '<amount> <CODE>' or None")
+            if values["Frequency"] not in FREQUENCIES | {"None"}:
+                findings.append(f"ERROR {label} Frequency {values['Frequency']!r} is not a frequency")
+            if values["Renewal"] not in RENEWAL_TERMS | {"None"}:
+                findings.append(f"ERROR {label} Renewal {values['Renewal']!r} is not a renewal term")
+            for field in ("Starts", "Ends"):
+                if values[field] != "None" and not valid_date(values[field]):
+                    findings.append(f"ERROR {label} {field} must be YYYY-MM-DD or None")
+            if values["Notice Days"] != "None" and not WHOLE_RE.match(values["Notice Days"]):
+                findings.append(f"ERROR {label} Notice Days must be a whole number or None")
+            check_pdf(section, "Source", values["Source"])
+            if section == "Ended Products":
+                if not valid_date(values["Ended"]):
+                    findings.append(f"ERROR {label} Ended must be YYYY-MM-DD")
+                if values["Ended By"] != "Term End":
+                    check_pdf(section, "Ended By", values["Ended By"])
+    check_order_forms(folder, cited, findings)
 
-    details = fields("Order Details", ORDER_DETAIL_FIELDS)
-    if details:
-        if details["Status"] not in ORDER_STATUSES:
-            findings.append(f"ERROR {where} -> ## Status: {details['Status']!r} is not an order status")
-        if details["Renewal"] not in RENEWAL_TERMS:
-            findings.append(f"ERROR {where} -> ## Renewal: {details['Renewal']!r} is not a renewal term")
-        date_ok("Order Date", details["Order Date"], False)
-        date_ok("Effective Date", details["Effective Date"], True)
-        date_ok("Term End", details["Term End"], True)
-    parties = fields("Parties", ORDER_PARTY_FIELDS)
-    if parties:
-        if not contact_ok(parties["Customer Signatory"]):
-            findings.append(f"ERROR {where} -> ## Customer Signatory: must be '- Name: ...' and '- Email: ...' or None")
-        rep_email = parties["Sales Representative"]
-        if rep_email != "None" and user_emails is not None and rep_email not in user_emails:
-            findings.append(f"ERROR {where} -> ## Sales Representative: {rep_email!r} is not a record in system/users.md")
-    terms = fields("Commercial Terms", ORDER_TERMS_FIELDS)
-    if terms:
-        if terms["Currency"] != "None" and not CURRENCY_RE.match(terms["Currency"]):
-            findings.append(f"ERROR {where} -> ## Currency: must be an ISO 4217 code or None")
-        if not contact_ok(terms["Billing Contact"]):
-            findings.append(f"ERROR {where} -> ## Billing Contact: must be '- Name: ...' and '- Email: ...' or None")
-    execution = fields("Execution", ORDER_EXECUTION_FIELDS)
-    if execution:
-        date_ok("Signed Date", execution["Signed Date"], True)
-        if details and details["Status"] == "Signed" and execution["Signed Date"] == "None":
-            findings.append(f"ERROR {where} -> ## Signed Date: required once status is Signed")
-        copy = execution["Signed Copy"]
-        if copy not in {"None", "order-form.pdf"}:
-            findings.append(f"ERROR {where} -> ## Signed Copy: must be order-form.pdf or None")
-        elif copy == "order-form.pdf" and folder is not None and not (folder / "order-form.pdf").is_file():
-            findings.append(f"ERROR {where} -> ## Signed Copy: order-form.pdf is missing")
-    rows = parse_table(sec_map["Line Items"], ORDER_LINE_COLUMNS, findings, f"{where} -> # Line Items") or []
-    for row in rows:
-        name, spec, quantity, _unit, price, frequency = row
-        if frequency not in FREQUENCIES:
-            findings.append(f"ERROR {where} -> # Line Items: {name!r} frequency {frequency!r} is not a frequency")
-        for label, value in (("Quantity", quantity), ("Unit Price", price)):
-            if value != "None" and not NUMBER_RE.match(value):
-                findings.append(f"ERROR {where} -> # Line Items: {name!r} {label} must be a number or None")
-        if catalog is not None:
-            if name not in catalog:
-                findings.append(f"ERROR {where} -> # Line Items: {name!r} is not in system/products-and-services.md")
-            else:
-                if spec != catalog[name][0]:
-                    findings.append(f"ERROR {where} -> # Line Items: {name!r} Specification differs from the catalog")
-                if catalog[name][1] == "Retired" and details and details["Status"] == "Draft":
-                    findings.append(f"ERROR {where} -> # Line Items: {name!r} is Retired and cannot be added to a Draft order form")
+
+def check_order_forms(folder: Path, cited: set[str], findings: list[str]) -> None:
+    pdf_dir = folder / "order-forms"
+    if not pdf_dir.is_dir():
+        return
+    for path in sorted(pdf_dir.iterdir()):
+        if path.name.startswith("."):
+            continue
+        if not path.is_file() or not ORDER_PDF_RE.match(path.name):
+            findings.append(f"ERROR {rel(path)}: order-forms/ holds only signed PDFs named <YYYY-MM-DD>-<name>.pdf")
+        elif path.name not in cited:
+            findings.append(f"ERROR {rel(path)}: no row of contracted-products.md cites this signed PDF")
 
 
 def lint_backlog(body: str, findings: list[str], where: str, user_status: dict[str, str] | None = None) -> None:
@@ -1487,12 +1564,7 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
         header, body = header_and_body(path, format_id, versions, findings, None)
         headers[rel(path)] = header
         bodies[filename] = body
-    products_path = SYSTEM_DIR / "products-and-services.md"
-    if products_path.is_file():
-        count += 1
-        header, body = header_and_body(products_path, "system/products-and-services", versions, findings, None)
-        headers[rel(products_path)] = header
-        lint_products(body, findings, "system/products-and-services.md")
+    count += lint_product_catalog(versions, findings, headers)
     role_status = lint_roles(bodies.get("user-roles.md", "None"), findings, "system/user-roles.md")
     user_status = lint_users(bodies.get("users.md", "None"), role_status, findings, "system/users.md")
     lint_external(bodies.get("external-systems.md", "None"), set(user_status), findings, "system/external-systems.md")
@@ -1672,21 +1744,38 @@ def lint_client_folder(
     if "decision-log.md" in bodies:
         sources = validate_decision_log(bodies["decision-log.md"], findings, rel(folder / "decision-log.md"))
         check_decision_sources(sources, findings, rel(folder / "decision-log.md"))
-    order_path = folder / "order-form.md"
-    if order_path.is_file():
+    contracted_path = folder / "contracted-products.md"
+    if contracted_path.is_file():
         count += 1
-        header, body = header_and_body(order_path, "clients/order-form", versions, findings, slug)
-        headers[rel(order_path)] = header
-        catalog_body = read_system_body("products-and-services.md")
-        catalog = lint_products(catalog_body, [], "") if catalog_body is not None else None
-        validate_order_form_body(body, rel(order_path), folder, catalog, user_emails, findings)
+        header, body = header_and_body(contracted_path, "clients/contracted-products", versions, findings, slug)
+        headers[rel(contracted_path)] = header
+        active, retired = catalog_names()
+        validate_contracted_products(body, rel(contracted_path), folder, active, retired, findings)
+    else:
+        check_order_forms(folder, set(), findings)
     for stray in sorted(folder.glob("*.md")):
-        if stray.name not in required and stray.name != "order-form.md":
+        if stray.name not in required and stray.name != "contracted-products.md":
             findings.append(f"ERROR {rel(stray)}: file name does not mirror a registered client format")
     readme = CLIENTS_DIR / "README.md"
     if readme.is_file() and slug not in readme.read_text(encoding="utf-8"):
         findings.append(f"ERROR clients/README.md: inventory is missing client {slug!r}")
     return count
+
+
+def check_staged_order_forms(findings: list[str]) -> None:
+    """A stored signed order form PDF is never modified, renamed, or deleted."""
+    lines = git_lines("diff", "--cached", "--name-status", "-M", "HEAD")
+    if lines is None:
+        findings.append("WARN  --staged: could not read git index for order-forms/")
+        return
+    for line in lines:
+        parts = line.split("\t")
+        status, paths = parts[0], parts[1:]
+        old = paths[0] if paths else ""
+        segments = old.split("/")
+        if len(segments) == 4 and segments[0] == "clients" and segments[2] == "order-forms" and status[:1] in {"M", "D", "R"}:
+            verb = {"M": "modified", "D": "deleted", "R": "renamed"}[status[:1]]
+            findings.append(f"ERROR {old}: a stored signed order form is never {verb}")
 
 
 def check_staged(headers: dict[str, dict[str, str]], findings: list[str]) -> None:
@@ -1756,7 +1845,8 @@ WIDENING_PREFIXES = (
     "clients/README.md",
     "system/users.md",
     "system/user-roles.md",
-    "system/products-and-services.md",
+    "system/products/",
+    "archive/products/",
     "system/external-systems.md",
     "scripts/check.py",
 )
@@ -1843,6 +1933,7 @@ def main(argv: list[str]) -> int:
 
     if "--staged" in flags:
         check_staged(headers, findings)
+        check_staged_order_forms(findings)
 
     for finding in sorted(findings, key=lambda item: (not item.startswith("ERROR"), item)):
         print(finding)

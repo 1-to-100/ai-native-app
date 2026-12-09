@@ -111,75 +111,57 @@ None
 
 
 PRODUCT_BODY = """# Managed Onboarding
-## Overview
+
+## Slug
+managed-onboarding
+
+## Description
 Guided onboarding for new customers.
+
 ## Specification
 Vendor provides guided onboarding. Weekly check-ins included.
-## Deliverables
-- A configured workspace and weekly check-ins.
-## Client Responsibilities
-None
-## Service Limits
-Up to 20 users.
-## Exclusions
-Data migration.
+
 ## Pricing Model
 Per Unit
+
 ## Pricing Unit
 per month
-## List Price
-1500.00 USD
-## Frequency
-Monthly
-## Status
-Active
+
+## Standard Price
+1500.00 USD Monthly
+
+## Deliverables
+| Item | Frequency | Quantity | Definition |
+| --- | --- | --- | --- |
+| Check-in | Weekly | 1 | A 30-minute call. |
+
+## Client Responsibilities
+None
+
+## Service Limits
+- Up to 20 users.
+
+## Exclusions
+- Data migration.
+
+## Onboarding
+- Lead Qualification: Stage 1: Qualify
+
+## Internal Notes
+None
 """
 
-ORDER_BODY = """# Order Details
-## Order Number
-OF-0001
-## Status
-Draft
-## Plan Name
-Standard
-## Order Date
-2026-10-22
-## Effective Date
-None
-## Term End
-None
-## Renewal
-Auto-Renew
+FIRST_PDF = "2026-10-01-first-order.pdf"
+CHANGE_PDF = "2026-11-01-change-order.pdf"
+CONTRACTED_BODY = """# Contracted Products
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Managed Onboarding | Guided onboarding, weekly check-ins. | 2 | 4 | per month | 1500.00 USD | Monthly | 2026-11-01 | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf |
 
-# Parties
-## Customer Legal Name
-Acme Corporation
-## Customer Signatory
-- Name: Ada
-- Email: ada@example.com
-## Sales Representative
-None
-
-# Line Items
-| Product or Service | Specification | Quantity | Unit | Unit Price | Frequency |
-| --- | --- | --- | --- | --- | --- |
-| Managed Onboarding | Vendor provides guided onboarding. Weekly check-ins included. | 1 | per month | 1500.00 | Monthly |
-
-# Commercial Terms
-## Currency
-USD
-## Billing Contact
-None
-## Payment Terms
-Net 30
-## Discounts and Adjustments
-None
-
-# Execution
-## Signed Date
-None
-## Signed Copy
-None
+# Ended Products
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source | Ended | Ended By |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Managed Onboarding | Guided onboarding, weekly check-ins. | 1 | — | per month | 1500.00 USD | Monthly | 2026-10-01 | 2027-09-30 | Auto-Renew | 30 | 2026-10-01-first-order.pdf | 2026-11-01 | 2026-11-01-change-order.pdf |
 
 # Notes
 None
@@ -233,7 +215,7 @@ def process(name: str, stages: str, supervisor: str = "operator") -> str:
         f"# {name}\n## Purpose\nQualify work.\n## Scope\nFrom lead to order.\n## Target Scope\nClient\n## Supervisor Role\n{supervisor}\n"
         "## Cadence\nOn demand.\n## Default Cadence\nOn Demand\n## System of Record\n### Mode\nRepository Markdown\n### Location\n"
         "`clients/<slug>/process-runs.md`\n## Inputs\n- client.md\n## Stages\n"
-        f"{stages}## Outputs\n- order-form.md\n## Rules\n- None invented.\n## Related\n- `clients/process-runs`\n"
+        f"{stages}## Outputs\n- contracted-products.md\n## Rules\n- None invented.\n## Related\n- `clients/process-runs`\n"
     )
 
 
@@ -1259,66 +1241,187 @@ class CheckTests(unittest.TestCase):
         result = run_check(self.repo)
         self.assertIn("# sections must be", result.stdout)
 
+    def _add_product(self, body: str = PRODUCT_BODY, slug: str = "managed-onboarding", name: str = "Managed Onboarding", folder: str = "system/products") -> Path:
+        path = self.repo / folder / f"{slug}.md"
+        write(path, system_header(name, "system/product", fmt_version("system/product")) + body)
+        if folder == "system/products":
+            readme = self.repo / "system" / "products" / "README.md"
+            readme.write_text(readme.read_text(encoding="utf-8").replace("| `None` | — |", f"| [`{slug}.md`]({slug}.md) | {name} |"), encoding="utf-8")
+        return path
+
+    def _contracted(self, body: str = CONTRACTED_BODY, pdfs: tuple[str, ...] = (FIRST_PDF, CHANGE_PDF)) -> Path:
+        folder = self.repo / "clients" / "acme"
+        for name in pdfs:
+            (folder / "order-forms").mkdir(parents=True, exist_ok=True)
+            (folder / "order-forms" / name).write_bytes(b"%PDF-1.4 signed " + name.encode())
+        path = folder / "contracted-products.md"
+        write(path, client_header("Acme — Contracted Products", "clients/contracted-products", fmt_version("clients/contracted-products")) + body)
+        return path
+
     def test_catalog_is_optional_and_validated(self) -> None:
         populate(self.repo)
-        write(self.repo / "system" / "products-and-services.md", system_header("Products and Services", "system/products-and-services", 2) + PRODUCT_BODY)
-        readme = self.repo / "system" / "README.md"
-        readme.write_text(readme.read_text(encoding="utf-8").replace("| [`users.md`]", "| [`products-and-services.md`](products-and-services.md) | `system/products-and-services` | Catalog. |\n| [`users.md`]"), encoding="utf-8")
         self.assertEqual(run_check(self.repo).returncode, 0)
-        path = self.repo / "system" / "products-and-services.md"
-        path.write_text(path.read_text(encoding="utf-8").replace("Monthly", "Fortnightly"), encoding="utf-8")
-        self.assertIn("is not in its vocabulary", run_check(self.repo).stdout)
-
-    def test_catalog_item_requires_deliverables(self) -> None:
-        populate(self.repo)
-        write(
-            self.repo / "system" / "products-and-services.md",
-            system_header("Products and Services", "system/products-and-services", 2)
-            + PRODUCT_BODY.replace("- A configured workspace and weekly check-ins.", "None"),
-        )
-        readme = self.repo / "system" / "README.md"
-        readme.write_text(readme.read_text(encoding="utf-8").replace("| [`users.md`]", "| [`products-and-services.md`](products-and-services.md) | `system/products-and-services` | Catalog. |\n| [`users.md`]"), encoding="utf-8")
-        self.assertIn("Overview, Specification, and Deliverables are required", run_check(self.repo).stdout)
-
-    def test_order_form_passes_and_resolves_catalog(self) -> None:
-        populate(self.repo)
-        write(self.repo / "system" / "products-and-services.md", system_header("Products and Services", "system/products-and-services", 2) + PRODUCT_BODY)
-        readme = self.repo / "system" / "README.md"
-        readme.write_text(readme.read_text(encoding="utf-8").replace("| [`users.md`]", "| [`products-and-services.md`](products-and-services.md) | `system/products-and-services` | Catalog. |\n| [`users.md`]"), encoding="utf-8")
-        order = self.repo / "clients" / "acme" / "order-form.md"
-        write(order, client_header("Acme — Order Form", "clients/order-form", fmt_version("clients/order-form")) + ORDER_BODY)
+        path = self._add_product()
         result = run_check(self.repo)
         self.assertEqual(result.returncode, 0, result.stdout)
-        order.write_text(order.read_text(encoding="utf-8").replace("Weekly check-ins included.", "Changed words."), encoding="utf-8")
-        self.assertIn("Specification differs from the catalog", run_check(self.repo).stdout)
-        order.write_text(order.read_text(encoding="utf-8").replace("Managed Onboarding |", "Unknown Thing |"), encoding="utf-8")
-        self.assertIn("is not in system/products-and-services.md", run_check(self.repo).stdout)
+        path.write_text(path.read_text(encoding="utf-8").replace("| Weekly |", "| Fortnightly |"), encoding="utf-8")
+        self.assertIn("'Fortnightly' is not a frequency", run_check(self.repo).stdout)
 
-    def test_retired_item_blocked_on_draft_order_only(self) -> None:
+    def test_product_slug_title_and_inventory_are_checked(self) -> None:
         populate(self.repo)
-        write(self.repo / "system" / "products-and-services.md", system_header("Products and Services", "system/products-and-services", 2) + PRODUCT_BODY.replace("## Status\nActive", "## Status\nRetired"))
-        readme = self.repo / "system" / "README.md"
-        readme.write_text(readme.read_text(encoding="utf-8").replace("| [`users.md`]", "| [`products-and-services.md`](products-and-services.md) | `system/products-and-services` | Catalog. |\n| [`users.md`]"), encoding="utf-8")
-        order = self.repo / "clients" / "acme" / "order-form.md"
-        write(order, client_header("Acme — Order Form", "clients/order-form", fmt_version("clients/order-form")) + ORDER_BODY)
-        self.assertIn("cannot be added to a Draft order form", run_check(self.repo).stdout)
-        order.write_text(order.read_text(encoding="utf-8").replace("## Status\nDraft", "## Status\nSent"), encoding="utf-8")
-        self.assertNotIn("Retired", run_check(self.repo).stdout)
+        path = self._add_product()
+        path.write_text(path.read_text(encoding="utf-8").replace("## Slug\nmanaged-onboarding", "## Slug\nonboarding"), encoding="utf-8")
+        self.assertIn("must be lowercase kebab-case and equal the filename", run_check(self.repo).stdout)
+        path.write_text(path.read_text(encoding="utf-8").replace("title: Managed Onboarding", "title: Onboarding"), encoding="utf-8")
+        self.assertIn("header title must equal the # heading", run_check(self.repo).stdout)
+        readme = self.repo / "system" / "products" / "README.md"
+        readme.write_text(readme.read_text(encoding="utf-8").replace("[`managed-onboarding.md`](managed-onboarding.md)", "`None`"), encoding="utf-8")
+        self.assertIn("inventory is missing entry for 'managed-onboarding.md'", run_check(self.repo).stdout)
 
-    def test_signed_order_requires_signed_date(self) -> None:
+    def test_product_name_and_slug_unique_across_archive(self) -> None:
         populate(self.repo)
-        write(
-            self.repo / "clients" / "acme" / "order-form.md",
-            client_header("Acme — Order Form", "clients/order-form", fmt_version("clients/order-form")) + ORDER_BODY.replace("## Status\nDraft", "## Status\nSigned"),
-        )
-        self.assertIn("required once status is Signed", run_check(self.repo).stdout)
+        self._add_product()
+        self._add_product(PRODUCT_BODY.replace("## Slug\nmanaged-onboarding", "## Slug\nold-onboarding"), "old-onboarding", "Managed Onboarding", "archive/products")
+        self.assertIn("Name 'Managed Onboarding' is already used by archive/products/old-onboarding.md", run_check(self.repo).stdout)
 
-    def test_order_form_area_is_known(self) -> None:
+    def test_product_requires_specification_and_known_onboarding(self) -> None:
+        populate(self.repo)
+        path = self._add_product(PRODUCT_BODY.replace("Vendor provides guided onboarding. Weekly check-ins included.", "None"))
+        self.assertIn("## Specification: is required", run_check(self.repo).stdout)
+        path.write_text(path.read_text(encoding="utf-8").replace("Lead Qualification: Stage 1: Qualify", "Lead Qualification: Stage 9: Nowhere"), encoding="utf-8")
+        self.assertIn("is not a process or process stage in process/", run_check(self.repo).stdout)
+
+    def test_placeholder_price_warns(self) -> None:
+        populate(self.repo)
+        self._add_product(PRODUCT_BODY.replace("1500.00 USD Monthly", "1500.00 USD Monthly (placeholder)"))
+        result = run_check(self.repo)
+        self.assertIn("WARN  system/products/managed-onboarding.md -> ## Standard Price: is a placeholder", result.stdout)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_contracted_products_with_two_signed_forms_pass(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        self._contracted()
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_contracted_products_failures(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        path = self._contracted()
+        cases = [
+            ("| Managed Onboarding | Guided onboarding, weekly check-ins. | 2 |", "| Unknown Thing | Guided onboarding, weekly check-ins. | 2 |", "is not a product in system/products/"),
+            ("| 2 | 4 |", "| 2 | 1 |", "Ceiling 1 is below Quantity 2"),
+            ("| Auto-Renew | 30 | 2026-11-01-change-order.pdf |", "| Sometimes | 30 | 2026-11-01-change-order.pdf |", "'Sometimes' is not a renewal term"),
+            ("Guided onboarding, weekly check-ins. | 2 |", "Card 4111 1111 1111 1111. | 2 |", "must not contain a card or bank number"),
+        ]
+        original = path.read_text(encoding="utf-8")
+        for old, new, message in cases:
+            self.assertIn(old, original)
+            path.write_text(original.replace(old, new, 1), encoding="utf-8")
+            self.assertIn(message, run_check(self.repo).stdout)
+        path.write_text(original, encoding="utf-8")
+        (self.repo / "clients" / "acme" / "order-forms" / CHANGE_PDF).unlink()
+        self.assertIn("'2026-11-01-change-order.pdf' is not in order-forms/", run_check(self.repo).stdout)
+
+    def test_uncited_or_misnamed_pdf_fails(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        self._contracted(pdfs=(FIRST_PDF, CHANGE_PDF, "2026-12-01-stray.pdf"))
+        self.assertIn("no row of contracted-products.md cites this signed PDF", run_check(self.repo).stdout)
+        folder = self.repo / "clients" / "acme" / "order-forms"
+        (folder / "2026-12-01-stray.pdf").rename(folder / "Signed Form.pdf")
+        self.assertIn("order-forms/ holds only signed PDFs", run_check(self.repo).stdout)
+
+    def test_pdf_without_contracted_products_fails(self) -> None:
+        populate(self.repo)
+        (self.repo / "clients" / "acme" / "order-forms").mkdir(parents=True)
+        (self.repo / "clients" / "acme" / "order-forms" / FIRST_PDF).write_bytes(b"%PDF")
+        self.assertIn("no row of contracted-products.md cites this signed PDF", run_check(self.repo).stdout)
+
+    def test_retired_product_may_stay_on_a_line(self) -> None:
+        populate(self.repo)
+        self._add_product(slug="managed-onboarding", folder="archive/products")
+        self._contracted()
+        result = run_check(self.repo)
+        self.assertNotIn("is not a product", result.stdout)
+
+    def test_stored_pdf_is_never_modified_or_deleted(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        self._contracted()
+        git = ["git", "-c", "user.email=operator@example.com", "-c", "user.name=Operator"]
+        subprocess.run(git + ["add", "-A"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(git + ["commit", "-qm", "base"], cwd=self.repo, check=True, capture_output=True)
+        pdf = self.repo / "clients" / "acme" / "order-forms" / FIRST_PDF
+        pdf.write_bytes(b"%PDF edited")
+        subprocess.run(git + ["add", "-A"], cwd=self.repo, check=True, capture_output=True)
+        self.assertIn(f"clients/acme/order-forms/{FIRST_PDF}: a stored signed order form is never modified", run_check(self.repo, "--staged").stdout)
+        subprocess.run(git + ["rm", "-q", "--cached", str(pdf)], cwd=self.repo, check=True, capture_output=True)
+        self.assertIn("is never deleted", run_check(self.repo, "--staged").stdout)
+
+    def test_stored_pdf_is_never_renamed_and_new_pdf_is_allowed(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        self._contracted()
+        git = ["git", "-c", "user.email=operator@example.com", "-c", "user.name=Operator"]
+        subprocess.run(git + ["add", "-A"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(git + ["commit", "-qm", "base"], cwd=self.repo, check=True, capture_output=True)
+        folder = self.repo / "clients" / "acme" / "order-forms"
+        (folder / "2026-12-01-renewal.pdf").write_bytes(b"%PDF-1.4 signed renewal")
+        subprocess.run(git + ["add", "-A"], cwd=self.repo, check=True, capture_output=True)
+        self.assertNotIn("a stored signed order form is never", run_check(self.repo, "--staged").stdout)
+        subprocess.run(git + ["rm", "-q", "--cached", "clients/acme/order-forms/2026-12-01-renewal.pdf"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(git + ["mv", f"clients/acme/order-forms/{FIRST_PDF}", "clients/acme/order-forms/2026-10-01-renamed.pdf"], cwd=self.repo, check=True, capture_output=True)
+        self.assertIn(f"clients/acme/order-forms/{FIRST_PDF}: a stored signed order form is never renamed", run_check(self.repo, "--staged").stdout)
+
+    def test_contracted_products_frequency_in_vocabulary(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        path = self._contracted()
+        path.write_text(path.read_text(encoding="utf-8").replace("| 1500.00 USD | Monthly |", "| 1500.00 USD | Fortnightly |", 1), encoding="utf-8")
+        self.assertIn("Frequency 'Fortnightly' is not a frequency", run_check(self.repo).stdout)
+
+    def test_product_slug_unique_across_archive(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        self._add_product(PRODUCT_BODY.replace("# Managed Onboarding", "# Legacy Onboarding"), "managed-onboarding", "Legacy Onboarding", "archive/products")
+        self.assertIn("slug 'managed-onboarding' is already used by archive/products/managed-onboarding.md", run_check(self.repo).stdout)
+
+    def test_product_inventory_lists_missing_file(self) -> None:
+        populate(self.repo)
+        path = self._add_product()
+        path.rename(self.repo / "archive" / "managed-onboarding.md")
+        self.assertIn("inventory lists 'managed-onboarding.md', which is not on disk", run_check(self.repo).stdout)
+
+    def test_product_price_and_pricing_model_are_checked(self) -> None:
+        populate(self.repo)
+        path = self._add_product(PRODUCT_BODY.replace("1500.00 USD Monthly", "1,500 dollars"))
+        self.assertIn("## Standard Price: must be '<amount> <CODE> <Frequency>'", run_check(self.repo).stdout)
+        path.write_text(path.read_text(encoding="utf-8").replace("1,500 dollars", "None").replace("## Pricing Model\nPer Unit", "## Pricing Model\nBarter"), encoding="utf-8")
+        out = run_check(self.repo).stdout
+        self.assertIn("## Pricing Model: 'Barter' is not a pricing model", out)
+        self.assertIn("WARN  system/products/managed-onboarding.md -> ## Standard Price: None on an active product", out)
+
+    def test_order_form_markdown_is_not_a_client_document(self) -> None:
+        populate(self.repo)
+        write(self.repo / "clients" / "acme" / "order-form.md", client_header("Acme", "clients/client", fmt_version("clients/client")) + CLIENT_BODY)
+        out = run_check(self.repo).stdout
+        self.assertIn("file name does not mirror a registered client format", out)
+
+    def test_stale_order_form_reference_fails(self) -> None:
+        populate(self.repo)
+        out = self._edit("clients/AGENTS.md", "`contracted-products.md` is optional", "`order-form.md` is optional")
+        self.assertIn("stale order-form reference", out)
+
+    def test_contracted_products_area_is_known(self) -> None:
         populate(self.repo)
         path = self.repo / "clients" / "acme" / "decision-log.md"
-        path.write_text(path.read_text(encoding="utf-8").replace("| Client |", "| Order Form |"), encoding="utf-8")
+        path.write_text(path.read_text(encoding="utf-8").replace("| Client |", "| Contracted Products |"), encoding="utf-8")
         result = run_check(self.repo)
         self.assertNotIn("is not a known area", result.stdout)
+        path.write_text(path.read_text(encoding="utf-8").replace("| Contracted Products |", "| Order Form |"), encoding="utf-8")
+        self.assertIn("is not a known area", run_check(self.repo).stdout)
 
     def test_entitlements_area_is_rejected(self) -> None:
         populate(self.repo)

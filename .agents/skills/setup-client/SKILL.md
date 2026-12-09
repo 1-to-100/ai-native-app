@@ -34,9 +34,9 @@ This skill creates `clients/<slug>/` and interviews the operator until every req
 ## Reads
 
 - Only the files the operator names. Never search Slack, email, or Drive to fill a gap.
-- `formats/README.md`, `formats/clients/client.md`, `formats/clients/order-form.md`, `formats/clients/process-runs.md`, and `formats/clients/decision-log.md`.
+- `formats/README.md`, `formats/clients/client.md`, `formats/clients/process-runs.md`, and `formats/clients/decision-log.md`.
 - `system/work-layer.md` and `formats/system/work-layer.md` (the Client Issue Shape).
-- `system/products-and-services.md` when it exists, and `system/users.md`, so order-form items and the sales representative resolve.
+- `system/users.md`.
 - `clients/README.md` and `clients/AGENTS.md`.
 
 ## Setup ledger
@@ -51,21 +51,22 @@ Each entry holds: `#`, `Step`, `Area`, `Item`, `Evidence`, `Recommended Approach
 
 ## Procedure
 
-1. **Gather what exists.** Ask the operator for anything they have on the client and read the files they name. Propose a slug and confirm it. Stop if `clients/<slug>/` or `archive/<slug>/` exists, or if `system/work-layer.md` is `Disabled`. Ask whether the client has ordered products or services, and whether an order form exists.
-2. **Draft from the information.** Extract only facts the operator's information states. Map them to the fields of `client.md` and, when an order exists, `order-form.md`. Do not infer or fill a field from anything else. Open the Setup Ledger with an entry for every required field still unknown.
-3. **Create the client directory.** Create `clients/<slug>/` and write `client.md`, `process-runs.md` (with `# In Flight` and `# Completed` as `None`; no process run starts during onboarding), `decision-log.md`, and `order-form.md` when an order exists, each with the client YAML header. Set `format` to the governing identifier, `format_version` to that contract's current version, `client` to the slug, `created` and `updated` to today, and both actor fields to the operator email. Write `None` in every unknown field. Order-form line items come from `system/products-and-services.md` when it exists: use the exact item name and copy its Specification verbatim. If the operator supplies a signed PDF, redact payment card or bank numbers, save it as `clients/<slug>/order-form.pdf`, and set `Signed Copy` to `order-form.pdf`.
-4. **Lint.** Add the client to `clients/README.md`. Run `python3 scripts/check.py <slug>`. Fix mechanical formatting and add anything unresolved to the Setup Ledger.
-5. **Interview for the blanks.** Walk the Setup Ledger one entry at a time, asking the operator for the missing value with the evidence and a recommended approach. The operator answers, accepts the recommendation, or defers.
+1. **Gather what exists.** Ask the operator for anything they have on the client and read the files they name. Propose a slug and confirm it. Stop if `clients/<slug>/` or `archive/<slug>/` exists, or if `system/work-layer.md` is `Disabled`. Ask whether the client has signed an order form, and for the signed PDF of each one in force.
+2. **Draft from the information.** Extract only facts the operator's information states. Map them to the fields of `client.md`. What the client contracted is taken only from signed order form PDFs, in step 4. Do not infer or fill a field from anything else. Open the Setup Ledger with an entry for every required field still unknown.
+3. **Create the client directory.** Create `clients/<slug>/` and write `client.md`, `process-runs.md` (with `# In Flight` and `# Completed` as `None`; no process run starts during onboarding), and `decision-log.md`, each with the client YAML header. Set `format` to the governing identifier, `format_version` to that contract's current version, `client` to the slug, `created` and `updated` to today, and both actor fields to the operator email. Write `None` in every unknown field.
+4. **Record signed order forms.** Add the client to `clients/README.md`. Hand each signed order form PDF the operator supplied to `update-contracted-products`, oldest first, which stores it as signed and writes `contracted-products.md`. When the client has signed none, write no `contracted-products.md`.
+5. **Lint.** Run `python3 scripts/check.py <slug>`. Fix mechanical formatting and add anything unresolved to the Setup Ledger.
+6. **Interview for the blanks.** Walk the Setup Ledger one entry at a time, asking the operator for the missing value with the evidence and a recommended approach. The operator answers, accepts the recommendation, or defers.
    - **On answer:** Write it into the document named by `Area`. If the entry has a client issue, apply the significance test in `formats/clients/decision-log.md`: when significant, append one row to `decision-log.md` whose `Source` is `issue #<n>` and whose `Area` matches the issue, and close it with `python3 scripts/client-issues.py close --client <slug> --number <n> --resolution "<what was decided and the row>"`; otherwise close it with `--no-decision` and a short reason. Update `updated` and `updated_by` on each file written.
    - **On defer:** Open a `Gap` client issue with `python3 scripts/client-issues.py open --client <slug> --kind Gap --area "<Area>" --role <owning role> --summary "<field>" --issue "<what is missing and why it matters>" --next-step "<who does what>"`, or keep the existing one, and record its number in the ledger.
    - Run `python3 scripts/check.py <slug>` after every write.
-6. **Write the setup report.** Write `tmp/setup-report-<slug>.md` listing every file written and the final outcome of each ledger entry. Run `python3 scripts/check.py`.
+7. **Write the setup report.** Write `tmp/setup-report-<slug>.md` listing every file written and the final outcome of each ledger entry. Run `python3 scripts/check.py`.
 
 ## Writes
 
 - `clients/<slug>/client.md`, `clients/<slug>/process-runs.md`, and `clients/<slug>/decision-log.md`.
 - `Gap` client issues in GitHub, only through `scripts/client-issues.py`.
-- `clients/<slug>/order-form.md`, and `order-form.pdf` when the operator supplies a signed copy.
+- `clients/<slug>/contracted-products.md` and `clients/<slug>/order-forms/`, only through `update-contracted-products`.
 - `clients/README.md`.
 - `tmp/setup-report-<slug>.md`.
 

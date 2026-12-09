@@ -1523,7 +1523,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-09
@@ -1583,16 +1583,21 @@ No clients exist yet. It becomes urgent with the first client who signs a second
 None
 
 ## Refined Requirement
-None
+Order forms exist in the repository only as signed PDFs at clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf, stored as signed (no redaction), never edited, renamed, or deleted, with no Markdown equivalent. An optional clients/<slug>/contracted-products.md (format clients/contracted-products version 1) holds # Contracted Products (Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source), # Ended Products (the same plus Ended | Ended By), and # Notes, translated from the PDFs by a new skill update-contracted-products (roles sales and customer-success-manager), which opens a Gap client issue with Area Contracted Products for a product missing from the catalog or a term the PDF does not state. What a client buys is a product everywhere: the decision-log Area Order Form becomes Contracted Products, and products-and-services wording becomes products. The catalog is one file per product at system/products/<slug>.md (format system/product version 1, with Pricing Models and Frequencies and no Status) listed in system/products/README.md; a retired product moves to archive/products/<slug>.md. The clients/order-form and system/products-and-services formats are retired. Decisions G1-G11 in the plan.
 
 ## Acceptance Criteria
-None
+- A test client with two signed PDFs, where the second replaces one line, passes check.py with the replaced line under Ended Products.
+- check.py fails on an unknown product, a Ceiling below Quantity, a missing cited PDF, an uncited PDF, a bad Renewal, a card number in the Markdown, and with --staged a modified or deleted stored PDF.
+- Product files are checked: slug equals filename, names and slugs unique across system/products/ and archive/products/, README inventory matches.
+- update-product writes one file per product and retires by moving to archive/products/; update-contracted-products exists with its roles and the Gap route; setup-client hands signed PDFs to it.
+- No live file outside history names order-form.md, products-and-services.md, or Area Order Form.
+- setup-scripts.py --check, check.py --all, and run-tests.py --full pass.
 
 ## Plan
-None
+tmp/backlog-plan-APP-0022-final.md
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Signed order forms are stored only as PDFs in clients/<slug>/order-forms/, as signed, with no Markdown copy and no redaction; contracted-products.md (new clients/contracted-products format, version 1) holds the current and ended product lines, each citing its PDF; the catalog is one file per product (new system/product format, version 1) under system/products/, with retired products moved to archive/products/. Retired: the clients/order-form and system/products-and-services formats. Changed: AGENTS.md (scope wording); formats/clients/decision-log.md (6, Area Contracted Products), client.md (6), formats/system/work-layer.md (4) with system/work-layer.md; formats/README.md; system/products/README.md (new), system/README.md, system/AGENTS.md, system/user-roles.md, system/external-systems.md (google-drive exception); archive/README.md; clients/AGENTS.md, clients/README.md; skills update-contracted-products (new), update-product, setup-client, setup-application, and .agents/skills/README.md; scripts/check.py (product catalog and contracted-products lints, PDF citation, --staged protection of stored PDFs, stale order-form references), scripts/tests/test_check.py, scripts/README.md; docs/build-any-ai-application.md. The overlap review renamed the skill from record-order-form to update-contracted-products (operator approved). The fresh-context review fixed seven wording gaps and added five tests.

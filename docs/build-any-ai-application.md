@@ -254,7 +254,7 @@ Processes, formats, skills, and scripts are the machinery of your factory. Share
 
 **Client (or Entity) Data** gives each customer, account, or project its own isolated folder under `clients/<slug>/` whose filenames mirror the format contracts in `formats/`:
 
-* `client.md` is the single source of truth for who the client is, and `order-form.md` (when the client has ordered products or services) is the single source of truth for what the client is owed and on what frequency. No other file restates those facts.
+* `client.md` is the single source of truth for who the client is, and `contracted-products.md` (once the client has signed an order form) is the single source of truth for what the client is owed and on what frequency, each line mapped to a product in `system/products/` and traced to its signed PDF. A signed order form is kept only as its PDF in `order-forms/`, stored as signed, with no Markdown copy. No other file restates those facts.
 * Domain foundation documents (such as personas, topics, style guides, or requirements) hold the grounded context for that client.
 * Active operational files (such as `current-plan.md`, `prior-plans/<YYYY-MM-DD>.md`, and produced deliverables) track the work moving through the stages defined in `process/`.
 * `process-runs.md` holds `# In Flight` and `# Completed`, tracking every run of a process from `process/` for this client: the process, its current stage, the responsible party (the owning role, the user who took it on, or `Automation`), and status notes.
@@ -370,13 +370,14 @@ formats/                    Format contracts (schemas) for every governed Markdo
 clients/                    One isolated subfolder per client or entity (clients/<slug>/)
   README.md                 How client folders are structured and operated
   AGENTS.md                 Tenant isolation and client-folder rules
-  <slug>/                   client.md, process-runs.md, decision-log.md, and order-form.md when ordered; client issues live in GitHub
+  <slug>/                   client.md, process-runs.md, decision-log.md, and contracted-products.md with order-forms/ (signed PDFs) once signed; client issues live in GitHub
 system/                     Application-wide shared records
   README.md                 Inventory of system records
   AGENTS.md                 Shared-data boundary and append-only rules for system/
   users.md                  People who use the application, by email, with their primary role and assigned clients
   user-roles.md             Operational roles (kept few), with the processes and tasks of each role
   external-systems.md       External systems and how agents should coordinate with them
+  products/                 The optional product catalog, one file per product (retired products move to archive/products/)
   application-backlog.md    Application changes held for later implementation
   source-backlog-reviews.md Reviews of another application's backlog and the verdict on each row
   management-checklist.md   Log of completed management reviews

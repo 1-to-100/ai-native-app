@@ -1,0 +1,75 @@
+# Format: clients/contracted-products (version 1)
+
+## Purpose
+
+The client's contracted products: every product line in force under the client's signed order forms, and every line that has ended, each traced to the signed order form PDF it came from. It is the single authority in the client folder for what the client is owed and when. A signed order form exists in the repository only as its PDF; this file is the translation of those PDFs into product lines, and it never restates a form as a whole. Skills that check delivery read this file directly. Version 1 replaced the retired one-record order form format.
+
+## Location
+
+`clients/<slug>/contracted-products.md`. Optional: it exists once the client's first signed order form is recorded by `update-contracted-products`. The signed PDFs sit beside it at `clients/<slug>/order-forms/<YYYY-MM-DD>-<kebab-name>.pdf`, where the date is the signed date. The format identifier is `clients/contracted-products`.
+
+## Header
+
+The client header defined in `formats/README.md` with `format: clients/contracted-products`, `format_version: 1`, and `client` equal to the folder slug.
+
+## Body
+
+```markdown
+# Contracted Products
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+# Ended Products
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source | Ended | Ended By |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+# Notes
+Anything the signed order forms state about the client's products that fits no column, or `None`.
+```
+
+`# Contracted Products` holds one row per product line in force, or the single line `None`. `# Ended Products` holds one row per line that has ended, or the single line `None`.
+
+- **Product** is the exact Name of a product in `system/products/`, or of one in `archive/products/` that a signed form named before it was retired; or `None` while the product is missing from the catalog, with an open `Gap` client issue.
+- **Specification** is the signed form's wording for the line, on one line with no pipe character. A form line that bundles several products is split into one row per product.
+- **Quantity** is a positive number per Frequency, or `None`. **Ceiling** is the contractual maximum per Frequency when the form sets one above Quantity, `—` when it equals Quantity, or `None`.
+- **Unit** is what one unit is, or `None`. **Unit Price** is `<amount> <ISO 4217 code>`, or `None`.
+- **Frequency** is a Display Name from Frequencies in `formats/system/product.md`, or `None`.
+- **Starts** and **Ends** are `YYYY-MM-DD`, or `None`; Ends is the term end for the line.
+- **Renewal** is a Display Name from Renewal Terms, or `None`. **Notice Days** is a whole number, or `None`.
+- **Source** is the file name of the signed PDF in `order-forms/` that put the line in its current form, such as `2026-11-03-first-order.pdf`.
+- **Ended** is the `YYYY-MM-DD` date the line ended. **Ended By** is the file name of the signed PDF that replaced or cancelled the line, or `Term End` when the line lapsed.
+
+## Rules
+
+- A signed order form is stored only as its PDF, at `clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf`, where the date is the signed date and `<name>` is lowercase kebab-case. It is stored exactly as signed, and it is never edited, renamed, or deleted. Unsigned drafts are not stored.
+- The signed PDF wins over any other source. `update-contracted-products` is the only skill that changes this file, and only from a signed PDF the operator gave it.
+- When a later signed form changes or cancels a line, the line moves to `# Ended Products` with `Ended` set and `Ended By` naming that PDF, and any replacing line is added to `# Contracted Products` with that PDF as its Source. When a line lapses at its Ends date without renewal, it moves with `Ended By` set to `Term End`. A row in `# Ended Products` is never edited or removed.
+- Never invent a product, price, term, or quantity. A value the PDF does not state, or a product the catalog does not hold, is `None`, and `update-contracted-products` opens a client issue in GitHub through `scripts/client-issues.py` with Kind `Gap` and Area `Contracted Products`. A missing product becomes a catalog product through `update-product`.
+- This file names no contact and no staff member. Contact details appear only in `client.md`.
+- Payment card or bank numbers never appear in this file.
+- Every PDF in `order-forms/` is the Source or Ended By of at least one row.
+
+## Vocabularies
+
+Renewal Terms:
+
+| Display Name | Meaning |
+| --- | --- |
+| Auto-Renew | Renews at term end unless cancelled. |
+| Manual Renewal | Renews only by a new agreement. |
+| Does Not Renew | Ends at term end. |
+
+Frequencies are defined in `formats/system/product.md`.
+
+## Checks
+
+- Client header with `format: clients/contracted-products`, `format_version: 1`, and `client` matching the folder name.
+- The `#` sections are exactly `# Contracted Products`, `# Ended Products`, and `# Notes`, in that order, each once.
+- Each table is `None` or has exactly the columns above.
+- Product is `None` or the Name of a product in `system/products/` or `archive/products/`. A product in `archive/products/` is allowed only on a row whose Source is not newer than the product's retirement, which `check.py` cannot see; `update-contracted-products` refuses a retired product on a new line.
+- Quantity is a positive number or `None`. Ceiling is `—`, `None`, or a number not below Quantity.
+- Unit Price is `None` or `<amount> <ISO 4217 code>`. Frequency and Renewal are `None` or Display Names. Starts, Ends, and Ended are `YYYY-MM-DD` (Ends may be `None`). Notice Days is `None` or a whole number.
+- Source names a PDF that exists in `order-forms/`. Ended By is `Term End` or names a PDF that exists in `order-forms/`.
+- Every file in `order-forms/` is a PDF named `<YYYY-MM-DD>-<name>.pdf` and is the Source or Ended By of at least one row.
+- With `--staged`, a PDF in `order-forms/` that is modified, renamed, or deleted is an error.
+- No cell or section contains a card or bank number.

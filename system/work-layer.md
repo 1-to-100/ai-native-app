@@ -1,7 +1,7 @@
 ---
 title: Work Layer
 format: system/work-layer
-format_version: 3
+format_version: 4
 created: 2026-12-02
 created_by: springer@1to100.com
 updated: 2026-12-09

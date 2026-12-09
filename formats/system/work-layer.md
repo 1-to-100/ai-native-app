@@ -1,4 +1,4 @@
-# Format: system/work-layer (version 3)
+# Format: system/work-layer (version 4)
 
 ## Purpose
 
@@ -12,7 +12,7 @@ Two directions apply. **Client issues** (missing facts, issues a client raises, 
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/work-layer` and `format_version: 3`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/work-layer` and `format_version: 4`. No `client` key.
 
 ## Body
 
@@ -59,7 +59,7 @@ When the sync runs.
 `## Issue Types` holds exactly three rows, in this order. `Client Issue` is native to GitHub: it is created by `scripts/client-issues.py`, with a title of `[<slug>] <Kind>: <Area> - <summary>`, and closes when `client-issues.py close` posts its Resolution comment. `In Flight Run` comes from a `# In Flight` row of a client's `process-runs.md`, with a title of `[<slug> #<id>] <Process>: <Stage>`, and closes when the row moves to `# Completed`. `Backlog Item` comes from an `# APP-NNNN` row of `system/application-backlog.md`, with a title of `[APP-NNNN] <Title>`, and closes when its status is `Done` or `Cancelled`.
 
 `## Client Issue Shape` states:
-- **Labels:** `client:<slug>`, `kind:<kind>` (the slug of a Client Issue Kinds Display Name), `area:<area>` (the slug of an Areas Display Name in `formats/clients/decision-log.md`), and `role:<slug>` (the owning role). A Display Name's slug is the name lowercased with each run of spaces or punctuation turned into one hyphen, so `Client Ask` is `kind:client-ask` and `Order Form` is `area:order-form`.
+- **Labels:** `client:<slug>`, `kind:<kind>` (the slug of a Client Issue Kinds Display Name), `area:<area>` (the slug of an Areas Display Name in `formats/clients/decision-log.md`), and `role:<slug>` (the owning role). A Display Name's slug is the name lowercased with each run of spaces or punctuation turned into one hyphen, so `Client Ask` is `kind:client-ask` and `Contracted Products` is `area:contracted-products`.
 - **Body:** `Issue:` and `Next Step:` lines, and for a Client Ask `Due:` (`YYYY-MM-DD`) and `Default:` lines.
 - **Closing:** one comment opening `Resolution:` that states what was decided, which document was written, and the decision-log row (`issue #<n>`), or opening `Resolution: No decision recorded:` with a reason, or `Resolution: Default applied:` for an ask whose due date passed.
 - **Project fields:** `Client`, `Kind`, `Area`, `Due`, and `Default`, and `Status` from Client Issue Statuses.
@@ -104,7 +104,7 @@ Client Issue Statuses:
 
 ## Checks
 
-- System header with `format: system/work-layer` and `format_version: 3`.
+- System header with `format: system/work-layer` and `format_version: 4`.
 - The `#` sections are `# Mode`, `# Division of Work`, `# Issues`, and `# Sync` in order, each holding the `##` fields listed above in order, none empty.
 - `## Status` is a Work Layer Status Display Name. `## Repository` is `None` or `owner/name`, and is `owner/name` when `Enabled`. `## Client Issues Project` is `None` or `owner/number`, and is `owner/number` when `Enabled`.
 - `## Issue Types` is a table with the columns `Type`, `Source`, `Title Format`, and `Closes When` and exactly the three types above, in order.

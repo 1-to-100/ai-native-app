@@ -1,4 +1,4 @@
-# Format: clients/decision-log (version 5)
+# Format: clients/decision-log (version 6)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The single log of decisions made for one client. It replaces any file-specific d
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/decision-log`, `format_version: 5`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/decision-log`, `format_version: 6`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -41,7 +41,7 @@ Areas:
 | Display Name | Target Document |
 | --- | --- |
 | Client | `clients/<slug>/client.md` |
-| Order Form | `clients/<slug>/order-form.md` |
+| Contracted Products | `clients/<slug>/contracted-products.md` and the signed PDFs in `clients/<slug>/order-forms/` |
 | Access | `clients/<slug>/client.md` (`# Notes` or connected services) |
 | Process | `clients/<slug>/` operational files |
 
@@ -49,7 +49,7 @@ A client issue's `area:` label is the slug of one of these Display Names (`syste
 
 ## Checks
 
-- Client header with `format: clients/decision-log`, `format_version: 5`, and `client` matching the folder name.
+- Client header with `format: clients/decision-log`, `format_version: 6`, and `client` matching the folder name.
 - The only `#` section is `# Decisions`, containing either `None` or a Markdown table with columns `#`, `Date`, `Area`, `Decision`, and `Source`.
 - The `#` column runs exactly 1 through the row count in file order, with no gap and no repeat, and `# Decisions` appears once. A defect in the log is always an error and is never reported as a warning.
 - `Date` is `YYYY-MM-DD`. `Area` is a valid Areas Display Name.

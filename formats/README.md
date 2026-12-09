@@ -16,7 +16,7 @@ The format identifier is the contract path relative to `formats/` without `.md`.
 | [`system/process.md`](system/process.md) | `process/<lifecycle-slug>.md` | `# Lifecycle Stage: <slug> (version N)` | lifecycle stage (one or more processes per file) |
 | [`system/users.md`](system/users.md) | `system/users.md` | System header | repository |
 | [`system/user-roles.md`](system/user-roles.md) | `system/user-roles.md` | System header | repository |
-| [`system/products-and-services.md`](system/products-and-services.md) | `system/products-and-services.md` (optional) | System header | repository |
+| [`system/product.md`](system/product.md) | `system/products/<slug>.md` (optional; retired products in `archive/products/`) | System header | product |
 | [`system/external-systems.md`](system/external-systems.md) | `system/external-systems.md` | System header | repository |
 | [`system/management-checklist.md`](system/management-checklist.md) | `system/management-checklist.md` | System header | repository |
 | [`system/work-layer.md`](system/work-layer.md) | `system/work-layer.md` | System header | repository |
@@ -27,7 +27,7 @@ The format identifier is the contract path relative to `formats/` without `.md`.
 | [`clients/client.md`](clients/client.md) | `clients/<slug>/client.md` | Client header | client |
 | [`clients/process-runs.md`](clients/process-runs.md) | `clients/<slug>/process-runs.md` | Client header | client |
 | [`clients/decision-log.md`](clients/decision-log.md) | `clients/<slug>/decision-log.md` | Client header | client |
-| [`clients/order-form.md`](clients/order-form.md) | `clients/<slug>/order-form.md` (optional) | Client header | client |
+| [`clients/contracted-products.md`](clients/contracted-products.md) | `clients/<slug>/contracted-products.md` (optional; signed PDFs in `clients/<slug>/order-forms/`) | Client header | client |
 
 When `setup-application` or `improve-process` adds a document type, the contract goes under `formats/system/`, `formats/clients/`, or `formats/external/` according to where the documents it governs live, and this table gains a row in the same change.
 

@@ -14,7 +14,7 @@ Repository-wide records that are shared across the application live here. Client
 | [`proactive-runs.md`](proactive-runs.md) | `system/proactive-runs` | The log of skills that ran on a schedule or trigger, how a person judged each result, and which stages are eligible to run proactively. |
 | [`question-journal.md`](question-journal.md) | `system/question-journal` | Operator questions that a skill did not already require, and the change that absorbed each one. |
 
-`products-and-services.md` (format `system/products-and-services`) is an optional record: the catalog of products and services the organization can sell. It is created through `setup-application` and, once present, gains a row in the table above.
+[`products/`](products/README.md) (format `system/product`) is the optional product catalog: one file per product the organization sells, listed in `products/README.md`. Products are added, edited, and retired through `update-product`; a retired product moves to `archive/products/`.
 
 ## Adding a record
 

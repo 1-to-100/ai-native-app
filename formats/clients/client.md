@@ -1,4 +1,4 @@
-# Format: clients/client (version 5)
+# Format: clients/client (version 6)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The authoritative record for one client or primary business entity: who they are
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 5`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 6`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -44,13 +44,13 @@ The core problem this client is solving or hired us to address, in their own ter
 How the client or engagement addresses that problem. Write `None` when not yet captured.
 
 # Notes
-Approval rules, exclusions, and anything negotiated for this client that does not belong in another section, or in `order-form.md`. Write `None` when there is nothing to record.
+Approval rules, exclusions, and anything negotiated for this client that does not belong in another section, or in `contracted-products.md`. Write `None` when there is nothing to record.
 ```
 
 ## Rules
 
-- `client.md` is the single authority for client identity inside `clients/<slug>/`. What the client is owed, and when, lives in `order-form.md`.
-- Contact details appear only here and in `order-form.md`, never in other documents.
+- `client.md` is the single authority for client identity inside `clients/<slug>/`. What the client is owed, and when, lives in `contracted-products.md`, translated from the signed order form PDFs in `order-forms/`.
+- Contact details appear only here, never in other documents.
 - Payment card or bank numbers must never appear in `client.md`.
 - Any section left `None` during onboarding must have a matching open client issue in GitHub, opened through `scripts/client-issues.py` with Kind `Gap` and Area `Client`. `check.py` cannot see GitHub, so `setup-client` enforces this rule.
 - `setup-application` and `improve-process` may extend this format with domain-specific sections by bumping `format_version` and updating `scripts/check.py`.
@@ -61,7 +61,7 @@ None in the base format. Domain-specific vocabularies are added when `setup-appl
 
 ## Checks
 
-- Client header with `format: clients/client`, `format_version: 5`, and `client` matching the parent folder name.
+- Client header with `format: clients/client`, `format_version: 6`, and `client` matching the parent folder name.
 - All five `#` sections (`# General Information`, `# Business Overview`, `# Business Problem`, `# Solution`, `# Notes`) and their `##` subsections are present in exact order.
 - `## Contact` holds two bullets (`- Name: ...` and `- Email: ...`) with a valid email address, or `None` when tracked as an open issue.
 - `## Engagement Started` is `YYYY-MM-DD` or `None`.

@@ -4,7 +4,7 @@ format: system/user-roles
 format_version: 3
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-02
+updated: 2026-12-09
 updated_by: springer@1to100.com
 ---
 
@@ -24,9 +24,9 @@ Active
 ## Display Name
 Sales Representative
 ## Purpose
-Works with customers to define their entitlements: the products and services they purchase.
+Works with customers to define their entitlements: the products they purchase.
 ## Core Tasks
-Develop customer proposals from the product and service catalog; prepare and agree order forms with customers; record what each customer has purchased.
+Develop customer proposals from the product catalog; prepare and agree order forms with customers; record each signed order form in the customer's contracted products.
 ## Processes
 None
 ## Status
@@ -36,9 +36,9 @@ Active
 ## Display Name
 Customer Success Manager
 ## Purpose
-Manages a customer on an ongoing basis and manages the delivery of the purchased services to them.
+Manages a customer on an ongoing basis and manages the delivery of the products they purchased.
 ## Core Tasks
-Onboard customers; keep client records current; resolve open issues; check delivery against the customer's order form; help the customer's team connect their systems.
+Onboard customers; keep client records current; resolve open issues; check delivery against the customer's contracted products; help the customer's team connect their systems.
 ## Processes
 None
 ## Status
