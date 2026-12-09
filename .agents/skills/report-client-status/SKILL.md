@@ -14,7 +14,7 @@ Use this skill before a client meeting, a handoff, or a check-in to see the whol
 ## Boundaries
 
 - **Entry.** `clients/<slug>/` exists with `process-runs.md` created by `setup-client`.
-- **Work layer disabled.** `system/work-layer.md` is `Disabled`. Stop and point the operator to `setup-application`; the client's issues cannot be read.
+- **Work layer disabled.** `system/work-layer.md` is `Disabled`. Stop and point the operator to `setup-application`; the client's issues cannot be read. This does not apply to a named practice client, whose issues are local.
 - **Graduation.** The overview has been presented in chat and written to `tmp/report-client-status-<slug>.md`. No governed file changed.
 - **Nothing in flight.** `# In Flight` is `None`. Say so, still report the open issues and recent completions, and stop.
 - **Unknown client.** The slug is not a folder under `clients/`. Stop and ask the operator to pick a listed slug.
@@ -23,7 +23,7 @@ Use this skill before a client meeting, a handoff, or a check-in to see the whol
 
 ## Inputs
 
-- A client slug. If omitted, list the folders under `clients/` and ask the operator to pick one. Never guess.
+- A client slug. If omitted, list the folders under `clients/` other than practice clients (`practice-*`) and ask the operator to pick one. Never guess. A practice client is reported only when its slug is named, as in `train-me practice`; its issues come from the local practice store through the same `client-issues.py` calls.
 
 ## Reads
 

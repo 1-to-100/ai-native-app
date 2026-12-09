@@ -1,0 +1,134 @@
+[
+  {
+    "number": 1,
+    "title": "[practice-new-client] Gap: Client - Business Overview not yet captured",
+    "body": "Issue: # Business Overview in client.md is None.\nNext Step: customer-success-manager asks the client in the kickoff call",
+    "state": "OPEN",
+    "labels": [
+      {
+        "name": "client:practice-new-client"
+      },
+      {
+        "name": "kind:gap"
+      },
+      {
+        "name": "area:client"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/1",
+    "comments": []
+  },
+  {
+    "number": 2,
+    "title": "[practice-new-client] Gap: Client - Business Problem not yet captured",
+    "body": "Issue: # Business Problem in client.md is None.\nNext Step: customer-success-manager asks the client in the kickoff call",
+    "state": "OPEN",
+    "labels": [
+      {
+        "name": "client:practice-new-client"
+      },
+      {
+        "name": "kind:gap"
+      },
+      {
+        "name": "area:client"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/2",
+    "comments": []
+  },
+  {
+    "number": 3,
+    "title": "[practice-new-client] Gap: Client - Solution not yet captured",
+    "body": "Issue: # Solution in client.md is None.\nNext Step: customer-success-manager asks the client in the kickoff call",
+    "state": "OPEN",
+    "labels": [
+      {
+        "name": "client:practice-new-client"
+      },
+      {
+        "name": "kind:gap"
+      },
+      {
+        "name": "area:client"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/3",
+    "comments": []
+  },
+  {
+    "number": 4,
+    "title": "[practice-new-client] Gap: Client - Engagement start date unknown",
+    "body": "Issue: ## Engagement Started in client.md is None.\nNext Step: customer-success-manager confirms the start date with the client",
+    "state": "OPEN",
+    "labels": [
+      {
+        "name": "client:practice-new-client"
+      },
+      {
+        "name": "kind:gap"
+      },
+      {
+        "name": "area:client"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/4",
+    "comments": []
+  },
+  {
+    "number": 5,
+    "title": "[practice-new-client] Gap: Client - Organization name unknown",
+    "body": "Issue: ## Organization in client.md is None.\nNext Step: customer-success-manager confirms the organization name with the client",
+    "state": "OPEN",
+    "labels": [
+      {
+        "name": "client:practice-new-client"
+      },
+      {
+        "name": "kind:gap"
+      },
+      {
+        "name": "area:client"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/5",
+    "comments": []
+  },
+  {
+    "number": 6,
+    "title": "[practice-new-client] Gap: Client - Website unknown",
+    "body": "Issue: ## Website in client.md is None.\nNext Step: customer-success-manager asks the client whether they have a website",
+    "state": "OPEN",
+    "labels": [
+      {
+        "name": "client:practice-new-client"
+      },
+      {
+        "name": "kind:gap"
+      },
+      {
+        "name": "area:client"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/6",
+    "comments": []
+  }
+]

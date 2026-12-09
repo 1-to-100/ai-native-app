@@ -1,0 +1,94 @@
+[
+  {
+    "number": 1,
+    "title": "[practice-established-client] Client Ask: Client - Preferred check-in day",
+    "body": "Issue: Which weekday suits the weekly check-in?\nNext Step: client answers\nDue: 2026-09-05\nDefault: Tuesday",
+    "state": "CLOSED",
+    "labels": [
+      {
+        "name": "client:practice-established-client"
+      },
+      {
+        "name": "kind:client-ask"
+      },
+      {
+        "name": "area:client"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/1",
+    "comments": [
+      "Resolution: The client chose Tuesday."
+    ]
+  },
+  {
+    "number": 2,
+    "title": "[practice-established-client] Client Issue: Contracted Products - What counts as one unit",
+    "body": "Issue: The order form does not define one unit of onboarding.\nNext Step: customer-success-manager confirms with the client",
+    "state": "CLOSED",
+    "labels": [
+      {
+        "name": "client:practice-established-client"
+      },
+      {
+        "name": "kind:client-issue"
+      },
+      {
+        "name": "area:contracted-products"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/2",
+    "comments": [
+      "Resolution: One active location is one unit."
+    ]
+  },
+  {
+    "number": 3,
+    "title": "[practice-established-client] Gap: Contracted Products - Onboarding product missing from catalog",
+    "body": "Issue: The signed order form names a guided onboarding product the catalog does not hold, so Product is None.\nNext Step: sales proposes the product for the catalog",
+    "state": "OPEN",
+    "labels": [
+      {
+        "name": "client:practice-established-client"
+      },
+      {
+        "name": "kind:gap"
+      },
+      {
+        "name": "area:contracted-products"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/3",
+    "comments": []
+  },
+  {
+    "number": 4,
+    "title": "[practice-established-client] Client Ask: Client - Second location start date",
+    "body": "Issue: When does the client's second location start onboarding?\nNext Step: client answers\nDue: 2026-12-18\nDefault: 2027-01-05",
+    "state": "OPEN",
+    "labels": [
+      {
+        "name": "client:practice-established-client"
+      },
+      {
+        "name": "kind:client-ask"
+      },
+      {
+        "name": "area:client"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/4",
+    "comments": []
+  }
+]

@@ -20,6 +20,10 @@ Common options: --dry-run (print the gh calls that would change GitHub, change n
 It refuses when the work layer is Disabled, when a value breaks the shape, when text holds a credential or a
 personal contact detail, and when an issue does not carry the named client's label. It never deletes an
 issue and never writes a repository file. The GH_BIN variable names the gh executable (default `gh`).
+
+A practice client (slug `practice-*`, used by `train-me practice`) never reaches GitHub: its issues live in a
+local store, tmp/practice-issues/<slug>.json (git-ignored), seeded from scripts/practice-issues/<slug>.json and
+reseeded by scripts/reset-practice-clients.py. The work layer need not be Enabled for a practice client.
 Uses only the standard library.
 """
 
@@ -225,6 +229,77 @@ class Gh:
         return warnings
 
 
+PRACTICE_PREFIX = "practice-"
+
+
+class PracticeGh(Gh):
+    """Serves a practice client's issues from a local JSON store instead of GitHub, emulating the gh calls used here."""
+
+    def __init__(self, root: Path, slug: str, dry_run: bool) -> None:
+        super().__init__("practice/local", "practice", "0", dry_run)
+        self.store = root / "tmp" / "practice-issues" / f"{slug}.json"
+        seed = root / "scripts" / "practice-issues" / f"{slug}.json"
+        if not self.store.is_file():
+            if not seed.is_file():
+                raise Refused(f"practice client {slug!r} has no issue seed in scripts/practice-issues/{slug}.json")
+            self.store.parent.mkdir(parents=True, exist_ok=True)
+            self.store.write_text(seed.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def _load(self) -> list[dict]:
+        return json.loads(self.store.read_text(encoding="utf-8") or "[]")
+
+    def _save(self, issues: list[dict]) -> None:
+        self.store.write_text(json.dumps(issues, indent=2) + "\n", encoding="utf-8")
+
+    def set_fields(self, url: str, values: dict[str, str]) -> list[str]:
+        """The local store has no Client Issues project; the fields live in the issue's body and labels."""
+        return []
+
+    @staticmethod
+    def _opt(args: tuple[str, ...], name: str) -> list[str]:
+        return [args[i + 1] for i, arg in enumerate(args[:-1]) if arg == name]
+
+    def run(self, *args: str, mutate: bool = False) -> str:
+        if mutate and self.dry_run:
+            print("DRY-RUN practice " + " ".join(args))
+            return ""
+        issues = self._load()
+        verb = args[:2]
+        if args[:1] == ("label",) or args[:1] == ("project",):
+            return "{}"
+        if verb == ("issue", "list"):
+            label = self._opt(args, "--label")[0]
+            state = self._opt(args, "--state")[0].upper()
+            found = [i for i in issues if any(l["name"] == label for l in i["labels"]) and state in {"ALL", i["state"]}]
+            return json.dumps(found)
+        number = args[2] if len(args) > 2 else ""
+        match = next((i for i in issues if str(i["number"]) == number), None)
+        if verb == ("issue", "view"):
+            return json.dumps(match or {})
+        if verb == ("issue", "create"):
+            new = max((i["number"] for i in issues), default=0) + 1
+            issues.append({"number": new, "title": self._opt(args, "--title")[0], "body": self._opt(args, "--body")[0],
+                           "state": "OPEN", "labels": [{"name": n} for n in self._opt(args, "--label")],
+                           "url": f"practice://issues/{new}", "comments": []})
+            self._save(issues)
+            return f"practice://issues/{new}\n"
+        if match is None:
+            raise RuntimeError(f"practice issue #{number} does not exist")
+        if verb == ("issue", "edit"):
+            match["body"] = self._opt(args, "--body")[0]
+            removed = set(self._opt(args, "--remove-label"))
+            match["labels"] = [l for l in match["labels"] if l["name"] not in removed]
+            match["labels"] += [{"name": n} for n in self._opt(args, "--add-label")]
+        elif verb == ("issue", "comment"):
+            match.setdefault("comments", []).append(self._opt(args, "--body")[0])
+        elif verb == ("issue", "close"):
+            match["state"] = "CLOSED"
+        else:
+            raise RuntimeError(f"practice store does not support {' '.join(args[:2])}")
+        self._save(issues)
+        return ""
+
+
 def project_values(slug: str, kind: str, area: str, fields: dict[str, str], closed: bool) -> dict[str, str]:
     status = "Closed" if closed else ("Waiting on Client" if kind == "Client Ask" else "Open")
     return {"Client": slug, "Kind": kind, "Area": area, "Due": fields.get("Due", ""),
@@ -423,8 +498,11 @@ def main(argv: list[str]) -> int:
                 raise Refused("--today must be YYYY-MM-DD") from None
         if command not in {"list", "open", "update", "close", "remind"}:
             raise Refused(f"unknown command {command!r}; use list, open, update, close, or remind")
-        repo, owner, project = work_layer()
-        gh = Gh(repo, owner, project, "dry-run" in flags)
+        if values.get("client", "").startswith(PRACTICE_PREFIX):
+            gh: Gh = PracticeGh(root, values["client"], "dry-run" in flags)
+        else:
+            repo, owner, project = work_layer()
+            gh = Gh(repo, owner, project, "dry-run" in flags)
         if command == "list":
             return cmd_list(gh, values)
         if command == "open":

@@ -397,7 +397,7 @@ The user approves the connection in the agent environment.
 """,
     )
     readme = repo / "clients" / "README.md"
-    readme.write_text(readme.read_text(encoding="utf-8").replace("`None`", "`acme`"), encoding="utf-8")
+    readme.write_text(readme.read_text(encoding="utf-8").replace("| --- | --- | --- |\n", "| --- | --- | --- |\n| `acme` | Acme | Active |\n", 1), encoding="utf-8")
 
 
 class CheckTests(unittest.TestCase):
@@ -522,6 +522,117 @@ class CheckTests(unittest.TestCase):
         ext.write_text(ext.read_text(encoding="utf-8").replace("| Step | Roles | Check | Fills |", "| Step | Check | Roles | Fills |", 1), encoding="utf-8")
         self.assertIn("table columns must be ['Step', 'Roles', 'Check', 'Fills']", run_check(self.repo).stdout)
 
+    def test_practice_clients_pass_and_skip_the_account_owner_check(self) -> None:
+        out = run_check(self.repo, "--all").stdout
+        self.assertIn("0 error(s)", out, out)
+        self.assertNotIn("practice-new-client' has no Active user", out)
+
+    def test_practice_client_owner_role_must_still_be_a_role(self) -> None:
+        path = self.repo / "clients" / "practice-new-client" / "client.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("## Owner Role\ncustomer-success-manager", "## Owner Role\nghost-role", 1), encoding="utf-8")
+        self.assertIn("'ghost-role' is not a role in system/user-roles.md", run_check(self.repo, "practice-new-client").stdout)
+
+    def test_practice_slug_is_never_assigned_to_a_user(self) -> None:
+        populate(self.repo)
+        users = self.repo / "system" / "users.md"
+        users.write_text(users.read_text(encoding="utf-8").replace("## Assigned Clients\n- acme\n", "## Assigned Clients\n- acme\n- practice-new-client\n", 1), encoding="utf-8")
+        self.assertIn("'practice-new-client' is a practice client and is never assigned", run_check(self.repo).stdout)
+
+    def test_real_client_must_not_reference_a_practice_client(self) -> None:
+        populate(self.repo)
+        path = self.repo / "clients" / "acme" / "client.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("# Notes\nNone", "# Notes\nLike practice-established-client.", 1), encoding="utf-8")
+        self.assertIn("a real client must not reference practice client 'practice-established-client'", run_check(self.repo, "acme").stdout)
+
+    def _git_repo(self) -> None:
+        for args in (["init", "-q"], ["add", "-A"], ["-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "base"]):
+            subprocess.run(["git", *args], cwd=self.repo, check=True, capture_output=True)
+
+    def test_staged_practice_change_warns(self) -> None:
+        self._git_repo()
+        path = self.repo / "clients" / "practice-new-client" / "client.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("America/Chicago", "America/New_York"), encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=self.repo, check=True)
+        self.assertIn("staged practice-client changes", run_check(self.repo, "--staged").stdout)
+
+    def test_reset_restores_only_practice_clients(self) -> None:
+        populate(self.repo)
+        self._git_repo()
+        kept = {}
+        for name in ("clients/acme/client.md", "system/users.md"):
+            path = self.repo / name
+            path.write_text(path.read_text(encoding="utf-8") + "\nkept edit\n", encoding="utf-8")
+            kept[path] = path.read_bytes()
+        added = self.repo / "clients" / "acme" / "new-file.txt"
+        added.write_text("kept\n", encoding="utf-8")
+        kept[added] = added.read_bytes()
+        removed = self.repo / "clients" / "practice-established-client"
+        shutil.rmtree(removed)
+        practice = self.repo / "clients" / "practice-new-client" / "client.md"
+        original = practice.read_text(encoding="utf-8")
+        practice.write_text(original + "\nedited\n", encoding="utf-8")
+        extra = self.repo / "clients" / "practice-new-client" / "stray.md"
+        extra.write_text("stray\n", encoding="utf-8")
+        other = self.repo / "README.md"
+        other.write_text(other.read_text(encoding="utf-8") + "\nkept\n", encoding="utf-8")
+        result = subprocess.run(["python3", str(ROOT / "scripts" / "reset-practice-clients.py"), "--root", str(self.repo)],
+                                text=True, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(practice.read_text(encoding="utf-8"), original)
+        self.assertFalse(extra.exists())
+        self.assertTrue(other.read_text(encoding="utf-8").endswith("kept\n"))
+        self.assertTrue((self.repo / "tmp" / "practice-issues" / "practice-new-client.json").is_file())
+        self.assertTrue((removed / "client.md").is_file())
+        for path, data in kept.items():
+            self.assertEqual(path.read_bytes(), data, path)
+
+    def test_practice_issues_use_the_local_store_without_github(self) -> None:
+        env = dict(os.environ, GH_BIN="/nonexistent/gh")
+        def issues(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(["python3", str(ROOT / "scripts" / "client-issues.py"), *args, "--root", str(self.repo)],
+                                  text=True, capture_output=True, check=False, env=env)
+        listed = issues("list", "--client", "practice-new-client")
+        self.assertEqual(listed.returncode, 0, listed.stdout)
+        self.assertIn("Business Overview not yet captured", listed.stdout)
+        opened = issues("open", "--client", "practice-new-client", "--kind", "Gap", "--area", "Client",
+                        "--summary", "Time zone unconfirmed", "--issue", "Time zone is a guess.", "--next-step", "customer-success-manager asks")
+        self.assertEqual(opened.returncode, 0, opened.stdout)
+        self.assertIn("issue #7", opened.stdout)
+        closed = issues("close", "--client", "practice-new-client", "--number", "7", "--resolution", "No website.", "--no-decision")
+        self.assertEqual(closed.returncode, 0, closed.stdout)
+        store = json.loads((self.repo / "tmp" / "practice-issues" / "practice-new-client.json").read_text(encoding="utf-8"))
+        self.assertEqual(store[-1]["state"], "CLOSED")
+        refused = issues("list", "--client", "acme")
+        self.assertIn("REFUSED", refused.stdout)
+        self.assertIn("needs --due and --default", issues("open", "--client", "practice-new-client", "--kind", "Client Ask", "--area", "Client",
+                                                          "--summary", "x", "--issue", "y", "--next-step", "z").stdout)
+        self.assertIn("has no Due or Default", issues("open", "--client", "practice-new-client", "--kind", "Gap", "--area", "Client",
+                                                      "--summary", "x", "--issue", "y", "--next-step", "z", "--due", "2026-12-20").stdout)
+        self.assertIn("contact detail", issues("open", "--client", "practice-new-client", "--kind", "Gap", "--area", "Client",
+                                               "--summary", "x", "--issue", "mail x@example.com", "--next-step", "z").stdout)
+        self.assertIn("is not an issue of client", issues("close", "--client", "practice-established-client", "--number", "7",
+                                                          "--resolution", "x", "--no-decision").stdout)
+        unseeded = self.repo / "clients" / "practice-unseeded"
+        shutil.copytree(self.repo / "clients" / "practice-new-client", unseeded)
+        self.assertIn("has no issue seed", issues("list", "--client", "practice-unseeded").stdout)
+        self.assertFalse((self.repo / "tmp" / "practice-issues" / "practice-unseeded.json").exists())
+
+    def test_sync_skips_practice_clients(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        runs = self.repo / "clients" / "practice-new-client" / "process-runs.md"
+        runs.write_text(runs.read_text(encoding="utf-8").replace(
+            "# In Flight\nNone",
+            "# In Flight\n| # | Opened | Process | Stage | Responsible | Updated | Status Notes |\n| --- | --- | --- | --- | --- | --- | --- |\n"
+            "| 1 | 2026-12-09 | Lead Qualification | Stage 1: Qualify | operator | 2026-12-09 | Practice. |", 1), encoding="utf-8")
+        self.assertIn("0 error(s)", run_check(self.repo, "practice-new-client").stdout)
+        log, _ = self._fake_gh()
+        result = self._sync()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        calls = log.read_text(encoding="utf-8")
+        self.assertNotIn("practice-", calls)
+        self.assertIn("[acme #2]", calls)
+
     def test_external_system_requires_data_mapping(self) -> None:
         path = self.repo / "system" / "external-systems.md"
         record = (
@@ -628,14 +739,14 @@ class CheckTests(unittest.TestCase):
     def test_standard_run_skips_unchanged_clients(self) -> None:
         self._commit_baseline()
         out = run_check(self.repo).stdout
-        self.assertIn("scope: framework and 0 of 1 client folder(s)", out)
+        self.assertIn("scope: framework and 0 of 3 client folder(s)", out)
 
     def test_standard_run_checks_changed_client_only_when_it_changes(self) -> None:
         self._commit_baseline()
         path = self.repo / "clients" / "acme" / "client.md"
         path.write_text(path.read_text(encoding="utf-8") + "\n# Stray\n", encoding="utf-8")
         standard = run_check(self.repo)
-        self.assertIn("1 of 1 client folder(s)", standard.stdout)
+        self.assertIn("1 of 3 client folder(s)", standard.stdout)
         self.assertEqual(standard.returncode, 1)
         self.assertEqual(run_check(self.repo, "--framework").returncode, 0)
         self.assertEqual(run_check(self.repo, "--all").returncode, 1)
@@ -646,7 +757,7 @@ class CheckTests(unittest.TestCase):
         path = self.repo / "formats" / "clients" / "decision-log.md"
         path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
         out = run_check(self.repo).stdout
-        self.assertIn("1 of 1 client folder(s) (formats/clients/decision-log.md changed and every client lints against it)", out)
+        self.assertIn("3 of 3 client folder(s) (formats/clients/decision-log.md changed and every client lints against it)", out)
 
     def test_all_run_prints_no_scope_line(self) -> None:
         populate(self.repo)

@@ -16,12 +16,12 @@ Use this skill when a person asks what they should work on next. It reads the us
 - **Entry.** The user is an `Active` record in `system/users.md` with an `Active` primary role. At least one lifecycle stage file exists in `process/`, or the skill stops with nothing to offer.
 - **Graduation.** Every step the user took on has been executed to its stage's graduation criteria or handed back with a status note, each touched `process-runs.md` reflects the result, and `python3 scripts/check.py <slug>` passes for every client written.
 - **Nothing matches.** No in-flight row across the user's assigned clients sits on a stage that the user's role owns or backs up, and none is already assigned to the user. Report that, mention how many open client issues each assigned client has and any ask `client-issues.py remind` flags, and stop.
-- **Work layer disabled.** `system/work-layer.md` is `Disabled`. Stop and point the operator to `setup-application`; client work needs client issues in GitHub.
-- **No assigned clients.** The user's `## Assigned Clients` is `None`. Stop and say the user has no client access.
+- **Work layer disabled.** `system/work-layer.md` is `Disabled`. Stop and point the operator to `setup-application`; client work needs client issues in GitHub. This does not apply when the user named a practice client, whose issues are local.
+- **No assigned clients.** The user's `## Assigned Clients` is `None`. Stop and say the user has no client access, unless the user named a practice client.
 - **Unknown user.** The email is not in `system/users.md`. Stop and point the operator to `setup-user`.
 - **Automation stage.** An in-flight row whose current stage is Automation-owned is reported for information and never offered to a person.
 - **Handed back.** The user stops a step before graduation. The row keeps the user as `Responsible` with a `Status Notes` entry saying where it stopped, so the next session resumes there.
-- Client work reads only the clients listed in this user's `## Assigned Clients`. Other client slugs on user records are never read or recited.
+- Client work reads only the clients listed in this user's `## Assigned Clients`, or the one practice client the user named. Other client slugs on user records are never read or recited.
 
 ## Inputs
 
@@ -40,8 +40,8 @@ Use this skill when a person asks what they should work on next. It reads the us
 
 ## Procedure
 
-1. **Resolve the user.** Confirm the email is an `Active` record in `system/users.md`. Note the `## Primary Role` and the `## Assigned Clients`. Stop on the Unknown user, Work layer disabled, or No assigned clients boundary.
-2. **Scan the assigned clients.** For each slug in `## Assigned Clients`, read `clients/<slug>/process-runs.md` `# In Flight`, and run `python3 scripts/client-issues.py remind --client <slug>`. Read the client's `## Engagement Status` and `# Pause` in `client.md`. While the client is `Paused`, skip each In Flight row whose process is not listed under `## Continuing Processes`; its open client issues continue. From the pause's `## Resumes` date, offer the client's account owner the decision through `update-client-engagement` in `resume` mode: resume, extend, or exit. For each remaining row, open the cited process in `process/` and its current stage's `#### Owner`. Classify the row as:
+1. **Resolve the user.** Confirm the email is an `Active` record in `system/users.md`. Note the `## Primary Role` and the `## Assigned Clients`. Stop on the Unknown user, Work layer disabled, or No assigned clients boundary; the last two do not apply when the user named a practice client (`practice-*`).
+2. **Scan the assigned clients.** A practice client (`clients/practice-*/`, used by `train-me practice`) is never assigned and never scanned; it is worked on only when the user names its slug, and then it is scanned alone. For each slug in `## Assigned Clients` (or the one practice slug the user named), read `clients/<slug>/process-runs.md` `# In Flight`, and run `python3 scripts/client-issues.py remind --client <slug>`. Read the client's `## Engagement Status` and `# Pause` in `client.md`. While the client is `Paused`, skip each In Flight row whose process is not listed under `## Continuing Processes`; its open client issues continue. From the pause's `## Resumes` date, offer the client's account owner the decision through `update-client-engagement` in `resume` mode: resume, extend, or exit. For each remaining row, open the cited process in `process/` and its current stage's `#### Owner`. Classify the row as:
    - **Mine** when `Responsible` is this user's email.
    - **Owner match** when `Responsible` is a role slug and the user's primary role is the first role under `#### Owner`.
    - **Backup match** when the user's primary role is a later role under `#### Owner`.
@@ -66,7 +66,7 @@ The user has no assigned clients, is unknown, or nothing matches their role; or 
 ## Never
 
 - Never guess the user, the role, or which step to take on.
-- Never read or recite a client the user is not assigned, and never compare clients.
+- Never read or recite a client the user is not assigned, and never compare clients. The one exception is a practice client the user names, which is fictional.
 - Never offer an Automation-owned stage to a person.
 - Never advance a row past a stage whose graduation criteria are not met.
 - Never invent a client fact to satisfy entry or graduation criteria. Write `None` and open a `Gap` client issue for that client through `scripts/client-issues.py`.

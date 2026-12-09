@@ -1375,7 +1375,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-09
@@ -1432,19 +1432,22 @@ There are no users to train yet. It becomes urgent when the first new user joins
 None
 
 ## Refined Requirement
-None
+train-me teaches each learner only their own actions and decisions; format concepts, scripts, and verification only to the System Administrator. A practice mode (train-me practice [role], also offered at the close of a run) derives its sequence live from the role's skills and two committed fictional practice clients (clients/practice-new-client, clients/practice-established-client), with the agent playing the client from their records and labelling replies simulated; progress in tmp/train-me-<email-slug>.md. Practice client issues are served by client-issues.py from a local git-ignored store seeded from scripts/practice-issues/, never GitHub; sync-github.py skips practice clients. scripts/reset-practice-clients.py (train-me practice reset) restores only clients/practice-* and reseeds the store. check.py errors when a user or a real client names a practice slug, exempts practice clients from the account-owner warning, and warns on staged practice changes. find-next-steps and report-client-status use a practice client only when named. Decisions L1-L8 in the plan.
 
 ## Acceptance Criteria
-None
+- A Customer Success Manager train-me run teaches no script, check, or format convention; a System Administrator run still covers them.
+- Both practice clients pass check.py; client-issues.py lists practice issues with no GitHub; sync-github.py mirrors no practice run.
+- check.py errors on a user assigned a practice slug and warns on staged practice changes; reset restores only clients/practice-*.
+- setup-scripts.py --check, check.py --all, and run-tests.py --full pass.
 
 ## Plan
-None
+tmp/backlog-plan-APP-0020.md
 
 ## Dependencies
 None
 
 ## Resolution
-None
+train-me now teaches only the learner's own actions and decisions, with format concepts, scripts, and verification for the System Administrator only, and gains practice [role] and practice reset modes. Two fictional practice clients (clients/practice-new-client, clients/practice-established-client with a fictional signed order form PDF) ship with local issue seeds in scripts/practice-issues/. client-issues.py serves practice slugs from a git-ignored local store; sync-github.py skips them; the new scripts/reset-practice-clients.py restores only committed practice folders and reseeds the store. check.py errors when a user or real client names a practice slug, skips only the no-owner warning for practice clients, and warns on staged practice changes. find-next-steps and report-client-status use a practice client only when named. Changed: .agents/skills/train-me, find-next-steps, report-client-status, setup-application, improve-process, .agents/skills/README.md; clients/AGENTS.md, clients/README.md, clients/practice-*/ (new); scripts/check.py, client-issues.py, sync-github.py, reset-practice-clients.py (new), practice-issues/ (new), tests, scripts/README.md; docs/build-any-ai-application.md. The template has no client process yet, so practice clients have no in-flight runs; the catalog is empty, so the practice product line is None with a Gap. The fresh-context review fixed ten gaps, including the System Administrator topics, refusals, practice Gaps, and the owner-role check.
 
 # APP-0021
 ## Title

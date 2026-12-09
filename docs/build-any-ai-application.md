@@ -334,7 +334,7 @@ These skills operate the shared records in `system/` and the client decision pat
 
 * `setup-user` is the front end for setting up a person: it adds or edits them, records their assigned clients in `system/users.md`, and has the operator validate that the external accounts the person needs exist in every listed system. `remove-user` is its complement: it retires the person (the record is never deleted), clears their assigned clients, hands over owned external systems and in-flight work, and has the operator confirm each external account is removed.
 * `setup-my-account` checks one user's own account and fixes only what is missing, so it can be run at any time: their connections, the `## User Setup` steps in `system/external-systems.md` their role needs (recording Google Calendar booking links of 15, 30, and 60 minutes in `system/users.md` `## Booking Links`), and a scheduled task in the agent environment for every Recurring stage their role supervises and a reminder for every Management process their role owns. A scheduled run never asks a question; it skips the client and says why in its proposed change. It does not repeat the shared administration `setup-application` already completed, and it does not store secrets.
-* `train-me` teaches one user the application scope, their recorded role, the format concepts, the processes, and the operating rules those contracts depend on.
+* `train-me` teaches one user the application scope, their recorded role, and only the actions they take and the decisions they make; format concepts, scripts, and verification are taught only to the System Administrator. `train-me practice [role]` lets a learner run their role's skills on the fictional practice clients in `clients/practice-*/`, with the agent playing the client from those records and labelling each reply simulated; the sequence is derived at request time, practice issues stay in a local store and never reach GitHub, and `train-me practice reset` (`scripts/reset-practice-clients.py`) restores them. `setup-application` and `improve-process` keep the practice clients current as processes are added.
 * `add-to-backlog` interviews the operator until the request is fully specified, then records it as a later application change with a typed request. `process-backlog` triages the whole backlog with the operator, then plans, implements through `improve-process`, reviews, closes, and commits each accepted item in turn.
 * `review-source-backlog` asks for the path of another application's backlog, gives each of its rows a verdict (Adopt, Not Applicable, Already Covered, or Defer), hands each adopted item to `add-to-backlog`, and logs every verdict in `system/source-backlog-reviews.md` so a later run offers only new, changed, or deferred rows. Run in the template, an adopted item reaches every application through `upgrade-app` once it is implemented.
 * `review-open-issues` logs a client's material issues and asks as GitHub client issues (its `log` mode), and walks one client's open client issues, writing each accepted answer and the decision log together (its `review` mode).
@@ -400,7 +400,7 @@ archive/                    Retired client folders and retired catalog items (no
   update-client-owner/      Skill: hand a client account to its new account owner, end to end
   update-client-engagement/ Skill: pause, resume, or exit a client on the record
   setup-my-account/         Skill: set up or check one user's own account, booking links, and scheduled duties
-  train-me/                 Skill: teach a user the system, their role, and the operating contracts
+  train-me/                 Skill: teach a user what their role does, and let them practise on fictional practice clients
   add-to-backlog/           Skill: capture a later application change
   process-backlog/          Skill: triage the backlog, then work each accepted item to a commit
   review-question-journal/  Skill: turn journaled questions into process or prompting changes
@@ -413,6 +413,8 @@ scripts/                    Deterministic verification and environment setup pro
   setup-scripts.py          Configures and checks skill exposure for Claude, OpenAI, or Gemini
   sync-github.py            One-way sync of process runs and backlog rows to GitHub issues (run by .github/workflows/sync-github.yml)
   client-issues.py          The only way skills open, list, update, close, and remind on client issues in GitHub
+  reset-practice-clients.py Restores the fictional practice clients (clients/practice-*) and their local issue store
+  practice-issues/          Issue seeds for the practice clients' local store (never GitHub)
   tests/                    Regression tests for the scripts; not an inventoried script
 tmp/                        Git-ignored working directory for interstitial agent files, drafts, and reports
   .gitkeep                  Keeps the empty tmp/ directory present in every clone

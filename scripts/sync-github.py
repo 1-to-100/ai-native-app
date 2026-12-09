@@ -7,6 +7,7 @@ issues through the `gh` CLI (your own login, or GH_TOKEN in a workflow). It neve
 never writes to a repository file. An issue holds only a title, a status or stage, an area or process,
 the row's file path and id, and role and type labels, never a credential or a personal contact detail.
 Client issues are native to GitHub and written only by scripts/client-issues.py; this sync never touches them.
+Practice clients (clients/practice-*, used by train-me practice) are skipped: nothing of theirs reaches GitHub.
 
 Options: --dry-run (print the actions, change nothing), --repo owner/name (only while Enabled), --root PATH.
 The GH_BIN variable names the gh executable (default `gh`). Uses only the standard library.
@@ -62,6 +63,8 @@ def work_items() -> tuple[list[dict], list[str]]:
 
     if check.CLIENTS_DIR.is_dir():
         for folder in sorted(path for path in check.CLIENTS_DIR.iterdir() if path.is_dir()):
+            if folder.name.startswith(check.PRACTICE_PREFIX):
+                continue  # practice clients (train-me practice) never reach GitHub
             path = folder / "process-runs.md"
             text = path.read_text(encoding="utf-8") if path.is_file() else ""
             match = check.FRONT_MATTER_RE.match(text)

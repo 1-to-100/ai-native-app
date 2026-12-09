@@ -195,6 +195,7 @@ NUMBER_RE = re.compile(r"^\d+(?:\.\d+)?$")
 CARD_RE = re.compile(r"\b(?:\d[ -]?){13,19}\b")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 FRONT_MATTER_RE = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
+PRACTICE_PREFIX = "practice-"
 STALE_SKILL_RE = re.compile(r"(?<![\w-])create-application(?![\w-])")
 STALE_ACCOUNT_SKILL_RE = re.compile(r"(?<![\w-])setup-my-integrations(?![\w-])")
 STALE_FORMAT_RE = re.compile(
@@ -1245,6 +1246,8 @@ def lint_users(body: str, role_status: dict[str, str], findings: list[str], wher
         for slug in clients:
             if not SLUG_RE.match(slug):
                 findings.append(f"ERROR {where} -> # {heading} -> ## Assigned Clients: {slug!r} is not a client slug")
+            elif slug.startswith(PRACTICE_PREFIX):
+                findings.append(f"ERROR {where} -> # {heading} -> ## Assigned Clients: {slug!r} is a practice client and is never assigned")
             elif not (CLIENTS_DIR / slug).is_dir():
                 findings.append(f"ERROR {where} -> # {heading} -> ## Assigned Clients: clients/{slug}/ does not exist")
     return statuses
@@ -1799,7 +1802,7 @@ def check_account_owner(slug: str, owner_role: str, where: str, findings: list[s
     owners = account_owners(slug, owner_role)
     if len(owners) > 1:
         findings.append(f"ERROR {where} -> ## Owner Role: client {slug!r} has {len(owners)} account owners with role {owner_role!r}: {', '.join(owners)}")
-    elif not owners:
+    elif not owners and not slug.startswith(PRACTICE_PREFIX):  # a practice client is never assigned, so it has no owner
         findings.append(f"WARN  {where} -> ## Owner Role: client {slug!r} has no Active user with primary role {owner_role!r} assigned, so no account owner")
 
 
@@ -1942,10 +1945,34 @@ def lint_client_folder(
     for stray in sorted(folder.glob("*.md")):
         if stray.name not in required and stray.name != "contracted-products.md":
             findings.append(f"ERROR {rel(stray)}: file name does not mirror a registered client format")
+    if not slug.startswith(PRACTICE_PREFIX):
+        for path in sorted(folder.rglob("*.md")):
+            for practice in practice_slugs():
+                if re.search(rf"(?<![\w-]){re.escape(practice)}(?![\w-])", path.read_text(encoding="utf-8")):
+                    findings.append(f"ERROR {rel(path)}: a real client must not reference practice client {practice!r}")
     readme = CLIENTS_DIR / "README.md"
     if readme.is_file() and slug not in readme.read_text(encoding="utf-8"):
         findings.append(f"ERROR clients/README.md: inventory is missing client {slug!r}")
     return count
+
+
+def practice_slugs() -> list[str]:
+    if not CLIENTS_DIR.is_dir():
+        return []
+    return sorted(path.name for path in CLIENTS_DIR.iterdir() if path.is_dir() and path.name.startswith(PRACTICE_PREFIX))
+
+
+def check_staged_practice(findings: list[str]) -> None:
+    """Practice clients are committed only by setup-application or improve-process; otherwise reset them."""
+    lines = git_lines("diff", "--cached", "--name-only", "HEAD")
+    if lines is None:
+        return
+    touched = sorted({line.split("/")[1] for line in lines if line.startswith(f"clients/{PRACTICE_PREFIX}")})
+    for slug in touched:
+        findings.append(
+            f"WARN  clients/{slug}/: staged practice-client changes; commit them only from setup-application or "
+            "improve-process, otherwise run scripts/reset-practice-clients.py"
+        )
 
 
 def check_staged_order_forms(findings: list[str]) -> None:
@@ -2120,6 +2147,7 @@ def main(argv: list[str]) -> int:
     if "--staged" in flags:
         check_staged(headers, findings)
         check_staged_order_forms(findings)
+        check_staged_practice(findings)
 
     for finding in sorted(findings, key=lambda item: (not item.startswith("ERROR"), item)):
         print(finding)
