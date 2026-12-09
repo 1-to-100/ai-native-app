@@ -1050,3 +1050,296 @@ None
 
 ## Resolution
 Implemented in `formats/system/source-backlog-reviews.md` (version 1), `system/source-backlog-reviews.md`, `.agents/skills/review-source-backlog/SKILL.md` and its `.claude/skills` link, `.agents/skills/add-to-backlog/SKILL.md` (handed-over request), `.agents/skills/README.md`, `scripts/source-backlog.py`, `scripts/check.py` (`lint_source_backlog_reviews`), `scripts/tests/test_check.py`, `scripts/README.md`, `formats/README.md`, `system/README.md`, `system/AGENTS.md`, and `docs/build-any-ai-application.md`. A helper script computes fingerprints and row states so change detection is deterministic. Independent review added help output to the script, the exact Source-line form, per-verdict Reference and header rules in the skill, a definition of the latest disposition, and two negative tests. Not yet run against a real source backlog.
+
+# APP-0016
+## Title
+Account owner on every client, with Customer Success Manager as the default owning role
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-09
+
+## Request
+### Statement
+Name one owner for every client account. Each client records the role that owns its account, and the owner is the one Active user assigned to the client who holds that role as their primary role, checked by `scripts/check.py`. In addition, the customer-success-manager role becomes the default in the system for owning an account and running all ongoing account management activities for that account. Source: the maintenance application's APP-0118, APP-0102.
+
+### Problem and Trigger
+A client can have several assigned users in `system/users.md`, but none is named as the account's owner, and nothing checks that an owner exists or is still Active. `formats/clients/client.md` (version 4) has no owner field and `## Assigned Clients` is routing metadata only. Clients do not know who their one contact is, and handovers have no anchor. It affects every operator who serves clients, and every client.
+
+### Desired Outcome
+`client.md` has a required `## Owner Role` under `# General Information`, holding one Active role slug from `system/user-roles.md`, with `customer-success-manager` as the format's default. The account owner is the one Active user whose `## Assigned Clients` names the client and whose Primary Role equals the Owner Role. `check.py` reports an error when two users qualify and a warning naming the client when none does. `setup-client` proposes `customer-success-manager` and accepts any other Active role; when that role is not Active it asks with no default. `report-client-status` shows the owner, and `sync-github.py` labels each client's Open Issue issues `role:<Owner Role>` so the work layer routes them to the account owner's role. The `customer-success-manager` role record says it owns each client account by default and runs all ongoing account management for it, and `setup-application` and `improve-process` propose it as stage owner and Supervisor Role for account-management work. Someone checks it by giving one client two qualifying users and seeing the error, then none and seeing the warning.
+
+### In Scope
+- The `## Owner Role` field, its default, and the client format version bump.
+- The two `check.py` rules and their tests.
+- `setup-client` proposing the default Owner Role.
+- `report-client-status` showing the owner.
+- The work layer labelling a client's Open Issue issues with its Owner Role.
+- `remove-user` warning when the user it retires owns a client.
+- The `customer-success-manager` role record's Purpose and Core Tasks.
+- `setup-application` and `improve-process` proposing the role as owner and supervisor of account-management stages.
+- Client-facing account-management skills keeping the role in their `roles`.
+
+### Out of Scope
+- An `account-owner` token for process stage owners.
+- Naming the owner, or their email or phone, in client-facing output, and a phone field on users.
+- The account handover itself (a separate item).
+- Assigning users to clients, which stays with `setup-user`.
+- Requiring the `customer-success-manager` role to exist: an application may rename or retire it.
+
+### Mechanisms and Records Affected
+`formats/clients/client.md` (version 4 to 5), `system/user-roles.md` (the `customer-success-manager` record), `scripts/check.py`, its tests, and `scripts/README.md`, `.agents/skills/setup-client/SKILL.md`, `report-client-status/SKILL.md`, `remove-user/SKILL.md`, `setup-application/SKILL.md`, and `improve-process/SKILL.md`, `clients/README.md` if it describes `client.md` fields, `system/work-layer.md` (and `formats/system/work-layer.md` if the rule lives there), `scripts/sync-github.py` and its tests, and `docs/build-any-ai-application.md` (the default role). No client folders exist, so no active document needs migrating.
+
+### Constraints
+The field holds a role slug, never a person's name or email, so no staff member is named in a client folder. Client isolation holds: the check reads only that client's slug in users' `## Assigned Clients`, which stays routing metadata. Changing the Owner Role after setup is an edit to `client.md` with a decision-log row.
+
+### Why Held
+No client folders exist yet. It becomes urgent when a second user starts serving clients.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0017
+## Title
+update-client-owner: a forced end-to-end handover when a client's account owner changes
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-09
+
+## Request
+### Statement
+Add a skill the incoming account owner runs to take over a client account end to end: confirm the new assignment, take over the outgoing owner's in-flight work, read the account, review every open issue, and draft a notice to the client introducing the new owner. The skill forces the whole handover rather than leaving it to memory. Source: the maintenance application's APP-0103.
+
+### Problem and Trigger
+When a client's owner changes, nothing makes the incoming owner take over in-flight work, read the account, review its open issues, or tell the client. `remove-user` hands work back only when a person is retired, not when an account moves between people who stay. Clients lose continuity and the new owner lacks context. It affects every client whose owner changes and the users on both sides.
+
+### Desired Outcome
+A new skill, `update-client-owner`, runs seven steps and does not report done until each has graduated:
+1. Confirm the incoming owner is assigned through `setup-user`, and wait until they are.
+2. Reassign the client's In Flight rows from the outgoing owner to the incoming one.
+3. Write a handover brief to `tmp/`: the client status, the last 90 days of decision-log rows, the open issues, and the in-flight runs.
+4. Walk the incoming owner through `review-open-issues`, so every Open issue has a Next Step naming who does what.
+5. Draft a notice to the client introducing the new owner as a Gmail draft in the client's thread and label; a person approves and sends it.
+6. List the client's Slack channel, Slack Connect channel, Drive folder, and Gmail label, and have the operator confirm the incoming owner has access to each and the outgoing owner's access is handled.
+7. Optionally change the client's Owner Role, with a decision-log row.
+
+A re-run checks each step's state and resumes. Someone checks it by handing a test client from one Customer Success Manager to another, then seeing the rows moved, the brief written, the notice drafted in Gmail, the access confirmed, and every Open issue with a Next Step.
+
+### In Scope
+- The `update-client-owner` skill, with `roles: customer-success-manager, system-administrator`, run by the incoming owner.
+- The seven steps and their resume behaviour, including the Gmail draft notice and the external-access confirmation.
+- Pointers from `setup-user`, when it changes a client's owner, and from `remove-user`, when the retired user owned a client, telling the operator to run it.
+
+### Out of Scope
+- Sending the client notice.
+- Staffing decisions.
+- Granting or removing access in external systems as an action of the skill; it only asks the operator to confirm.
+- A handover process document or an In Flight row for the handover.
+- An owner column on open issues.
+- A decision-log row when the same role changes hands, which fails the log's significance test.
+
+### Mechanisms and Records Affected
+A new `.agents/skills/update-client-owner/SKILL.md`, its row in `.agents/skills/README.md`, and a run of `scripts/setup-scripts.py`. `.agents/skills/setup-user/SKILL.md` and `.agents/skills/remove-user/SKILL.md` gain the pointer. `docs/build-any-ai-application.md` (section 6.5 and the layout). No format or `check.py` change and no record to migrate.
+
+### Constraints
+No staff member's name is written into the client folder: the brief stays in `tmp/` and the notice is a Gmail draft, per `system/external-systems.md`. An In Flight `Responsible` follows its format: a user record's email or a role slug. Client isolation holds. The skill drafts and never sends. A role change with no change of person is only the Owner Role edit, with no handover. The fresh-context overlap review found no existing skill that fits as a mode, and the operator confirmed it.
+
+### Why Held
+It depends on the account owner item. It becomes urgent the first time a client's owner changes.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+- APP-0016
+
+## Resolution
+None
+
+# APP-0018
+## Title
+Client issues and client asks tracked to an outcome: a Kind on every open item, a materiality rule, and asks with a due date, a default, and one reminder
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-09
+
+## Request
+### Statement
+Track everything a client raises or owes us to an outcome. Every material issue a client raises, on any channel and to anyone, is logged and tracked unless the operator chooses not to log that one issue; a minor fix is simply done. Every ask of the client carries a due date, a stated default, and one reminder, and ends answered or with its default applied, with waiting on the client visible in the client's status. Source: the maintenance application's APP-0106, APP-0109.
+
+### Problem and Trigger
+A client's `open-items.md` `# Open` queue holds only missing or conflicting facts (`formats/clients/open-items.md` version 5). There is no place for an issue the client raises, or for something we need from the client with a due date, and no skill logs one. Material client issues raised on calls, in email, or to anyone go unrecorded, so the same matters are decided again and again. Work waiting on the client has no due date, reminder, or default, so it stalls with no rule for what happens next. It affects every client and every account owner.
+
+### Desired Outcome
+The `# Open` queue gains a `Kind` column (Gap, Client Issue, Client Ask) and `Due` and `Default` columns, required for a Client Ask and `—` otherwise; `# Closed` gains `Kind`. A materiality rule in the open-items format and `clients/AGENTS.md` says every material client issue is logged unless the operator declines that one issue, and minor fixes are just done. `review-open-issues` gains a `log` mode that proposes one Client Issue or Client Ask for the operator to confirm or decline. For a Client Ask it drafts a Gmail message under the client's label stating what is needed, why, the due date, and the default, and never sends it; the one reminder is a Gmail draft too. When the Google Meet notes of a client call surface a material issue or ask, the `log` mode records it with a link to the notes, never a copy. Client Issue and Client Ask rows sync to the work layer as Open Issue issues titled `[<slug> #<id>] <Kind>: <Area>`, and an ask's issue shows its Due and Default. `report-client-status` and `find-next-steps` flag an ask two business days before it is due for its one reminder. On the due date the ask closes through `review-open-issues`, answered or with a `Resolution` starting `Default applied:`. `report-client-status` lists open asks as Waiting on client. `check.py` fails a Client Ask without Due or Default, and a Gap or Client Issue with a Due. Someone checks it by logging a Client Issue and a Client Ask for a test client, declining to log a typo, and seeing the ask flagged before its due date and closed as default applied after it.
+
+### In Scope
+- The `Kind`, `Due`, and `Default` columns and the Kind vocabulary.
+- The materiality rule.
+- The `log` mode of `review-open-issues`, and closing an ask as answered or default applied.
+- The reminder flag in `report-client-status` and `find-next-steps`, and Waiting on client in `report-client-status`.
+- The `check.py` rules and their tests.
+- `sync-github.py` reading the new columns, the Open Issue title format, and Due and Default on an ask's issue.
+- Gmail drafts for an ask and its reminder, and logging from Google Meet notes.
+
+### Out of Scope
+- A Cause on every complaint and a weekly roll-up of repeats to the backlog.
+- A dated notice on prolonged silence, which belongs with the pause and exit item.
+- Sending anything automatically.
+- Storing the text of a client's message.
+- Issues of prospects.
+- Content review windows.
+
+### Mechanisms and Records Affected
+`formats/clients/open-items.md` (version 5 to 6), `clients/AGENTS.md`, `scripts/check.py` and `scripts/sync-github.py` with their tests and `scripts/README.md`, `.agents/skills/review-open-issues/SKILL.md`, `setup-client/SKILL.md`, `report-client-status/SKILL.md`, `find-next-steps/SKILL.md`, `remove-user/SKILL.md`, and `.agents/skills/README.md`, `system/work-layer.md` (the Open Issue title format) and `formats/system/work-layer.md` if the mapping rule lives there, and `docs/build-any-ai-application.md`. No client folders exist, so no active document needs migrating.
+
+### Constraints
+A decision or ask that exists only in a Meet transcript, email, or Slack does not exist until it is logged here. An `Issue` or `Default` cell never holds a contact detail, a credential, or the text of a client's message, only a short statement. Client isolation holds. Rows are never deleted. Closing an item still follows the decision-log significance test.
+
+### Why Held
+No client folders exist yet. It becomes urgent when the first client is live and starts raising issues or owing inputs.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0019
+## Title
+update-client-engagement: pauses and exits on the record, with an Engagement Status, a Pause record that forces a decision at its resume date, an Exit record with the client's stated reason, and every save concession a decision
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-09
+
+## Request
+### Statement
+Put pauses and exits on the record. A client can be paused under recorded terms that force a decision at the resume date. Every exit records who initiated it, the client's stated reason from a fixed list, and the real last day of service. Every concession offered to keep a client is recorded as a decision. Source: the maintenance application's APP-0111.
+
+### Problem and Trigger
+Pauses are agreed case by case with no record of their terms or end. Exits record no stated reason and no real last day of service, and concessions offered to keep a client go untracked, so no one can see why clients leave and paused accounts drift with no decision. `client.md` has no status field, no skill pauses or exits a client, and retiring a client folder is a by-hand step in `clients/AGENTS.md` with a free-text `ARCHIVED.md`. It affects every account owner, and anyone later asked about a former or paused client.
+
+### Desired Outcome
+A new skill, `update-client-engagement`, with modes `pause`, `resume`, and `exit` and `roles: customer-success-manager, system-administrator`, does three things:
+- **Pause.** `client.md` gains a required `## Engagement Status` (`Active` or `Paused`) under `# General Information`, written `Active` by `setup-client`, and a `# Pause` section, `None` unless paused. It holds the start and resume dates, what stops and what continues, the billing position (`Billing Paused`, `Billing Continues`, or `Per Order Form`, never an amount), the client's stated reason, and the decision-log row. While a client is paused, `find-next-steps` does not offer its In Flight steps unless the terms keep them going, open issues continue, and `report-client-status` shows Paused with the resume date. From the resume date, `find-next-steps` offers the owner a decision through `resume`: resume, extend with a new decision row and date, or exit.
+- **Exit.** `client.md` gains an `# Exit` section, `None` unless exiting, holding who initiated it (Client or Us), the stated reason from a fixed list (Budget, Results, Changed Needs, Moved In-House, Service Concerns, Other (as stated), No Reason Given), the contractual end date, the real last day of service, and the decision-log row. The skill then archives the folder with an `ARCHIVED.md` giving the stated reason and a row in `archive/README.md`. The operator removes the slug from users through `setup-user`, and confirms the client's Slack and Slack Connect channels are archived and its Drive folder and Gmail label are kept with access removed. The work layer closes an archived client's open GitHub issues with a note that the client was archived, never deleting them.
+- **Records and flags.** Every save concession is a decision-log row with Area `Order Form`. A Client Ask more than 10 business days overdue makes `report-client-status` flag a dated notice due, which `pause` drafts in Gmail. The pause and exit notices are Gmail drafts too. A pause never starts automatically.
+
+`check.py` fails a Paused client with an empty `# Pause` and an `# Exit` reason outside the list. Someone checks it by pausing a test client (Paused, its section and decision row, steps not offered, a decision offered at the resume date), exiting one (a complete `# Exit`, the folder archived with a matching reason and inventory row), and recording a concession (its decision row).
+
+### In Scope
+- The `update-client-engagement` skill and its three modes.
+- `## Engagement Status`, `# Pause`, and `# Exit` in `client.md`, the exit reason list, and the billing positions.
+- `find-next-steps` skipping a paused client's steps and offering the resume decision.
+- `report-client-status` showing Paused and flagging a dated notice for an ask more than 10 business days overdue.
+- Archiving on exit, the external-system exit confirmation, and closing the archived client's issues.
+- Save concessions as decision rows.
+- The `check.py` rules and their tests.
+
+### Out of Scope
+- How a pause is priced.
+- Win-back campaigns.
+- Back-filling reasons for clients who left before this change.
+- Sending any notice.
+- Billing amounts.
+- A pause process document in `process/`.
+- Linting `archive/` folders.
+
+### Mechanisms and Records Affected
+`formats/clients/client.md` (a version bump after APP-0016's), `clients/AGENTS.md`, `archive/README.md`, `scripts/check.py` with its tests and `scripts/README.md`, `scripts/sync-github.py` and its tests, a new `.agents/skills/update-client-engagement/SKILL.md` with its row in `.agents/skills/README.md` and a run of `scripts/setup-scripts.py`, `.agents/skills/setup-client/SKILL.md`, `find-next-steps/SKILL.md`, and `report-client-status/SKILL.md`, and `docs/build-any-ai-application.md`. No client folders exist, so no active document needs migrating.
+
+### Constraints
+Nothing about a client's reasons is recorded beyond what the client stated; the agent never infers a reason. No amount, payment detail, or invoice number appears in the pause or exit record. A paused client's folder is never moved; only an exit archives. The skill drafts in Gmail and never sends, and takes no action in Slack or Drive itself. Client isolation holds. The fresh-context overlap review found no existing skill that fits as a mode, and the operator confirmed it.
+
+### Why Held
+No clients exist yet. It becomes urgent with the first pause or departure.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+- APP-0016
+- APP-0018
+
+## Resolution
+None
