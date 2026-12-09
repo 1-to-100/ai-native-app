@@ -2,10 +2,11 @@
 """Keep GitHub issues equal to the repository's work items, one way, from files to issues.
 
 Reads system/work-layer.md. When its Status is Disabled it does nothing. When Enabled it builds one
-issue per open item, in-flight run, and open backlog item, then creates, edits, closes, and reopens
+mirrored issue per process run (clients/<slug>/process-runs.md) and backlog item, then creates, edits, closes, and reopens
 issues through the `gh` CLI (your own login, or GH_TOKEN in a workflow). It never deletes an issue and
 never writes to a repository file. An issue holds only a title, a status or stage, an area or process,
 the row's file path and id, and role and type labels, never a credential or a personal contact detail.
+Client issues are native to GitHub and written only by scripts/client-issues.py; this sync never touches them.
 
 Options: --dry-run (print the actions, change nothing), --repo owner/name (only while Enabled), --root PATH.
 The GH_BIN variable names the gh executable (default `gh`). Uses only the standard library.
@@ -61,7 +62,7 @@ def work_items() -> tuple[list[dict], list[str]]:
 
     if check.CLIENTS_DIR.is_dir():
         for folder in sorted(path for path in check.CLIENTS_DIR.iterdir() if path.is_dir()):
-            path = folder / "open-items.md"
+            path = folder / "process-runs.md"
             text = path.read_text(encoding="utf-8") if path.is_file() else ""
             match = check.FRONT_MATTER_RE.match(text)
             if not match:
@@ -70,22 +71,12 @@ def work_items() -> tuple[list[dict], list[str]]:
             columns = {
                 "In Flight": check.IN_FLIGHT_COLUMNS,
                 "Completed": check.COMPLETED_COLUMNS,
-                "Open": check.OPEN_COLUMNS,
-                "Closed": check.CLOSED_COLUMNS,
             }
-            rel_path = f"clients/{folder.name}/open-items.md"
+            rel_path = f"clients/{folder.name}/process-runs.md"
             for name, cols in columns.items():
                 for row in check.parse_table(tables.get(name, "None"), cols, [], "") or []:
                     number = row[0]
-                    if name == "Open":
-                        add(f"open:{folder.name}:{number}", f"[{folder.name} #{number}] {row[2]}",
-                            ["Type: Open Issue", "Status: Open", f"Area: {row[2]}", f"File: {rel_path} (# Open, row {number})"],
-                            ["type:open-issue"], True)
-                    elif name == "Closed":
-                        add(f"open:{folder.name}:{number}", f"[{folder.name} #{number}] {row[3]}",
-                            ["Type: Open Issue", "Status: Closed", f"Area: {row[3]}", f"File: {rel_path} (# Closed, row {number})"],
-                            ["type:open-issue"], False)
-                    elif name in ("In Flight", "Completed"):
+                    if name in ("In Flight", "Completed"):
                         process, stage = (row[2], row[3]) if name == "In Flight" else (row[3], "")
                         label = "role:automation"
                         owners = processes.get(process, {}).get(stage, ("", []))

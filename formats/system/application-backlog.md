@@ -1,4 +1,4 @@
-# Format: system/application-backlog (version 4)
+# Format: system/application-backlog (version 5)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The backlog of application changes and future enhancements that the operator wan
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/application-backlog` and `format_version: 4`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/application-backlog` and `format_version: 5`. No `client` key.
 
 ## Body
 
@@ -80,7 +80,7 @@ What was implemented and where, or why the item was cancelled. `None` until the 
 ## Rules
 
 - Headings are never reused or deleted. A finished item stays in the file with status `Done` or `Cancelled`.
-- Client-specific missing facts stay in `clients/<slug>/open-items.md`. Only application-level changes and enhancements belong here.
+- Client-specific missing facts stay in client issues in GitHub (`system/work-layer.md`). Only application-level changes and enhancements belong here.
 - Every record carries all nine `###` subsections under `## Request`, in order. `### Statement`, `### Problem and Trigger`, `### Desired Outcome`, `### In Scope`, and `### Mechanisms and Records Affected` are never `None`. The other four may be `None`.
 - `### Open Points` is `None` or a bullet list. An answered open point moves into the subsection it belongs to and leaves the list.
 - `Proposed` means captured with a complete typed request and not yet refined or planned. `Ready` means the requirement, acceptance criteria, and plan are sufficient to invoke `improve-process` and no open point remains.
@@ -110,7 +110,7 @@ Backlog Kinds:
 
 ## Checks
 
-- System header with `format: system/application-backlog` and `format_version: 4`.
+- System header with `format: system/application-backlog` and `format_version: 5`.
 - The body is `None`, or every `#` heading matches `APP-` plus four digits, is unique, and contains `## Title`, `## Kind`, `## Owner`, `## Status`, `## Opened`, `## Request`, `## Refined Requirement`, `## Acceptance Criteria`, `## Plan`, `## Dependencies`, and `## Resolution` in that order.
 - `## Request` opens directly with `### Statement` and contains exactly `### Statement`, `### Problem and Trigger`, `### Desired Outcome`, `### In Scope`, `### Out of Scope`, `### Mechanisms and Records Affected`, `### Constraints`, `### Why Held`, and `### Open Points` in that order, each non-empty. The five required subsections are not `None`. `### Open Points` is `None` or a bullet list.
 - `## Title` is not `None`. `## Kind` is a Backlog Kinds Display Name. `## Owner` is an email address. When `system/users.md` holds users, the owner of an open item is an `Active` user there (an error when absent, a warning when `Retired`). `## Status` is a Backlog Status Display Name. `## Opened` is `YYYY-MM-DD`.

@@ -30,7 +30,7 @@ If a decision only exists in a chat thread, a Slack message, or a meeting transc
 
 ### 2.4. Grounding Over Invention
 
-Left alone, an LLM will happily invent a metric, a customer quote, or a contract term just to make a template look finished. In a business application, hallucination is poison. The rule on our line is absolute: never invent a fact, a reason to believe, a signature phrase, a client reaction, or a commercial term. Every claim requires a source. When a source is silent or two sources disagree, the agent writes `None` in the field and opens a tracked row in the `# Open` table of `open-items.md` naming who must supply the answer and what the next step is.
+Left alone, an LLM will happily invent a metric, a customer quote, or a contract term just to make a template look finished. In a business application, hallucination is poison. The rule on our line is absolute: never invent a fact, a reason to believe, a signature phrase, a client reaction, or a commercial term. Every claim requires a source. When a source is silent or two sources disagree, the agent writes `None` in the field and opens a client issue in GitHub (through `scripts/client-issues.py`) naming who must supply the answer and what the next step is.
 
 ### 2.5. History Is Append-Only; Nothing Is Deleted
 
@@ -175,7 +175,7 @@ In our framework, the root `AGENTS.md` is governed by `formats/system/global-con
 
 ### 5.3. Process Definitions (`process/` and `formats/system/process.md`)
 
-Before you design a database table or write an agent prompt, you have to define how the work actually moves through your business. The skills that ship with this template already carry that definition for setup, upgrade, improvement, client onboarding, issue review, users, integrations, training, the backlog, and the question journal. Workflows added for the business are grouped into **lifecycle stage files**: one file per customer lifecycle stage at the root of `process/`, such as `marketing.md`, `sales.md`, `onboarding.md`, `account-management.md`, or `delivery.md`. Lifecycle stages are optional and named however the operator decides. Each file opens with `# Lifecycle Stage: <slug> (version N)` and holds one or more `# <Process Name>` sections, each a core activity of that lifecycle stage, governed by `formats/system/process.md` and indexed in `process/README.md`. A process name is unique across `process/` and is how roles, the question journal, and each client's `open-items.md` refer to it.
+Before you design a database table or write an agent prompt, you have to define how the work actually moves through your business. The skills that ship with this template already carry that definition for setup, upgrade, improvement, client onboarding, issue review, users, integrations, training, the backlog, and the question journal. Workflows added for the business are grouped into **lifecycle stage files**: one file per customer lifecycle stage at the root of `process/`, such as `marketing.md`, `sales.md`, `onboarding.md`, `account-management.md`, or `delivery.md`. Lifecycle stages are optional and named however the operator decides. Each file opens with `# Lifecycle Stage: <slug> (version N)` and holds one or more `# <Process Name>` sections, each a core activity of that lifecycle stage, governed by `formats/system/process.md` and indexed in `process/README.md`. A process name is unique across `process/` and is how roles, the question journal, and each client's `process-runs.md` refer to it.
 
 Every process section follows a strict, machine-checked structure built around discrete, handoff-sized stages:
 
@@ -186,7 +186,7 @@ Every process section follows a strict, machine-checked structure built around d
 * **`## Cadence`** — What triggers the process or how often it runs.
 * **`## Default Cadence`** — How often the process is due by default: `On Demand`, `Daily`, `Weekly`, `Monthly`, `Quarterly`, or `Annually`.
 * **`## System of Record`** — Declares where the state of items moving through this process is modeled:
-  * **`Repository Markdown`** when items are tracked natively as Markdown files in this repository (naming the directory and governing formats, such as `clients/<slug>/`). Each client's run is an `# In Flight` row in `clients/<slug>/open-items.md`.
+  * **`Repository Markdown`** when items are tracked natively as Markdown files in this repository (naming the directory and governing formats, such as `clients/<slug>/`). Each client's run is an `# In Flight` row in `clients/<slug>/process-runs.md`.
   * **`External System`** when state lives in an external tracker like Jira, Linear, HubSpot, or Salesforce—including the direct URL to that system and how repository artifacts link to external ticket or record IDs.
 * **`## Inputs`** — The exact documents, contracts, or external signals required to start.
 * **`## Stages`** — The stage-by-stage factory line. Each stage is a `### Stage N: <Stage Name>` section containing six required fields:
@@ -222,7 +222,7 @@ For example:
 * `formats/AGENTS.md` enforces the atomic migration rule: you never change a format without bumping `format_version`, updating every active document that uses that format, and updating `scripts/check.py` in the same commit.
 * `process/AGENTS.md` enforces that processes state business intent without duplicating format schemas or skill procedures, and that client-specific commercial overrides live in `clients/<slug>/client.md`, never in `process/`.
 * `clients/AGENTS.md` enforces strict tenant isolation: a client folder may never link to, copy from, or compare against another client folder.
-* `system/AGENTS.md` enforces the shared-data boundary: `system/` holds users and assigned-client routing, roles, external-system guidance, the backlog, the source backlog reviews log, the management checklist, the proactive runs log, the work layer (the GitHub issue sync, which ships `Disabled` and is enabled by a full `setup-application` run), and the question journal. An agent doing client-specific work may read users, roles, external-system guidance, and the assigned-client entries for that client only, and never writes a client business fact into `system/`.
+* `system/AGENTS.md` enforces the shared-data boundary: `system/` holds users and assigned-client routing, roles, external-system guidance, the backlog, the source backlog reviews log, the management checklist, the proactive runs log, the work layer (where client issues live in GitHub and the one-way issue sync for everything else; it ships `Disabled` and is enabled by a full `setup-application` run), and the question journal. An agent doing client-specific work may read users, roles, external-system guidance, and the assigned-client entries for that client only, and never writes a client business fact into `system/`.
 
 ### 5.6. Skills (`<skills-dir>/<skill-name>/SKILL.md`)
 
@@ -257,7 +257,8 @@ Processes, formats, skills, and scripts are the machinery of your factory. Share
 * `client.md` is the single source of truth for who the client is, and `order-form.md` (when the client has ordered products or services) is the single source of truth for what the client is owed and on what frequency. No other file restates those facts.
 * Domain foundation documents (such as personas, topics, style guides, or requirements) hold the grounded context for that client.
 * Active operational files (such as `current-plan.md`, `prior-plans/<YYYY-MM-DD>.md`, and produced deliverables) track the work moving through the stages defined in `process/`.
-* `open-items.md` holds two queues. `# In Flight` and `# Completed` track every run of a process from `process/` for this client: the process, its current stage, the responsible party (the owning role, the user who took it on, or `Automation`), and status notes. `# Open` and `# Closed` hold every unresolved question or missing fact, linked by `Area` to the exact document where the answer will land once resolved. Closing an issue requires writing the answer into that target document in the same commit. `find-next-steps` matches in-flight steps to a user's role and takes them on; `report-client-status` reports everything in flight for one client.
+* `process-runs.md` holds `# In Flight` and `# Completed`, tracking every run of a process from `process/` for this client: the process, its current stage, the responsible party (the owning role, the user who took it on, or `Automation`), and status notes.
+* A client's issues are not a file. They live in GitHub, in the `Client Issues` project, as defined by `system/work-layer.md`: a `Gap` (a missing or conflicting fact), a `Client Issue` (a material issue the client raised), or a `Client Ask` (something we need from the client, with a due date, a default, and one reminder). Each is labelled with its client, kind, area, and owning role, and skills reach them only through `scripts/client-issues.py`. Closing one requires writing the answer into the document its Area names in the same commit, and a significant answer becomes a `decision-log.md` row citing `issue #<n>`. The project shows every client, but work on one client lists only that client's issues. `find-next-steps` matches in-flight steps to a user's role and takes them on; `report-client-status` reports everything in flight for one client.
 * `decision-log.md` is the single, central log of every decision made for this client. It replaces any file-specific `# Decisions` section; no other document in the client folder keeps its own decisions table. Rows are append-only, and a reversal is a new dated row. Before an agent asks the operator a question during client work, it has a subagent read `decision-log.md` first: if an existing decision answers the question or gives enough confidence to decide, the agent proceeds on that decision and cites it rather than asking.
 
 ### 5.10. System Records (`system/`)
@@ -292,7 +293,7 @@ Every repository built on this framework starts with the skills in `.agents/skil
 3. **Scans When No Request Is Given:** Checks root `AGENTS.md` and the `README.md` and `AGENTS.md` files for `process/`, `formats/`, `.agents/skills/`, `scripts/`, `clients/`, and `system/`, plus every governed file in `system/`. Missing framework files are created in Global Context, Process, Format, Subtree Agent, Skill, then Script order. The root `AGENTS.md` conforms to `formats/system/global-context.md`. Processes conform to `formats/system/process.md`.
 4. **Interviews for External Systems:** Starts from the default stack the template ships as `Planned` records in `system/external-systems.md`—Google Workspace Business Standard (Gmail, Google Calendar, Google Meet, Google Drive, and Google Docs eSignature), Slack Pro, and GitHub Team—whose coordination guidance names the one default tool for each action, such as sending email through Gmail or getting signatures through Docs eSignature. The operator confirms or retires each record and adds any other system, such as a CRM.
 5. **Walks Shared Administration:** Walks the operator through the shared installation or administration those systems need before any individual user connects.
-6. **Enables the Work Layer:** In a full run with no request, sets `system/work-layer.md` to `Enabled` with the deployment's repository. GitHub Team licenses are guaranteed, so this step is not deferred.
+6. **Enables the Work Layer:** In a full run with no request, sets `system/work-layer.md` to `Enabled` with the deployment's repository and its `Client Issues` project, which client issues require. GitHub Team licenses are guaranteed, so this step is not deferred.
 7. **Verifies:** Runs `python3 scripts/setup-scripts.py` and `python3 scripts/check.py`, and writes `tmp/setup-application-report.md`.
 
 ### 6.2. `improve-process` — Turning Operational Friction into Factory Upgrades
@@ -310,8 +311,8 @@ Whenever your application manages clients, customers, deals, or projects, you ne
 
 **How `setup-client` works:**
 1. **Intake:** Takes whatever the operator provides (pasted text, notes, files, or nothing), asks for the client slug, and stops if `clients/<slug>/` or `archive/<slug>/` already exists.
-2. **Mechanical Scaffolding and Setup Ledger:** Creates `clients/<slug>/`, writes what the operator supplied into the format-governed documents (`client.md`, `open-items.md`, `decision-log.md`, and any domain files your application defines) with standard YAML headers stamped with your operator email, and opens a running **Setup Ledger**. Every section written as `None`, every placeholder value, every required field the operator has not yet answered, and every `check.py` warning is added to the Setup Ledger with its `Area`, `Evidence`, and a `Recommended Approach`—never a guessed fact.
-3. **Interview and Ledger Walk:** Interviews you for each blank required field and walks the Setup Ledger with you in chat, one entry at a time. When you accept a recommendation or supply an answer, the skill writes it into the target document, moves the issue to `# Closed` in `open-items.md`, and appends the decision to `decision-log.md`. When you defer an item (because only the client can answer it), the skill ensures an open row exists in `open-items.md` with a concrete `Next Step`.
+2. **Mechanical Scaffolding and Setup Ledger:** Creates `clients/<slug>/`, writes what the operator supplied into the format-governed documents (`client.md`, `process-runs.md`, `decision-log.md`, and any domain files your application defines) with standard YAML headers stamped with your operator email, and opens a running **Setup Ledger**. Every section written as `None`, every placeholder value, every required field the operator has not yet answered, and every `check.py` warning is added to the Setup Ledger with its `Area`, `Evidence`, and a `Recommended Approach`—never a guessed fact.
+3. **Interview and Ledger Walk:** Interviews you for each blank required field and walks the Setup Ledger with you in chat, one entry at a time. When you accept a recommendation or supply an answer, the skill writes it into the target document, closes its client issue with a Resolution comment, and appends a significant decision to `decision-log.md`. When you defer an item (because only the client can answer it), the skill opens a `Gap` client issue in GitHub with a concrete `Next Step`.
 4. **Verification and Report:** Runs `python3 scripts/check.py <slug>` after every write, saves the complete ledger record to `tmp/setup-report-<slug>.md` (uncommitted), and stops with a lint-clean client folder ready for commit.
 
 ### 6.4. `review-question-journal` — Turning Questions into Fewer Questions
@@ -336,9 +337,9 @@ These skills operate the shared records in `system/` and the client decision pat
 * `train-me` teaches one user the application scope, their recorded role, the format concepts, the processes, and the operating rules those contracts depend on.
 * `add-to-backlog` interviews the operator until the request is fully specified, then records it as a later application change with a typed request. `process-backlog` triages the whole backlog with the operator, then plans, implements through `improve-process`, reviews, closes, and commits each accepted item in turn.
 * `review-source-backlog` asks for the path of another application's backlog, gives each of its rows a verdict (Adopt, Not Applicable, Already Covered, or Defer), hands each adopted item to `add-to-backlog`, and logs every verdict in `system/source-backlog-reviews.md` so a later run offers only new, changed, or deferred rows. Run in the template, an adopted item reaches every application through `upgrade-app` once it is implemented.
-* `review-open-issues` walks one client's open issues (the `# Open` queue of `open-items.md`) and, on acceptance, writes the answer and the decision log together.
+* `review-open-issues` logs a client's material issues and asks as GitHub client issues (its `log` mode), and walks one client's open client issues, writing each accepted answer and the decision log together (its `review` mode).
 * `find-next-steps` reads a user's role and assigned clients, lists the in-flight process steps whose current stage that role owns or backs up, assigns the ones the user takes on, and walks each to its graduation criteria.
-* `report-client-status` reports everything in flight, open, and recently completed for one client from its `open-items.md`.
+* `report-client-status` reports everything in flight, open, waiting on the client, and recently completed for one client from its `process-runs.md` and its client issues.
 * `upgrade-app` compares this repository with the template at `https://github.com/1-to-100/ai-native-app`, writes a step-by-step upgrade plan under `docs/upgrades/`, and reviews the result in a fresh context.
 
 ---
@@ -369,6 +370,7 @@ formats/                    Format contracts (schemas) for every governed Markdo
 clients/                    One isolated subfolder per client or entity (clients/<slug>/)
   README.md                 How client folders are structured and operated
   AGENTS.md                 Tenant isolation and client-folder rules
+  <slug>/                   client.md, process-runs.md, decision-log.md, and order-form.md when ordered; client issues live in GitHub
 system/                     Application-wide shared records
   README.md                 Inventory of system records
   AGENTS.md                 Shared-data boundary and append-only rules for system/
@@ -378,7 +380,7 @@ system/                     Application-wide shared records
   application-backlog.md    Application changes held for later implementation
   source-backlog-reviews.md Reviews of another application's backlog and the verdict on each row
   management-checklist.md   Log of completed management reviews
-  work-layer.md             What lives in repository files vs GitHub issues; the GitHub sync switch (ships Disabled, enabled by setup-application)
+  work-layer.md             What lives in repository files vs GitHub; client issues and the Client Issues project; the sync switch (ships Disabled, enabled by setup-application)
   question-journal.md       Questions asked beyond what a skill requires, and the change that absorbed each one
 archive/                    Retired client folders and retired catalog items (nothing is ever deleted)
   README.md                 Rules and inventory for archived records
@@ -404,7 +406,8 @@ scripts/                    Deterministic verification and environment setup pro
   AGENTS.md                 Rules for scripts/
   check.py                  Format, process, header, reference, and staged-diff linter
   setup-scripts.py          Configures and checks skill exposure for Claude, OpenAI, or Gemini
-  sync-github.py            One-way sync of work items to GitHub issues (run by .github/workflows/sync-github.yml)
+  sync-github.py            One-way sync of process runs and backlog rows to GitHub issues (run by .github/workflows/sync-github.yml)
+  client-issues.py          The only way skills open, list, update, close, and remind on client issues in GitHub
   tests/                    Regression tests for the scripts; not an inventoried script
 tmp/                        Git-ignored working directory for interstitial agent files, drafts, and reports
   .gitkeep                  Keeps the empty tmp/ directory present in every clone

@@ -1,7 +1,7 @@
 ---
 title: Application Backlog
 format: system/application-backlog
-format_version: 4
+format_version: 5
 created: 2026-10-22
 created_by: springer@1to100.com
 updated: 2026-12-09
@@ -1208,7 +1208,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-09
@@ -1253,19 +1253,26 @@ No client folders exist yet. It becomes urgent when the first client is live and
 None
 
 ## Refined Requirement
-None
+At triage the operator changed the scope: "move the ownership of the issues queue into Github issues and remove the file system file for it. All client issues should be tracked in github and accessible from a "Client Issues" project the issues are added to." Client issues live only in GitHub Issues in the application's own repository; every one is added to a Client Issues GitHub Project; clients/<slug>/open-items.md and the clients/open-items format are retired. Process runs (In Flight, Completed) stay in the repository in clients/<slug>/process-runs.md, a new clients/process-runs format, and still sync as In Flight Run issues. The row's outcome carries into GitHub: Kind (Gap, Client Issue, Client Ask), the materiality rule, the log mode (including from Google Meet notes, linked never copied), an ask's Due, Default, and one reminder, closing answered or with "Default applied:", Waiting on client, and Gmail drafts never sent. Issues are titled [<slug>] <Kind>: <Area> - <summary>, labelled client:<slug>, kind:<kind>, area:<area>, and role:<slug>, carry the issue, next step, and for an ask Due and Default, and close with a Resolution comment; the project has Client, Kind, Area, Due, and Default fields and Status Open, Waiting on Client, or Closed. Issues may hold the issue, next step, and resolution text, never a contact detail, credential, payment number, or the text of a client's message. Skills touch client issues only through scripts/client-issues.py (list, open, update, close, remind) over gh, which enforces the Due and Default rules and adds each issue to the project. The decision-log Source is issue #<n>; the Areas vocabulary moves to the decision-log format. Client work requires the work layer Enabled, and client skills stop and point to setup-application when it is Disabled. The project is a cross-client view in GitHub only: a skill working one client filters by client:<slug> and never reads, cites, or copies another client's issues. check.py stays offline: it lints process-runs.md and the issue #<n> syntax and drops the open-items checks. The root AGENTS.md Never rule points to a client issue in GitHub, with global-context and AGENTS.md at version 3.
 
 ## Acceptance Criteria
-None
+- No open-items.md is required or written; clients/<slug>/process-runs.md holds the process runs and check.py lints it as it linted the run tables.
+- client-issues.py open, against a fake gh, creates an issue titled and labelled as the refined requirement states and adds it to the Client Issues project; it refuses a Client Ask without Due or Default and a Due on a Gap or Client Issue.
+- client-issues.py close posts the Resolution comment and closes the issue; remind lists open asks due within two business days.
+- A decision-log Source of issue #<n> passes; open-items #<n> and an issue cited twice fail.
+- review-open-issues has a log mode and works GitHub client issues; setup-client, report-client-status, find-next-steps, and remove-user name process-runs.md or client issues, and no skill names open-items.md.
+- sync-github.py syncs In Flight Run issues from process-runs.md and no longer syncs Open Issues.
+- setup-scripts.py --check, check.py --all, and run-tests.py --full pass.
+- Out of scope: a Cause on complaints and roll-ups, silence notices, sending anything, storing a client's message text, prospects' issues, and content review windows.
 
 ## Plan
-None
+1. AGENTS.md Never rule and formats/system/global-context.md (version 3). 2. process/README.md, process/AGENTS.md, formats/system/process.md. 3. New formats/clients/process-runs.md; formats/clients/open-items.md retired; formats/clients/decision-log.md, client.md, order-form.md, question-journal.md; formats/system/work-layer.md (version 3) with system/work-layer.md; formats/README.md and formats/AGENTS.md. 4. clients/AGENTS.md and clients/README.md. 5. review-open-issues, setup-client, report-client-status, find-next-steps, remove-user, improve-process, train-me, and the skills README. 6. New scripts/client-issues.py; sync-github.py; check.py with scripts/tests/test_check.py; scripts/README.md. 7. docs/build-any-ai-application.md. Full list: tmp/backlog-plan-APP-0018.md.
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Client issues now live only in GitHub Issues, added to a Client Issues project, and skills reach them only through the new scripts/client-issues.py (list, open, update, close, remind; tested against a fake gh). clients/<slug>/open-items.md and the clients/open-items format are retired; process runs moved to clients/<slug>/process-runs.md (new clients/process-runs format, version 1). Changed: AGENTS.md and formats/system/global-context.md (version 3); formats/system/process.md (7), work-layer.md (3) with system/work-layer.md, application-backlog.md (5) with its record, external-systems.md (4) with its record, question-journal.md (3) with its record; formats/clients/decision-log.md (5, Source issue #<n>, Areas moved in), client.md (5), order-form.md (3); formats/README.md, formats/AGENTS.md; process/README.md, process/AGENTS.md; clients/AGENTS.md, clients/README.md; skills review-open-issues (log and review modes), setup-client, report-client-status, find-next-steps, remove-user, setup-application (names the Client Issues project), improve-process, review-question-journal, train-me, and .agents/skills/README.md; scripts/check.py (process-runs lints, issue sources, work-layer project field, stale open-items rule, Done/Cancelled plan paths no longer checked), scripts/sync-github.py (mirrors runs from process-runs.md, never touches client issues), scripts/tests/test_check.py, scripts/README.md; docs/build-any-ai-application.md. The fresh-context review fixed nine misses (help exit code, extra tests, Gap in log mode, remove-user, train-me, the skills README, label derivation, the clients AGENTS pointer, the docs tree). Known limit left as is: check.py --staged reports a file edited twice on the same day by the same operator, because its updated header cannot change.
 
 # APP-0019
 ## Title

@@ -41,6 +41,12 @@ def copy_repo(destination: Path) -> None:
     )
 
 
+def fmt_version(format_id: str) -> int:
+    """The current version of a format contract, read from its title line."""
+    first = (ROOT / "formats" / f"{format_id}.md").read_text(encoding="utf-8").splitlines()[0]
+    return int(re.search(r"\(version (\d+)\)", first).group(1))
+
+
 def write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -211,7 +217,7 @@ def backlog_row(heading: str, status: str, request: str = BACKLOG_REQUEST, depen
 
 
 def backlog_file(*rows: str) -> str:
-    return system_header("Application Backlog", "system/application-backlog", 4) + "\n".join(rows)
+    return system_header("Application Backlog", "system/application-backlog", fmt_version("system/application-backlog")) + "\n".join(rows)
 
 
 def stage(number: int, name: str, owner: str, skills: str = "`setup-client`") -> str:
@@ -226,8 +232,8 @@ def process(name: str, stages: str, supervisor: str = "operator") -> str:
     return (
         f"# {name}\n## Purpose\nQualify work.\n## Scope\nFrom lead to order.\n## Target Scope\nClient\n## Supervisor Role\n{supervisor}\n"
         "## Cadence\nOn demand.\n## Default Cadence\nOn Demand\n## System of Record\n### Mode\nRepository Markdown\n### Location\n"
-        "`clients/<slug>/open-items.md`\n## Inputs\n- client.md\n## Stages\n"
-        f"{stages}## Outputs\n- order-form.md\n## Rules\n- None invented.\n## Related\n- `clients/open-items`\n"
+        "`clients/<slug>/process-runs.md`\n## Inputs\n- client.md\n## Stages\n"
+        f"{stages}## Outputs\n- order-form.md\n## Rules\n- None invented.\n## Related\n- `clients/process-runs`\n"
     )
 
 
@@ -241,7 +247,7 @@ LIFECYCLE = (
     + process("Order Preparation", stage(1, "Draft", "- operator\n- reviewer"))
 )
 
-OPEN_ITEMS = """# In Flight
+PROCESS_RUNS = """# In Flight
 | # | Opened | Process | Stage | Responsible | Updated | Status Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2 | 2026-10-22 | Lead Qualification | Stage 1: Qualify | operator | 2026-10-22 | Started. |
@@ -252,14 +258,6 @@ OPEN_ITEMS = """# In Flight
 | # | Opened | Completed | Process | Outcome | Status Notes |
 | --- | --- | --- | --- | --- | --- |
 | 5 | 2026-10-01 | 2026-10-20 | Order Preparation | Done | Signed. |
-
-# Open
-None
-
-# Closed
-| # | Opened | Closed | Area | Issue | Resolution |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 2026-10-22 | 2026-10-22 | Client | Website was missing. | Written to client.md and decision 1. |
 """
 
 
@@ -355,7 +353,7 @@ None
     )
     write(
         repo / "system" / "external-systems.md",
-        system_header("External Systems", "system/external-systems", 3)
+        system_header("External Systems", "system/external-systems", fmt_version("system/external-systems"))
         + f"""# jira
 ## Display Name
 Jira
@@ -383,19 +381,19 @@ The user approves the connection in the agent environment.
     )
     write(
         repo / "clients" / "acme" / "client.md",
-        client_header("Acme", "clients/client", 4) + CLIENT_BODY,
+        client_header("Acme", "clients/client", fmt_version("clients/client")) + CLIENT_BODY,
     )
     write(
-        repo / "clients" / "acme" / "open-items.md",
-        client_header("Acme — Open Items", "clients/open-items", 5) + OPEN_ITEMS,
+        repo / "clients" / "acme" / "process-runs.md",
+        client_header("Acme — Process Runs", "clients/process-runs", fmt_version("clients/process-runs")) + PROCESS_RUNS,
     )
     write(
         repo / "clients" / "acme" / "decision-log.md",
-        client_header("Acme — Decision Log", "clients/decision-log", 4)
+        client_header("Acme — Decision Log", "clients/decision-log", fmt_version("clients/decision-log"))
         + """# Decisions
 | # | Date | Area | Decision | Source |
 | --- | --- | --- | --- | --- |
-| 1 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |
+| 1 | 2026-10-22 | Client | Website remains unknown. | issue #1 |
 """,
     )
     readme = repo / "clients" / "README.md"
@@ -407,6 +405,11 @@ class CheckTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.repo = Path(self.temp.name) / "repo"
         copy_repo(self.repo)
+        # Start every test from an empty source backlog review log; the live log cites live backlog rows.
+        write(
+            self.repo / "system" / "source-backlog-reviews.md",
+            system_header("Source Backlog Reviews", "system/source-backlog-reviews") + "# Reviews\nNone\n\n# Dispositions\nNone\n",
+        )
         subprocess.run(["git", "init"], cwd=self.repo, check=True, capture_output=True)
 
     def tearDown(self) -> None:
@@ -487,39 +490,28 @@ class CheckTests(unittest.TestCase):
         result = run_check(self.repo)
         self.assertIn("Retired user must have Assigned Clients of None", result.stdout)
 
-    def test_closed_issue_requires_decision_or_marker(self) -> None:
+    def test_decision_citing_an_issue_passes(self) -> None:
         populate(self.repo)
-        write(
-            self.repo / "clients" / "acme" / "decision-log.md",
-            client_header("Acme — Decision Log", "clients/decision-log", 4) + "# Decisions\nNone\n",
-        )
         result = run_check(self.repo)
-        self.assertIn("closed issue 1 has no decision row", result.stdout)
-
-    def test_closed_issue_with_no_decision_marker_passes(self) -> None:
-        populate(self.repo)
-        write(
-            self.repo / "clients" / "acme" / "decision-log.md",
-            client_header("Acme — Decision Log", "clients/decision-log", 4) + "# Decisions\nNone\n",
-        )
-        path = self.repo / "clients" / "acme" / "open-items.md"
-        text = path.read_text(encoding="utf-8")
-        self.assertIn("Written to client.md and decision 1.", text)
-        path.write_text(
-            text.replace("Written to client.md and decision 1.", "No decision recorded: wording fix only.", 1),
-            encoding="utf-8",
-        )
-        result = run_check(self.repo)
-        self.assertNotIn("closed issue", result.stdout)
         self.assertEqual(result.returncode, 0, result.stdout)
 
-    def test_closed_issue_cited_twice_fails(self) -> None:
+    def test_issue_cited_twice_fails(self) -> None:
         populate(self.repo)
         out = self._decision_log(
-            "| 1 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n"
-            "| 2 | 2026-10-23 | Client | Again. | open-items #1 |\n"
+            "| 1 | 2026-10-22 | Client | Website remains unknown. | issue #1 |\n"
+            "| 2 | 2026-10-23 | Client | Again. | issue #1 |\n"
         )
-        self.assertIn("closed issue 1 must be cited by at most one decision", out)
+        self.assertIn("issue #1 is cited by decisions #1 and #2", out)
+
+    def test_decision_source_must_be_operator_or_issue(self) -> None:
+        populate(self.repo)
+        out = self._decision_log("| 1 | 2026-10-22 | Client | Website remains unknown. | ticket 1 |\n")
+        self.assertIn("must be operator or issue #<n>", out)
+
+    def test_open_items_file_is_not_a_client_document(self) -> None:
+        populate(self.repo)
+        write(self.repo / "clients" / "acme" / "open-items.md", client_header("Acme", "clients/client", fmt_version("clients/client")) + CLIENT_BODY)
+        self.assertIn("file name does not mirror a registered client format", run_check(self.repo).stdout)
 
     def _backlog_edit(self, old: str, new: str) -> str:
         populate(self.repo)
@@ -684,11 +676,11 @@ class CheckTests(unittest.TestCase):
         )
         process_file = self.repo / "process" / "sales.md"
         text = process_file.read_text(encoding="utf-8")
-        process_file.write_text(text.replace("\n## Related\n- `clients/open-items`\n", f"\n## Related\n- `clients/open-items`\n\n## Process Skill\n`{name}`\n", 1), encoding="utf-8")
+        process_file.write_text(text.replace("\n## Related\n- `clients/process-runs`\n", f"\n## Related\n- `clients/process-runs`\n\n## Process Skill\n`{name}`\n", 1), encoding="utf-8")
 
     def test_process_skill_with_modes_and_progress_record_passes(self) -> None:
         populate(self.repo)
-        self._make_process_skill("## Modes\n`open`, `resume`, and `status`.\n## Progress Record\nIn open-items.md.\n")
+        self._make_process_skill("## Modes\n`open`, `resume`, and `status`.\n## Progress Record\nIn process-runs.md.\n")
         out = run_check(self.repo).stdout
         self.assertNotIn("ERROR", out)
 
@@ -699,7 +691,7 @@ class CheckTests(unittest.TestCase):
 
     def test_process_skill_without_a_mode_fails(self) -> None:
         populate(self.repo)
-        self._make_process_skill("## Modes\n`open` and `status`.\n## Progress Record\nIn open-items.md.\n")
+        self._make_process_skill("## Modes\n`open` and `status`.\n## Progress Record\nIn process-runs.md.\n")
         self.assertIn("'## Modes' must name `resume`", run_check(self.repo).stdout)
 
     def _set_skill_summary(self, line: str | None) -> str:
@@ -892,15 +884,15 @@ class CheckTests(unittest.TestCase):
         self._enable_work_layer()
         stale = {
             "number": 7, "title": "old title", "state": "OPEN",
-            "body": "<!-- ainative-key: open:acme:1 -->\nstale", "labels": [{"name": "ai-native"}, {"name": "type:open-issue"}],
+            "body": "<!-- ainative-key: run:acme:5 -->\nstale", "labels": [{"name": "ai-native"}, {"name": "type:in-flight-run"}],
         }
         log, _ = self._fake_gh([stale])
         result = self._sync()
         calls = log.read_text(encoding="utf-8")
-        self.assertIn("issue edit 7 --repo acme-org/work --title [acme #1]", calls)
+        self.assertIn("issue edit 7 --repo acme-org/work --title [acme #5] Order Preparation", calls)
         self.assertIn("issue close 7 --repo acme-org/work", calls)
-        self.assertIn("updated  open:acme:1", result.stdout)
-        self.assertIn("closed   open:acme:1", result.stdout)
+        self.assertIn("updated  run:acme:5", result.stdout)
+        self.assertIn("closed   run:acme:5", result.stdout)
 
     def test_item_with_contact_detail_is_skipped(self) -> None:
         populate(self.repo)
@@ -946,6 +938,44 @@ class CheckTests(unittest.TestCase):
         path = self.repo / "system" / "work-layer.md"
         path.write_text(path.read_text(encoding="utf-8").replace("| Backlog Item | `system/application-backlog.md` | `[APP-NNNN] <Title>` | The status is `Done` or `Cancelled`. |\n", ""), encoding="utf-8")
         self.assertIn("rows must be", run_check(self.repo).stdout)
+
+    def test_work_layer_rejects_the_old_open_issue_type(self) -> None:
+        populate(self.repo)
+        path = self.repo / "system" / "work-layer.md"
+        text = path.read_text(encoding="utf-8")
+        old = "| Client Issue | GitHub (system of record), through `scripts/client-issues.py` | `[<slug>] <Kind>: <Area> - <summary>` | `client-issues.py close` posts the Resolution comment. |"
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, "| Open Issue | `clients/<slug>/open-items.md` `# Open` | `[<slug> #<id>] <Area>` | The row moves to `# Closed`. |", 1), encoding="utf-8")
+        self.assertIn("rows must be exactly ['Client Issue', 'In Flight Run', 'Backlog Item']", run_check(self.repo).stdout)
+
+    def test_missing_process_runs_fails(self) -> None:
+        populate(self.repo)
+        (self.repo / "clients" / "acme" / "process-runs.md").unlink()
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("clients/acme/process-runs.md: required client document is missing", result.stdout)
+
+    def test_sync_creates_no_open_issue_with_or_without_open_items(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        for with_open_items in (False, True):
+            if with_open_items:
+                write(
+                    self.repo / "clients" / "acme" / "open-items.md",
+                    client_header("Acme", "clients/open-items", 5)
+                    + "# Open\n| # | Opened | Area | Issue | Next Step |\n| --- | --- | --- | --- | --- |\n"
+                    + "| 9 | 2026-10-22 | Client | Website unknown. | Ask. |\n",
+                )
+            log, _ = self._fake_gh()
+            log.unlink(missing_ok=True)
+            result = self._sync()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            calls = log.read_text(encoding="utf-8")
+            self.assertIn("type:in-flight-run", calls)
+            self.assertIn("type:backlog-item", calls)
+            self.assertNotIn("type:open-issue", calls)
+            self.assertNotIn("[acme #9]", calls)
+            self.assertNotIn("open:acme", result.stdout)
 
     def _bind_stage(self, owner: str) -> None:
         populate(self.repo)
@@ -1256,7 +1286,7 @@ class CheckTests(unittest.TestCase):
         readme = self.repo / "system" / "README.md"
         readme.write_text(readme.read_text(encoding="utf-8").replace("| [`users.md`]", "| [`products-and-services.md`](products-and-services.md) | `system/products-and-services` | Catalog. |\n| [`users.md`]"), encoding="utf-8")
         order = self.repo / "clients" / "acme" / "order-form.md"
-        write(order, client_header("Acme — Order Form", "clients/order-form", 2) + ORDER_BODY)
+        write(order, client_header("Acme — Order Form", "clients/order-form", fmt_version("clients/order-form")) + ORDER_BODY)
         result = run_check(self.repo)
         self.assertEqual(result.returncode, 0, result.stdout)
         order.write_text(order.read_text(encoding="utf-8").replace("Weekly check-ins included.", "Changed words."), encoding="utf-8")
@@ -1270,7 +1300,7 @@ class CheckTests(unittest.TestCase):
         readme = self.repo / "system" / "README.md"
         readme.write_text(readme.read_text(encoding="utf-8").replace("| [`users.md`]", "| [`products-and-services.md`](products-and-services.md) | `system/products-and-services` | Catalog. |\n| [`users.md`]"), encoding="utf-8")
         order = self.repo / "clients" / "acme" / "order-form.md"
-        write(order, client_header("Acme — Order Form", "clients/order-form", 2) + ORDER_BODY)
+        write(order, client_header("Acme — Order Form", "clients/order-form", fmt_version("clients/order-form")) + ORDER_BODY)
         self.assertIn("cannot be added to a Draft order form", run_check(self.repo).stdout)
         order.write_text(order.read_text(encoding="utf-8").replace("## Status\nDraft", "## Status\nSent"), encoding="utf-8")
         self.assertNotIn("Retired", run_check(self.repo).stdout)
@@ -1279,20 +1309,20 @@ class CheckTests(unittest.TestCase):
         populate(self.repo)
         write(
             self.repo / "clients" / "acme" / "order-form.md",
-            client_header("Acme — Order Form", "clients/order-form", 2) + ORDER_BODY.replace("## Status\nDraft", "## Status\nSigned"),
+            client_header("Acme — Order Form", "clients/order-form", fmt_version("clients/order-form")) + ORDER_BODY.replace("## Status\nDraft", "## Status\nSigned"),
         )
         self.assertIn("required once status is Signed", run_check(self.repo).stdout)
 
     def test_order_form_area_is_known(self) -> None:
         populate(self.repo)
-        path = self.repo / "clients" / "acme" / "open-items.md"
+        path = self.repo / "clients" / "acme" / "decision-log.md"
         path.write_text(path.read_text(encoding="utf-8").replace("| Client |", "| Order Form |"), encoding="utf-8")
         result = run_check(self.repo)
         self.assertNotIn("is not a known area", result.stdout)
 
     def test_entitlements_area_is_rejected(self) -> None:
         populate(self.repo)
-        path = self.repo / "clients" / "acme" / "open-items.md"
+        path = self.repo / "clients" / "acme" / "decision-log.md"
         path.write_text(path.read_text(encoding="utf-8").replace("| Client |", "| Entitlements |"), encoding="utf-8")
         result = run_check(self.repo)
         self.assertIn("is not a known area", result.stdout)
@@ -1350,42 +1380,42 @@ class CheckTests(unittest.TestCase):
 
     def test_in_flight_unknown_stage_fails(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/open-items.md", "Stage 1: Qualify", "Stage 9: Qualify")
+        out = self._edit("clients/acme/process-runs.md", "Stage 1: Qualify", "Stage 9: Qualify")
         self.assertIn("unknown stage 'Stage 9: Qualify'", out)
 
     def test_in_flight_unknown_process_fails(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/open-items.md", "| Lead Qualification | Stage 1", "| Lead Scoring | Stage 1")
+        out = self._edit("clients/acme/process-runs.md", "| Lead Qualification | Stage 1", "| Lead Scoring | Stage 1")
         self.assertIn("unknown process 'Lead Scoring'", out)
 
     def test_in_flight_responsible_must_be_owning_role(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/open-items.md", "| Stage 1: Qualify | operator |", "| Stage 1: Qualify | reviewer |")
+        out = self._edit("clients/acme/process-runs.md", "| Stage 1: Qualify | operator |", "| Stage 1: Qualify | reviewer |")
         self.assertIn("Responsible 'reviewer' is not the owning role", out)
 
     def test_in_flight_responsible_email_must_be_user(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/open-items.md", "| operator@example.com |", "| ghost@example.com |")
+        out = self._edit("clients/acme/process-runs.md", "| operator@example.com |", "| ghost@example.com |")
         self.assertIn("Responsible 'ghost@example.com' is not in system/users.md", out)
 
     def test_in_flight_automation_only_on_automation_stage(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/open-items.md", "| Stage 1: Qualify | operator |", "| Stage 1: Qualify | Automation |")
+        out = self._edit("clients/acme/process-runs.md", "| Stage 1: Qualify | operator |", "| Stage 1: Qualify | Automation |")
         self.assertIn("is Automation but 'Stage 1: Qualify' is role-owned", out)
 
-    def test_open_items_id_space_is_shared(self) -> None:
+    def test_process_runs_id_space_is_shared(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/open-items.md", "| 5 | 2026-10-01 |", "| 1 | 2026-10-01 |")
-        self.assertIn("# '1' is duplicate across the file", out)
+        out = self._edit("clients/acme/process-runs.md", "| 5 | 2026-10-01 |", "| 2 | 2026-10-01 |")
+        self.assertIn("# '2' is duplicate across the file", out)
 
-    def test_decision_citing_in_flight_item_fails(self) -> None:
+    def test_stale_open_items_reference_fails(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/decision-log.md", "open-items #1", "open-items #2")
-        self.assertIn("cites issue 2, which is not closed", out)
+        out = self._edit("clients/acme/decision-log.md", "| issue #1 |", "| open-items #1 |")
+        self.assertIn("stale open-items reference", out)
 
     def test_stale_open_issues_reference_fails(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/decision-log.md", "open-items #1", "open-issues #1")
+        out = self._edit("clients/acme/decision-log.md", "issue #1", "open-issues #1")
         self.assertIn("stale open-issues reference", out)
         self.assertNotIn("review-open-issues", "".join(line for line in out.splitlines() if "stale" in line))
 
@@ -1393,7 +1423,7 @@ class CheckTests(unittest.TestCase):
     def _decision_log(self, rows: str, extra: str = "") -> str:
         write(
             self.repo / "clients" / "acme" / "decision-log.md",
-            client_header("Acme — Decision Log", "clients/decision-log", 4)
+            client_header("Acme — Decision Log", "clients/decision-log", fmt_version("clients/decision-log"))
             + "# Decisions\n| # | Date | Area | Decision | Source |\n| --- | --- | --- | --- | --- |\n"
             + rows
             + extra,
@@ -1403,7 +1433,7 @@ class CheckTests(unittest.TestCase):
     def test_decision_log_numbering_gap_fails(self) -> None:
         populate(self.repo)
         out = self._decision_log(
-            "| 1 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n"
+            "| 1 | 2026-10-22 | Client | Website remains unknown. | issue #1 |\n"
             "| 2 | 2026-10-23 | Client | Second. | operator |\n"
             "| 99 | 2026-10-24 | Client | Third. | operator |\n"
         )
@@ -1412,13 +1442,13 @@ class CheckTests(unittest.TestCase):
 
     def test_decision_log_must_start_at_one(self) -> None:
         populate(self.repo)
-        out = self._decision_log("| 2 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n")
+        out = self._decision_log("| 2 | 2026-10-22 | Client | Website remains unknown. | issue #1 |\n")
         self.assertIn("decision # '2' must be 1", out)
 
     def test_decision_log_sequential_numbers_pass(self) -> None:
         populate(self.repo)
         out = self._decision_log(
-            "| 1 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n"
+            "| 1 | 2026-10-22 | Client | Website remains unknown. | issue #1 |\n"
             "| 2 | 2026-10-23 | Client | Second. | operator |\n"
         )
         self.assertNotIn("must be", out)
@@ -1426,14 +1456,14 @@ class CheckTests(unittest.TestCase):
     def test_decision_log_repeated_section_fails(self) -> None:
         populate(self.repo)
         out = self._decision_log(
-            "| 1 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n",
+            "| 1 | 2026-10-22 | Client | Website remains unknown. | issue #1 |\n",
             "\n# Decisions\nNone\n",
         )
         self.assertIn("# sections must be ['Decisions']", out)
 
     def test_decision_log_gap_is_error_not_warning(self) -> None:
         populate(self.repo)
-        out = self._decision_log("| 3 | 2026-10-22 | Client | Website remains unknown. | open-items #1 |\n")
+        out = self._decision_log("| 3 | 2026-10-22 | Client | Website remains unknown. | issue #1 |\n")
         lines = [line for line in out.splitlines() if "decision #" in line and "must be" in line]
         self.assertTrue(lines)
         self.assertTrue(all(line.startswith("ERROR") for line in lines))
@@ -1462,6 +1492,212 @@ class CheckTests(unittest.TestCase):
     def test_stage_one_and_heading_syntax_do_not_warn(self) -> None:
         out = self._append_skill_line("- A run starts at Stage 1.\n### Stage 2: Example heading")
         self.assertNotIn("cite a stage by name", out)
+
+    # --- client-issues.py: client issues live only in GitHub --------------------------------------
+
+    FAKE_ISSUES_GH = (
+        "#!/usr/bin/env python3\nimport json, os, sys\n"
+        "args = sys.argv[1:]\n"
+        "open(os.environ['FAKE_GH_LOG'], 'a').write(json.dumps(args) + '\\n')\n"
+        "issues = json.load(open(os.environ['FAKE_GH_ISSUES']))\n"
+        "if args[:2] == ['issue', 'list']:\n"
+        "    label = args[args.index('--label') + 1]\n"
+        "    print(json.dumps([i for i in issues if label in [l['name'] for l in i['labels']]]))\n"
+        "elif args[:2] == ['issue', 'view']:\n"
+        "    print(json.dumps(next(i for i in issues if str(i['number']) == args[2])))\n"
+        "elif args[:2] == ['issue', 'create']:\n"
+        "    print('https://github.com/acme-org/work/issues/42')\n"
+        "elif args[:2] == ['project', 'item-add']:\n"
+        "    print(json.dumps({'id': 'ITEM1'}))\n"
+        "elif args[:2] == ['project', 'field-list']:\n"
+        "    print(json.dumps({'fields': [{'id': 'F-' + n, 'name': n} for n in ('Client', 'Kind', 'Area', 'Due', 'Default')]\n"
+        "        + [{'id': 'F-Status', 'name': 'Status', 'options': [{'id': 'O-' + s, 'name': s} for s in ('Open', 'Waiting on Client', 'Closed')]}]}))\n"
+        "elif args[:2] == ['project', 'view']:\n"
+        "    print(json.dumps({'id': 'PROJ'}))\n"
+    )
+
+    def _issues_env(self, issues: list[dict] | None = None, enabled: bool = True) -> Path:
+        populate(self.repo)
+        if enabled:
+            path = self.repo / "system" / "work-layer.md"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(
+                text.replace("## Status\nDisabled\n\n## Repository\nNone\n\n## Client Issues Project\nNone",
+                             "## Status\nEnabled\n\n## Repository\nacme-org/work\n\n## Client Issues Project\nacme-org/7", 1),
+                encoding="utf-8",
+            )
+        log = Path(self.temp.name) / "gh-issues.log"
+        data = Path(self.temp.name) / "gh-issues.json"
+        data.write_text(json.dumps(issues or []), encoding="utf-8")
+        script = Path(self.temp.name) / "fake-gh-issues"
+        script.write_text(self.FAKE_ISSUES_GH, encoding="utf-8")
+        script.chmod(0o755)
+        self.issues_env = dict(os.environ, GH_BIN=str(script), FAKE_GH_LOG=str(log), FAKE_GH_ISSUES=str(data))
+        return log
+
+    def _issues(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["python3", str(ROOT / "scripts" / "client-issues.py"), *args, "--root", str(self.repo)],
+            text=True, capture_output=True, check=False, env=self.issues_env,
+        )
+
+    @staticmethod
+    def _calls(log: Path) -> list[list[str]]:
+        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+
+    OPEN_ASK = ["open", "--client", "acme", "--kind", "Client Ask", "--area", "Client", "--role", "operator",
+                "--summary", "Brand guide", "--issue", "We need the brand guide.", "--next-step", "Client sends it."]
+
+    def _ask(self, number: int, due: str, extra: str = "", client: str = "acme", state: str = "OPEN") -> dict:
+        return {
+            "number": number, "title": f"[{client}] Client Ask: Client - Ask {number}", "state": state,
+            "url": f"https://github.com/acme-org/work/issues/{number}",
+            "body": f"Issue: Need it.\nNext Step: Wait.\nDue: {due}\nDefault: Use the old one.{extra}",
+            "labels": [{"name": f"client:{client}"}, {"name": "kind:client-ask"}, {"name": "area:client"}, {"name": "role:operator"}],
+        }
+
+    def test_client_issue_open_labels_it_and_adds_it_to_the_project(self) -> None:
+        log = self._issues_env()
+        result = self._issues(*self.OPEN_ASK, "--due", "2026-12-20", "--default", "Use the old guide.")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("issue #42", result.stdout)
+        calls = self._calls(log)
+        create = next(call for call in calls if call[:2] == ["issue", "create"])
+        self.assertIn("[acme] Client Ask: Client - Brand guide", create)
+        for label in ("client:acme", "kind:client-ask", "area:client", "role:operator"):
+            self.assertIn(label, create)
+        body = create[create.index("--body") + 1]
+        self.assertIn("Due: 2026-12-20", body)
+        self.assertIn("Default: Use the old guide.", body)
+        self.assertIn(["project", "item-add", "7", "--owner", "acme-org", "--url", "https://github.com/acme-org/work/issues/42", "--format", "json"], calls)
+        edits = [call for call in calls if call[:2] == ["project", "item-edit"]]
+        self.assertIn("O-Waiting on Client", sum(edits, []))
+        self.assertIn("2026-12-20", sum(edits, []))
+        self.assertFalse(any("delete" in call for call in calls))
+
+    def test_client_ask_without_due_or_default_is_refused(self) -> None:
+        log = self._issues_env()
+        result = self._issues(*self.OPEN_ASK, "--due", "2026-12-20")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("a Client Ask needs --due and --default", result.stdout)
+        self.assertFalse(any(call[:2] == ["issue", "create"] for call in self._calls(log)))
+
+    def test_client_ask_without_due_is_refused(self) -> None:
+        log = self._issues_env()
+        result = self._issues(*self.OPEN_ASK, "--default", "Use the old guide.")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("a Client Ask needs --due and --default", result.stdout)
+        self.assertFalse(any(call[:2] == ["issue", "create"] for call in self._calls(log)))
+
+    def test_due_on_a_gap_is_refused(self) -> None:
+        log = self._issues_env()
+        args = [arg if arg != "Client Ask" else "Gap" for arg in self.OPEN_ASK]
+        result = self._issues(*args, "--due", "2026-12-20", "--default", "x")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("a Gap has no Due or Default", result.stdout)
+        self.assertFalse(any(call[:2] == ["issue", "create"] for call in self._calls(log)))
+        self.assertEqual(self._issues(*args).returncode, 0)
+
+    def test_due_on_a_client_issue_is_refused(self) -> None:
+        log = self._issues_env()
+        args = [arg if arg != "Client Ask" else "Client Issue" for arg in self.OPEN_ASK]
+        result = self._issues(*args, "--due", "2026-12-20")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("a Client Issue has no Due or Default", result.stdout)
+        self.assertFalse(any(call[:2] == ["issue", "create"] for call in self._calls(log)))
+
+    def test_client_issue_list_filters_by_the_client_label(self) -> None:
+        log = self._issues_env([self._ask(1, "2026-12-20")])
+        result = self._issues("list", "--client", "acme")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("1 client issue(s) for acme", result.stdout)
+        lists = [call for call in self._calls(log) if call[:2] == ["issue", "list"]]
+        self.assertTrue(lists)
+        self.assertTrue(all(call[call.index("--label") + 1] == "client:acme" for call in lists))
+        self.assertIn("missing --client", self._issues("list").stdout)
+
+    def test_remind_counts_business_days_across_a_weekend(self) -> None:
+        issues = [
+            self._ask(1, "2026-12-15"),  # Fri 2026-12-11 to Tue: two business days, remind
+            self._ask(2, "2026-12-16"),  # Wed: three business days, not yet
+        ]
+        self._issues_env(issues)
+        self.issues_env["AINATIVE_TODAY"] = "2026-12-11"
+        out = self._issues("remind", "--client", "acme").stdout
+        self.assertIn("| 1 | 2026-12-15 | Remind", out)
+        self.assertNotIn("| 2 |", out)
+
+    def test_client_issue_refuses_contact_details_unknown_values_and_a_disabled_layer(self) -> None:
+        self._issues_env()
+        bad = list(self.OPEN_ASK)
+        bad[bad.index("We need the brand guide.")] = "Email pat@example.com for it."
+        self.assertIn("personal contact detail", self._issues(*bad, "--due", "2026-12-20", "--default", "x").stdout)
+        self.assertIn("unknown client", self._issues(*[a if a != "acme" else "globex" for a in self.OPEN_ASK]).stdout)
+        self.assertIn("--area must be one of", self._issues(*[a if a != "Client" else "Billing" for a in self.OPEN_ASK]).stdout)
+        self.assertIn("--role must be an Active role", self._issues(*[a if a != "operator" else "ghost" for a in self.OPEN_ASK]).stdout)
+        layer = self.repo / "system" / "work-layer.md"
+        layer.write_text(layer.read_text(encoding="utf-8").replace("## Status\nEnabled", "## Status\nDisabled", 1), encoding="utf-8")
+        log = Path(self.issues_env["FAKE_GH_LOG"])
+        log.unlink(missing_ok=True)
+        result = self._issues("list", "--client", "acme")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("work layer is Disabled", result.stdout)
+        self.assertFalse(log.exists())
+
+    def test_client_issue_close_posts_the_resolution(self) -> None:
+        log = self._issues_env([self._ask(5, "2026-12-01")])
+        result = self._issues("close", "--client", "acme", "--number", "5", "--resolution", "The old guide stands.", "--default-applied")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        calls = self._calls(log)
+        self.assertIn(["issue", "comment", "5", "--repo", "acme-org/work", "--body", "Resolution: Default applied: The old guide stands."], calls)
+        self.assertIn(["issue", "close", "5", "--repo", "acme-org/work"], calls)
+        self.assertLess(calls.index(["issue", "comment", "5", "--repo", "acme-org/work", "--body", "Resolution: Default applied: The old guide stands."]),
+                        calls.index(["issue", "close", "5", "--repo", "acme-org/work"]))
+        self.assertIn("O-Closed", sum(calls, []))
+
+    def test_client_issue_of_another_client_is_refused(self) -> None:
+        log = self._issues_env([self._ask(9, "2026-12-01", client="globex")])
+        result = self._issues("close", "--client", "acme", "--number", "9", "--resolution", "x")
+        self.assertIn("is not an issue of client 'acme'", result.stdout)
+        self.assertFalse(any(call[:2] == ["issue", "close"] for call in self._calls(log)))
+
+    def test_remind_names_asks_due_soon_once_and_due_asks(self) -> None:
+        issues = [
+            self._ask(1, "2026-12-10"),                         # two business days after Tue 2026-12-08: remind
+            self._ask(2, "2026-12-10", "\nReminded: 2026-12-07"),  # already reminded: not listed
+            self._ask(3, "2026-12-08"),                         # due today: close it
+            self._ask(4, "2026-12-31"),                         # not yet
+        ]
+        self._issues_env(issues)
+        out = self._issues("remind", "--client", "acme", "--today", "2026-12-08").stdout
+        self.assertIn("| 1 | 2026-12-10 | Remind", out)
+        self.assertNotIn("| 2 |", out)
+        self.assertIn("| 3 | 2026-12-08 | Due", out)
+        self.assertNotIn("| 4 |", out)
+
+    def test_one_reminder_only(self) -> None:
+        self._issues_env([self._ask(2, "2026-12-10", "\nReminded: 2026-12-07")])
+        result = self._issues("update", "--client", "acme", "--number", "2", "--reminded", "2026-12-08")
+        self.assertIn("already had its one reminder", result.stdout)
+
+    def test_client_issues_dry_run_changes_nothing(self) -> None:
+        log = self._issues_env()
+        result = self._issues(*self.OPEN_ASK, "--due", "2026-12-20", "--default", "x", "--dry-run")
+        self.assertIn("DRY-RUN gh issue create", result.stdout)
+        self.assertFalse(any(call[:2] == ["issue", "create"] for call in self._calls(log)))
+
+    def test_sync_never_touches_client_issues(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        native = self._ask(11, "2026-12-01")
+        log, _ = self._fake_gh([native])
+        self._sync()
+        self.assertNotIn(" 11 ", " " + log.read_text(encoding="utf-8").replace("\n", " ") + " ")
+
+    def test_enabled_work_layer_requires_a_client_issues_project(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        self.assertIn("an Enabled work layer must name owner/number", run_check(self.repo).stdout)
 
 
 if __name__ == "__main__":

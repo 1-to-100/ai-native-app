@@ -1,4 +1,4 @@
-# AGENTS.md — global context (version 2)
+# AGENTS.md — global context (version 3)
 
 # Application Overview
 This repository is an AI-native application built on the 1 to 100 repeatable factory framework defined in `docs/build-any-ai-application.md`. People and agents read and write the same structured Markdown documents under explicit process contracts (`process/`), document schemas (`formats/`), procedural skills (`.agents/skills/`), and deterministic verification scripts (`scripts/`). Shared application data lives in `system/`. Client-specific data lives in `clients/<slug>/`. In its starting state, this repository is ready for the operator to run `setup-application` to configure it, or to run `setup-client` and `improve-process` directly.
@@ -48,7 +48,7 @@ Optimized for Claude Code slash commands, fresh-context subagents for verificati
 # Never
 - Never delete a client folder, a catalog item, a prior plan, a built deliverable, a user, a role, a backlog item, a journal row, or a closed issue. Retire a client folder by moving it to `archive/<slug>/` with an `ARCHIVED.md` note. Retire a person or role by status. Remove a client slug from a user's assigned clients to end that access.
 - Never remove or reword a row in a `# Decisions`, `# Closed`, or other history table. A reversal is a new row.
-- Never invent a fact, a metric, a quote, a reason to believe, a client reaction, or a commercial term. Write `None` and open an issue in `clients/<slug>/open-items.md` when a client source is silent.
+- Never invent a fact, a metric, a quote, a reason to believe, a client reaction, or a commercial term. Write `None` and open a client issue in GitHub through `scripts/client-issues.py` when a client source is silent.
 - Never store credentials, API keys, passwords, or unredacted payment card or bank numbers anywhere in this repository.
 - Never let one client folder under `clients/<slug>/` reference, copy from, or compare against another client folder.
 - Never store a client business fact in `system/`. A client slug in a user's `## Assigned Clients` is routing metadata only.

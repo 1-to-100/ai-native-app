@@ -7,7 +7,7 @@ The files here are lifecycle stage files, each holding the business processes of
 - Every process is decomposed into discrete stages (`### Stage N: <Name>` headings), each small enough to hand off between sessions and each declaring `#### Entry Criteria`, `#### Owner`, `#### Description`, `#### Graduation Criteria`, `#### Branching and Terminal Paths`, and `#### Stage Skill` (one skill per stage). A process may also name one `## Process Skill`.
 - Every stage is owned. `#### Owner` is a bullet list of `Active` role slugs from `system/user-roles.md` (first owns, the rest back up) or an Automation line (`Automation: On-Demand`, `Automation: Recurring (<schedule>)`, or `Automation: On Trigger (<trigger>)`). An Automation stage names a stage skill and is never `Manual (Gap)`.
 - Every process declares `## Supervisor Role`, one `Active` role slug that checks the process is executed properly.
-- Every process declares `## System of Record` (`Repository Markdown` or `External System` with a link). A client's run of the process is tracked as an `# In Flight` row in `clients/<slug>/open-items.md`.
+- Every process declares `## System of Record` (`Repository Markdown` or `External System` with a link). A client's run of the process is tracked as an `# In Flight` row in `clients/<slug>/process-runs.md`.
 - A process never restates a format's full field schema or a skill's internal step list. It names the format or skill and states the business intent and stage boundaries.
 - Numbers in a process (cadences, windows, lead times) are defaults for every client. Client-specific commercial overrides live in `clients/<slug>/client.md`, never here.
 - Prefer owning a stage with an existing role over adding a new one. Roles are groups of people who do work, not titles.

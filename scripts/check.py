@@ -197,6 +197,8 @@ VERSION_CITATION_RE = re.compile(
 STAGE_HEADING_LINE_RE = re.compile(r"^### Stage \d+: \S")
 STAGE_CITATION_RE = re.compile(r"(?<![\w#])Stage ([2-9]|\d{2,})(?![\w])")
 STALE_ISSUES_RE = re.compile(r"(?<![\w-])open-issues(?:\.md|(?= #\d))")
+STALE_OPEN_ITEMS_RE = re.compile(r"(?<![\w-])open-items(?:\.md|(?= #\d))")
+ISSUE_SOURCE_RE = re.compile(r"issue #([1-9]\d*)")
 LIFECYCLE_TITLE_RE = re.compile(r"^# Lifecycle Stage: ([a-z0-9-]+) \(version (\d+)\)$")
 STAGE_HEADING_RE = re.compile(r"^Stage (\d+): \S.*$")
 AUTOMATION_RE = re.compile(r"^Automation: (?:On-Demand|Recurring \((?P<schedule>.+)\)|On Trigger \((?P<trigger>.+)\))$")
@@ -205,12 +207,13 @@ DEFAULT_CADENCES = {"On Demand", "Daily", "Weekly", "Monthly", "Quarterly", "Ann
 MANAGEMENT_FILE = "management.md"
 WORK_LAYER_STATUSES = {"Disabled", "Enabled"}
 WORK_LAYER_FIELDS = {
-    "Mode": ["Status", "Repository"],
+    "Mode": ["Status", "Repository", "Client Issues Project"],
     "Division of Work": ["In Repository Files", "In GitHub"],
-    "Issues": ["Issue Types", "Content Rules", "Assignment"],
+    "Issues": ["Issue Types", "Client Issue Shape", "Content Rules", "Assignment"],
     "Sync": ["Direction", "Trigger"],
 }
-WORK_LAYER_TYPES = ["Open Issue", "In Flight Run", "Backlog Item"]
+WORK_LAYER_TYPES = ["Client Issue", "In Flight Run", "Backlog Item"]
+PROJECT_RE = re.compile(r"^[A-Za-z0-9_.-]+/\d+$")
 WORK_LAYER_COLUMNS = ["Type", "Source", "Title Format", "Closes When"]
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 RUN_OUTCOMES = {"Proposed", "Accepted", "Corrected", "Rejected", "Failed", "Skipped"}
@@ -249,9 +252,6 @@ STAGE_SECTIONS = [
 LEGACY_STAGE_SKILL = "Implementing Skills"
 IN_FLIGHT_COLUMNS = ["#", "Opened", "Process", "Stage", "Responsible", "Updated", "Status Notes"]
 COMPLETED_COLUMNS = ["#", "Opened", "Completed", "Process", "Outcome", "Status Notes"]
-OPEN_COLUMNS = ["#", "Opened", "Area", "Issue", "Next Step"]
-NO_DECISION_MARKER = "No decision recorded:"
-CLOSED_COLUMNS = ["#", "Opened", "Closed", "Area", "Issue", "Resolution"]
 SECRET_RE = re.compile(
     r"(?i)\b(password|api[_-]?key|secret|access[_-]?token|token)\b\s*[:=]\s*\S+"
 )
@@ -610,6 +610,11 @@ def lint_work_layer(body: str, findings: list[str], where: str) -> None:
         findings.append(f"ERROR {where} -> ## Repository: must be None or owner/name")
     if status == "Enabled" and not REPO_RE.match(repository):
         findings.append(f"ERROR {where} -> ## Repository: an Enabled work layer must name owner/name")
+    project = values.get("Client Issues Project", "None")
+    if project != "None" and not PROJECT_RE.match(project):
+        findings.append(f"ERROR {where} -> ## Client Issues Project: must be None or owner/number")
+    if status == "Enabled" and not PROJECT_RE.match(project):
+        findings.append(f"ERROR {where} -> ## Client Issues Project: an Enabled work layer must name owner/number")
     rows = parse_table(values.get("Issue Types", ""), WORK_LAYER_COLUMNS, findings, f"{where} -> ## Issue Types")
     if rows is not None and [row[0] for row in rows] != WORK_LAYER_TYPES:
         findings.append(f"ERROR {where} -> ## Issue Types: rows must be exactly {WORK_LAYER_TYPES} in order")
@@ -1075,7 +1080,15 @@ def check_stale_references(versions: dict[str, int], findings: list[str]) -> Non
         if STALE_FORMAT_RE.search(text):
             findings.append(f"ERROR {rel(path)}: stale flat format path; use formats/system/, formats/clients/, or formats/external/")
         if ARCHIVE_DIR not in path.parents and STALE_ISSUES_RE.search(text):
-            findings.append(f"ERROR {rel(path)}: stale open-issues reference; use open-items")
+            findings.append(f"ERROR {rel(path)}: stale open-issues reference; client issues live in GitHub (system/work-layer.md)")
+        if (
+            ARCHIVE_DIR not in path.parents
+            and path != SYSTEM_DIR / "application-backlog.md"
+            and STALE_OPEN_ITEMS_RE.search(text)
+        ):
+            findings.append(
+                f"ERROR {rel(path)}: stale open-items reference; process runs are in process-runs.md and client issues live in GitHub"
+            )
         if not any(folder in path.parents for folder in (SYSTEM_DIR, CLIENTS_DIR, DOCS_DIR, ARCHIVE_DIR)):
             check_cross_references(path, text, versions, findings)
 
@@ -1393,7 +1406,8 @@ def lint_backlog(body: str, findings: list[str], where: str, user_status: dict[s
                 findings.append(f"ERROR {where} -> # {heading}: a backlog item cannot depend on itself")
             elif not re.fullmatch(r"APP-\d{4}", dep):
                 findings.append(f"ERROR {where} -> # {heading} -> ## Dependencies: {dep!r} is not a backlog heading")
-        for plan_path in re.findall(r"`([^`]+)`", got["Plan"]):
+        # A Done or Cancelled item's plan is history; a path it names may since have been retired.
+        for plan_path in re.findall(r"`([^`]+)`", got["Plan"]) if got["Status"] not in {"Done", "Cancelled"} else []:
             if "/" in plan_path or plan_path.endswith(".md"):
                 if not (ROOT / plan_path).exists():
                     findings.append(f"ERROR {where} -> # {heading} -> ## Plan: missing path {plan_path!r}")
@@ -1533,24 +1547,16 @@ def validate_client_body(body: str, where: str, findings: list[str]) -> None:
             findings.append(f"ERROR {where} -> ## Contact: must be '- Name: ...' and '- Email: <valid-email>' or None")
 
 
-def validate_open_items(
-    body: str, findings: list[str], where: str, user_emails: set[str] | None
-) -> tuple[set[int], dict[int, str]]:
-    """Validate the four open-items tables. Returns (all ids, closed issue id -> Resolution)."""
-    expected = ["In Flight", "Completed", "Open", "Closed"]
+def validate_process_runs(body: str, findings: list[str], where: str, user_emails: set[str] | None) -> None:
+    """Validate the two process-runs tables."""
+    expected = ["In Flight", "Completed"]
     secs = parse_sections(body, 1)
     if [heading for heading, _ in secs] != expected:
         findings.append(f"ERROR {where}: # sections must be {expected}")
-        return set(), {}
+        return
     processes = process_map()
     all_ids: set[int] = set()
-    closed_ids: dict[int, str] = {}
-    columns = {
-        "In Flight": IN_FLIGHT_COLUMNS,
-        "Completed": COMPLETED_COLUMNS,
-        "Open": OPEN_COLUMNS,
-        "Closed": CLOSED_COLUMNS,
-    }
+    columns = {"In Flight": IN_FLIGHT_COLUMNS, "Completed": COMPLETED_COLUMNS}
     for name, value in secs:
         table_where = f"{where} -> # {name}"
         rows = parse_table(value, columns[name], findings, table_where)
@@ -1590,22 +1596,11 @@ def validate_open_items(
                     findings.append(
                         f"ERROR {table_where}: row {number} Responsible {responsible!r} is not the owning role of {stage!r}"
                     )
-            elif name == "Completed":
+            else:
                 if not valid_date(row[2]):
                     findings.append(f"ERROR {table_where}: Completed must be YYYY-MM-DD")
                 if row[3] not in processes:
                     findings.append(f"ERROR {table_where}: row {number} names unknown process {row[3]!r}")
-            else:
-                if name == "Open":
-                    area = row[2]
-                else:
-                    closed_ids[number] = row[5]
-                    if not valid_date(row[2]):
-                        findings.append(f"ERROR {table_where}: Closed must be YYYY-MM-DD")
-                    area = row[3]
-                if area not in ISSUE_AREAS:
-                    findings.append(f"ERROR {table_where}: Area {area!r} is not a known area")
-    return all_ids, closed_ids
 
 
 def validate_decision_log(body: str, findings: list[str], where: str) -> list[tuple[str, str]]:
@@ -1632,31 +1627,21 @@ def validate_decision_log(body: str, findings: list[str], where: str) -> list[tu
     return sources
 
 
-def cross_check_decisions(
-    closed_ids: dict[int, str], all_ids: set[int], sources: list[tuple[str, str]], findings: list[str], where: str
-) -> None:
-    cited: dict[int, int] = {}
+def check_decision_sources(sources: list[tuple[str, str]], findings: list[str], where: str) -> None:
+    """Each Source is `operator` or `issue #<n>`, and no issue is cited twice. GitHub is not read."""
+    cited: dict[int, str] = {}
     for decision_number, source in sources:
         if source == "operator":
             continue
-        match = re.fullmatch(r"open-items #(\d+)", source)
+        match = ISSUE_SOURCE_RE.fullmatch(source)
         if not match:
-            findings.append(f"ERROR {where}: decision #{decision_number} source {source!r} is not valid")
+            findings.append(f"ERROR {where}: decision #{decision_number} source {source!r} must be operator or issue #<n>")
             continue
-        issue_id = int(match.group(1))
-        if issue_id not in closed_ids:
-            findings.append(f"ERROR {where}: decision #{decision_number} cites issue {issue_id}, which is not closed")
-        cited[issue_id] = cited.get(issue_id, 0) + 1
-        if issue_id not in all_ids:
-            findings.append(f"ERROR {where}: decision #{decision_number} cites missing issue {issue_id}")
-    for issue_id in sorted(closed_ids):
-        count = cited.get(issue_id, 0)
-        if count > 1:
-            findings.append(f"ERROR {where}: closed issue {issue_id} must be cited by at most one decision")
-        elif count == 0 and not closed_ids[issue_id].startswith(NO_DECISION_MARKER):
-            findings.append(
-                f"ERROR {where}: closed issue {issue_id} has no decision row, so its Resolution must start with {NO_DECISION_MARKER!r}"
-            )
+        issue = int(match.group(1))
+        if issue in cited:
+            findings.append(f"ERROR {where}: issue #{issue} is cited by decisions #{cited[issue]} and #{decision_number}; cite an issue at most once")
+        else:
+            cited[issue] = decision_number
 
 
 def lint_client_folder(
@@ -1665,7 +1650,7 @@ def lint_client_folder(
     count = 0
     required = {
         "client.md": "clients/client",
-        "open-items.md": "clients/open-items",
+        "process-runs.md": "clients/process-runs",
         "decision-log.md": "clients/decision-log",
     }
     users_body = read_system_body("users.md")
@@ -1682,16 +1667,11 @@ def lint_client_folder(
         bodies[filename] = body
     if "client.md" in bodies:
         validate_client_body(bodies["client.md"], rel(folder / "client.md"), findings)
-    all_ids, closed_ids = set(), {}
-    if "open-items.md" in bodies:
-        all_ids, closed_ids = validate_open_items(
-            bodies["open-items.md"], findings, rel(folder / "open-items.md"), user_emails
-        )
-    sources: list[tuple[str, str]] = []
+    if "process-runs.md" in bodies:
+        validate_process_runs(bodies["process-runs.md"], findings, rel(folder / "process-runs.md"), user_emails)
     if "decision-log.md" in bodies:
         sources = validate_decision_log(bodies["decision-log.md"], findings, rel(folder / "decision-log.md"))
-    if "open-items.md" in bodies and "decision-log.md" in bodies:
-        cross_check_decisions(closed_ids, all_ids, sources, findings, rel(folder / "decision-log.md"))
+        check_decision_sources(sources, findings, rel(folder / "decision-log.md"))
     order_path = folder / "order-form.md"
     if order_path.is_file():
         count += 1

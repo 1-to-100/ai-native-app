@@ -1,4 +1,4 @@
-# Format: system/global-context (version 2)
+# Format: system/global-context (version 3)
 
 ## Purpose
 
@@ -42,7 +42,7 @@ A numbered list giving the exact reading order an agent must follow before execu
 A bullet list of universal file, header, attribution, sentinel (`None`), reference, `tmp/`, and format-precedence rules that apply to every file in the repository. It distinguishes system records under `system/` from client records under `clients/<slug>/`.
 
 # Never
-A flat bullet list of systemic invariants that no agent or operator may ever violate (no deleting records, no rewriting history tables, no inventing facts, quotes, or terms, no storing secrets or payment details, no cross-client comparisons, and no client business facts in `system/`).
+A flat bullet list of systemic invariants that no agent or operator may ever violate (no deleting records, no rewriting history tables, no inventing facts, quotes, or terms, no storing secrets or payment details, no cross-client comparisons, a silent client source answered with `None` and a client issue in GitHub rather than a guess, and no client business facts in `system/`).
 ```
 
 ## Rules

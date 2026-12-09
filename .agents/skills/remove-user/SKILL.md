@@ -13,7 +13,7 @@ Use this skill when a person stops using the application. It is the complement o
 
 ## Boundaries
 
-This skill covers `system/users.md`, the `## Owner` of records in `system/external-systems.md`, the `Responsible` cell of the user's in-flight rows in the assigned clients' `open-items.md`, and a non-secret confirmation that the user's external accounts are removed. A user record is never deleted: it is retired, because `AGENTS.md` forbids deleting a user and history keeps resolving the email. The skill does not remove accounts itself; the operator or the system's owner does, and the operator confirms.
+This skill covers `system/users.md`, the `## Owner` of records in `system/external-systems.md`, the `Responsible` cell of the user's in-flight rows in the assigned clients' `process-runs.md`, and a non-secret confirmation that the user's external accounts are removed. A user record is never deleted: it is retired, because `AGENTS.md` forbids deleting a user and history keeps resolving the email. The skill does not remove accounts itself; the operator or the system's owner does, and the operator confirms. Client issues in GitHub are routed by `role:<slug>` labels, never by a person's email, so no client issue needs an edit; the skill does not unassign the user from issues in GitHub, which the GitHub account removal covers.
 
 - **Entry.** The operator names an `Active` user in `system/users.md` and gives their own email.
 - **Graduation.** The user is `Retired` with `## Assigned Clients` of `None`, no `## Owner` in `system/external-systems.md` names the user, no in-flight row names the user as `Responsible`, every `Planned`, `Active`, or `Retired` external system has an account outcome, and `python3 scripts/check.py` passes with zero errors.
@@ -31,9 +31,9 @@ This skill covers `system/users.md`, the `## Owner` of records in `system/extern
 
 ## Reads
 
-- `formats/system/users.md`, `formats/system/external-systems.md`, and `formats/clients/open-items.md`.
+- `formats/system/users.md`, `formats/system/external-systems.md`, and `formats/clients/process-runs.md`.
 - `system/users.md`, `system/user-roles.md`, `system/external-systems.md`, and `system/AGENTS.md`.
-- For each slug in the user's `## Assigned Clients`, that client's `open-items.md` only, to find rows where `Responsible` is the user's email. No other client folder is read.
+- For each slug in the user's `## Assigned Clients`, that client's `process-runs.md` only, to find rows where `Responsible` is the user's email. No other client folder is read.
 - `process/` stage files, to find the owning role slug of a stage a row is in.
 
 ## Procedure
@@ -42,7 +42,7 @@ This skill covers `system/users.md`, the `## Owner` of records in `system/extern
 2. **Scan the impact.** Build a summary with:
    - the user's primary role, and a warning when no other `Active` user holds that role;
    - each external system whose `## Owner` is this user;
-   - each `# In Flight` row in an assigned client's `open-items.md` whose `Responsible` is this email, with its process, stage, and the stage's owning role slug (or `Automation`);
+   - each `# In Flight` row in an assigned client's `process-runs.md` whose `Responsible` is this email, with its process, stage, and the stage's owning role slug (or `Automation`);
    - each `Planned`, `Active`, or `Retired` external system, with the account and access this user probably holds, derived from its `## Purpose`, `## Coordination Guidance`, `## User Connection`, and the user's role and clients.
 3. **Get approval and choices.** Present the summary. Ask the operator to approve the removal and to choose, for each owned system, an `Active` user from `system/users.md` or `None` as the new owner. Each in-flight row returns to its stage's owning role slug, or `Automation` for an automation stage; the operator may instead name an `Active` user to take it. Do not write anything before approval.
 4. **Walk the external accounts.** For each external system, one at a time, tell the operator which account and access to remove or disable (for example "remove the user from the workspace and revoke their API access"), then ask for the outcome: `removed`, `not applicable` (the user never had an account), or `pending` (the operator will finish it). Never ask for, accept, or write a password, token, or key. If one is pasted, ignore it.
@@ -55,7 +55,7 @@ This skill covers `system/users.md`, the `## Owner` of records in `system/extern
 
 - `system/users.md`.
 - `system/external-systems.md` when the user owned a system.
-- `clients/<slug>/open-items.md` for assigned clients where the user held in-flight rows.
+- `clients/<slug>/process-runs.md` for assigned clients where the user held in-flight rows.
 - `tmp/remove-user-<email-slug>.md`.
 
 ## Stops when

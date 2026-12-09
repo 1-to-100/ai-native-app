@@ -25,7 +25,7 @@ The format identifier is the contract path relative to `formats/` without `.md`.
 | [`system/source-backlog-reviews.md`](system/source-backlog-reviews.md) | `system/source-backlog-reviews.md` | System header | repository |
 | [`system/question-journal.md`](system/question-journal.md) | `system/question-journal.md` | System header | repository |
 | [`clients/client.md`](clients/client.md) | `clients/<slug>/client.md` | Client header | client |
-| [`clients/open-items.md`](clients/open-items.md) | `clients/<slug>/open-items.md` | Client header | client |
+| [`clients/process-runs.md`](clients/process-runs.md) | `clients/<slug>/process-runs.md` | Client header | client |
 | [`clients/decision-log.md`](clients/decision-log.md) | `clients/<slug>/decision-log.md` | Client header | client |
 | [`clients/order-form.md`](clients/order-form.md) | `clients/<slug>/order-form.md` (optional) | Client header | client |
 
@@ -97,7 +97,7 @@ A format may add `status` only when its Header section says so. Actor values (`c
 
 ## References
 
-- **A format** is referenced by its namespaced identifier (`system/users`, `clients/open-items`).
+- **A format** is referenced by its namespaced identifier (`system/users`, `clients/process-runs`).
 - **A file** is referenced by its slug (the filename without `.md`) when the format says to use a slug. Paths are written out when the format asks for a repository path.
 - **A record inside a multi-record file** is referenced by its heading text exactly. User records are referenced by email. Role records are referenced by slug. Backlog items are referenced by `APP-NNNN`.
 - **A vocabulary value** is written as the Display Name exactly as the governing format's table lists it.

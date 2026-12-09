@@ -1,4 +1,4 @@
-# Format: system/external-systems (version 3)
+# Format: system/external-systems (version 4)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The list of external systems this application coordinates with, such as a work t
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 3`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 4`. No `client` key.
 
 ## Body
 
@@ -35,7 +35,7 @@ How an agent should use the system: what belongs there, what stays in this repos
 
 ## Data Mapping
 How the data objects of this application map into the concepts of this external system, and back. Any length; `###` headings, tables, and bullets are allowed inside this section. Write it in high detail, and cover both directions:
-- **Repository to system.** For each system or client data object that crosses the boundary, name the source (a format identifier and its section, field, table column, or vocabulary, such as `clients/open-items` `# In Flight`), the external concept it becomes (object type, field, status, label, folder, and so on), and how each field and vocabulary value translates.
+- **Repository to system.** For each system or client data object that crosses the boundary, name the source (a format identifier and its section, field, table column, or vocabulary, such as `clients/process-runs` `# In Flight`), the external concept it becomes (object type, field, status, label, folder, and so on), and how each field and vocabulary value translates.
 - **System to repository.** For each external concept the application reads back, name the repository destination the same way and how each external value translates into a repository value.
 - **Identity and links.** The key that ties one repository record to one external record (for example an `APP-NNNN` or `#` identifier held in an external field, or an external ID held in a named repository field), and where that key is stored.
 - **Authority and timing.** Which side wins for each mapped concept on conflict, and when the mapping is applied (on a stage graduation, on request, or on a schedule).
@@ -90,7 +90,7 @@ System Statuses:
 
 ## Checks
 
-- System header with `format: system/external-systems` and `format_version: 3`.
+- System header with `format: system/external-systems` and `format_version: 4`.
 - The body is `None`, or every `#` heading is a unique lowercase kebab-case slug and contains `## Display Name`, `## Category`, `## Status`, `## Purpose`, `## Coordination Guidance`, `## Data Mapping`, `## System Administration`, `## User Connection`, and `## Owner` in that order.
 - `## Display Name` and `## Purpose` are not `None`. `## Category` and `## Status` match their vocabularies.
 - `## Owner` is `None` or an email heading in `system/users.md`.

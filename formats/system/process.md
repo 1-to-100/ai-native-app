@@ -1,4 +1,4 @@
-# Format: system/process (version 6)
+# Format: system/process (version 7)
 
 ## Purpose
 
@@ -41,7 +41,7 @@ How often the process is due by default, written as a Display Name from Default 
 Where the state of work moving through this process is modeled, written as a Display Name from System of Record Modes (`Repository Markdown` or `External System`).
 
 ### Location
-When Mode is `Repository Markdown`, the repository path(s) and governing format identifier(s) that hold the state; the in-flight row for each client run lives in `clients/<slug>/open-items.md`. When Mode is `External System`, the name of the external tracking system, the full `https://` URL to the project or board, and how repository files link to external record IDs.
+When Mode is `Repository Markdown`, the repository path(s) and governing format identifier(s) that hold the state; the in-flight row for each client run lives in `clients/<slug>/process-runs.md`. When Mode is `External System`, the name of the external tracking system, the full `https://` URL to the project or board, and how repository files link to external record IDs.
 
 ## Inputs
 A bullet list of the documents, contracts, or signals required before Stage 1 can begin.
@@ -86,7 +86,7 @@ Required for a Management process, otherwise omitted. Two bullets: `- Recipient:
 
 ## Rules
 
-- A lifecycle stage file holds one or more processes. A process name is unique across all of `process/` and is referenced by its exact heading text in `system/user-roles.md` (`## Processes`), `system/question-journal.md` (`Process`), and `clients/<slug>/open-items.md` (`Process`).
+- A lifecycle stage file holds one or more processes. A process name is unique across all of `process/` and is referenced by its exact heading text in `system/user-roles.md` (`## Processes`), `system/question-journal.md` (`Process`), and `clients/<slug>/process-runs.md` (`Process`).
 - Every stage is governed by its process section and sized so a fresh-context agent can run it from its `Entry Criteria` to its `Graduation Criteria` and stop.
 - The first role under `#### Owner` owns the stage. Users whose `## Primary Role` is that role are the default assignees, and `find-next-steps` offers the stage to them first. Later roles are backups and are offered second. The owning role coordinates backups outside the system.
 - `## Supervisor Role` names the one role that checks the process is executed properly. It may also own stages.
@@ -105,7 +105,7 @@ Target Scopes:
 
 | Display Name | Meaning |
 | --- | --- |
-| Client | Run once per client, tracked in that client's `open-items.md`. |
+| Client | Run once per client, tracked in that client's `process-runs.md`. |
 | Prospect | Run against a prospective client before onboarding. |
 | Management | Run against the application as a whole to check it is working. |
 | Application | Run to change or maintain the application's own mechanisms. |

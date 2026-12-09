@@ -70,5 +70,5 @@ The operator rejects the plan, in which case no governed file from this run has 
 - Never let the implementing context grade its own result. The final review runs in a fresh context.
 - Never change a skill to write a section or vocabulary value its format does not allow. Update the format first.
 - Never bump a format version without updating `scripts/check.py` and migrating active documents of that format in the same run.
-- Never invent a value while migrating a client document. Write `None` and open a row in the `# Open` table of `clients/<slug>/open-items.md`.
+- Never invent a value while migrating a client document. Write `None` and open a `Gap` client issue for that client through `scripts/client-issues.py`.
 - Never edit `archive/` or rewrite a closed history row.

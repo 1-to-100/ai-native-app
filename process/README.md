@@ -6,7 +6,7 @@ Domain workflows for this repository, grouped into customer lifecycle stage file
 
 A lifecycle stage is one phase of the customer lifecycle. Each one the operator defines gets a file at the root of this directory, `process/<lifecycle-slug>.md`, governed by `formats/system/process.md`. Lifecycle stages are optional and named however the operator decides; typical names are `marketing.md`, `sales.md`, `onboarding.md`, `account-management.md`, and `delivery.md`. The template ships only `management.md`, which holds the Management processes that check the application as a whole.
 
-Each lifecycle stage file holds one or more `# <Process Name>` sections. A process is a core activity of that lifecycle stage, and its name is unique across every file in this directory: that exact heading text is how roles, the question journal, and each client's `open-items.md` refer to it.
+Each lifecycle stage file holds one or more `# <Process Name>` sections. A process is a core activity of that lifecycle stage, and its name is unique across every file in this directory: that exact heading text is how roles, the question journal, and each client's `process-runs.md` refer to it.
 
 ## The processes
 
@@ -52,7 +52,7 @@ A process is a series of stages, and every stage is owned.
 - **Automation-owned stages.** `#### Owner` is `Automation: On-Demand`, `Automation: Recurring (<schedule>)`, or `Automation: On Trigger (<trigger>)`. An Automation is a standardized, agent-executable approach to the stage. It needs no human interaction and the agent runs it independently: on request for On-Demand, or on the written schedule for Recurring, which the agent environment runs as a scheduled task. An Automation stage always names a stage skill.
 - **Supervisor Role.** Every process names one role responsible for checking that the process is executed properly. The supervisor checks; the stage owners do the work.
 
-Each client's run of a process is tracked as an `# In Flight` row in `clients/<slug>/open-items.md`, holding the current stage and the responsible party. `find-next-steps` matches those rows to a user's role, and `report-client-status` reports them for one client.
+Each client's run of a process is tracked as an `# In Flight` row in `clients/<slug>/process-runs.md`, holding the current stage and the responsible party. Client issues are not process runs: they live in GitHub (`system/work-layer.md`). `find-next-steps` matches those rows to a user's role, and `report-client-status` reports them for one client.
 
 ## Roles
 
