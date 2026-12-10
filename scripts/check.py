@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+import zoneinfo
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,6 +88,7 @@ SYSTEM_FILES = {
     "work-layer.md": "system/work-layer",
     "proactive-runs.md": "system/proactive-runs",
     "source-backlog-reviews.md": "system/source-backlog-reviews",
+    "organization.md": "system/organization",
 }
 RESERVED = [
     "AGENTS.md",
@@ -1330,6 +1332,26 @@ def read_system_body(filename: str) -> str | None:
 
 
 PRODUCTS_DIR_NAME = "products"
+LEGAL_DIR_NAME = "legal"
+ORGANIZATION_FIELDS = [
+    "Operating Entity Name",
+    "Operating Entity Type",
+    "Formation Jurisdiction",
+    "Public Domain",
+    "Legal Email",
+    "Support Email",
+    "Security Email",
+    "Billing Email",
+    "Support Time Zone",
+]
+ORGANIZATION_EMAIL_FIELDS = ["Legal Email", "Support Email", "Security Email", "Billing Email"]
+DOMAIN_RE = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$")
+LEGAL_REGISTRY_COLUMNS = ["Document", "Title", "Role", "Publish", "Sort Order", "Status"]
+LEGAL_ROLES = {"Agreement", "Policy", "Guide"}
+LEGAL_STATUSES = {"Draft", "Approved"}
+PLACEHOLDER_RE = re.compile(r"\[([^\[\]\n]+)\](?!\()")
+TRUST_URL_RE = re.compile(r"https://\[Public Domain\]/trust(?:/([A-Za-z0-9_-]+))?")
+RELATIVE_MD_LINK_RE = re.compile(r"\]\((?!https?://|mailto:|#)([^)\s]+\.md)(?:#[^)]*)?\)")
 
 
 def product_files(folder: Path) -> list[Path]:
@@ -1425,6 +1447,133 @@ def lint_product_catalog(versions: dict[str, int], findings: list[str], headers:
             if process not in processes or (stage and stage not in processes[process]):
                 findings.append(f"ERROR {where} -> ## Onboarding: {entry!r} is not a process or process stage in process/")
     return len(files)
+
+
+def legal_registry(findings: list[str] | None = None) -> dict[str, dict[str, str]]:
+    """Rows of system/legal/README.md keyed by file name; reports table problems when findings is given."""
+    readme = SYSTEM_DIR / LEGAL_DIR_NAME / "README.md"
+    sink: list[str] = findings if findings is not None else []
+    if not readme.is_file():
+        return {}
+    lines = [line for line in readme.read_text(encoding="utf-8").splitlines() if line.startswith("|")]
+    rows = parse_table("\n".join(lines), LEGAL_REGISTRY_COLUMNS, sink, rel(readme)) if lines else None
+    if rows is None:
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    for cells in rows:
+        link = re.fullmatch(r"\[([^\]]+)\]\(([^)]+)\)", cells[0])
+        if not link or link.group(1) != link.group(2):
+            sink.append(f"ERROR {rel(readme)}: Document {cells[0]!r} must be a link [<file>.md](<file>.md)")
+            continue
+        name = link.group(2)
+        if name in out:
+            sink.append(f"ERROR {rel(readme)}: {name!r} is listed more than once")
+        out[name] = dict(zip(LEGAL_REGISTRY_COLUMNS, cells))
+    return out
+
+
+def lint_legal(versions: dict[str, int], findings: list[str], headers: dict[str, dict[str, str]]) -> tuple[int, bool]:
+    """Check system/legal/ and its registry. Returns the documents checked and whether any is Approved."""
+    folder = SYSTEM_DIR / LEGAL_DIR_NAME
+    if not folder.is_dir():
+        return 0, False
+    readme = folder / "README.md"
+    if not readme.is_file():
+        findings.append(f"ERROR {rel(readme)}: missing legal document registry")
+        return 0, False
+    files = sorted(path for path in folder.glob("*.md") if path.name not in {"README.md", "AGENTS.md"})
+    registry = legal_registry(findings)
+    on_disk = {path.name for path in files}
+    for name in sorted(on_disk - set(registry)):
+        findings.append(f"ERROR {rel(readme)}: registry is missing a row for {name!r}")
+    for name in sorted(set(registry) - on_disk):
+        findings.append(f"ERROR {rel(readme)}: registry lists {name!r}, which is not on disk")
+    orders: dict[str, str] = {}
+    agreements = 0
+    published = set()
+    for name, row in registry.items():
+        where = f"{rel(readme)} -> {name}"
+        if row["Role"] not in LEGAL_ROLES:
+            findings.append(f"ERROR {where}: Role {row['Role']!r} is not a legal document role")
+        if row["Publish"] not in {"yes", "no"}:
+            findings.append(f"ERROR {where}: Publish must be yes or no")
+        if row["Status"] not in LEGAL_STATUSES:
+            findings.append(f"ERROR {where}: Status {row['Status']!r} is not a legal document status")
+        if row["Role"] == "Agreement":
+            agreements += 1
+        if row["Role"] == "Guide" and row["Publish"] == "yes":
+            findings.append(f"ERROR {where}: a Guide is never published")
+        if not WHOLE_RE.match(row["Sort Order"]):
+            findings.append(f"ERROR {where}: Sort Order must be a whole number")
+        elif row["Sort Order"] in orders:
+            findings.append(f"ERROR {where}: Sort Order {row['Sort Order']} is already used by {orders[row['Sort Order']]}")
+        else:
+            orders[row["Sort Order"]] = name
+        if row["Publish"] == "yes":
+            published.add(name[:-3])
+    if registry and agreements != 1:
+        findings.append(f"ERROR {rel(readme)}: exactly one document must have Role Agreement, found {agreements}")
+    any_approved = False
+    for path in files:
+        where = rel(path)
+        header, body = header_and_body(path, "system/legal-document", versions, findings, None)
+        headers[where] = header
+        if not SLUG_RE.match(path.stem):
+            findings.append(f"ERROR {where}: file name must be a lowercase kebab-case slug")
+        row = registry.get(path.name)
+        approved = bool(row and row["Status"] == "Approved")
+        any_approved = any_approved or approved
+        title = header.get("title", "")
+        if row and row["Title"] != title:
+            findings.append(f"ERROR {where}: header title {title!r} must equal the registry Title {row['Title']!r}")
+        first = next((line for line in body.splitlines() if line.strip()), "")
+        if not (first in {f"# {title}", f"# [Operating Entity Name] {title}"}):
+            findings.append(f"ERROR {where}: first line must be '# {title}' or '# [Operating Entity Name] {title}'")
+        for token in sorted(set(PLACEHOLDER_RE.findall(body))):
+            if token not in ORGANIZATION_FIELDS:
+                findings.append(f"ERROR {where}: [{token}] is not a placeholder; use a system/organization field name")
+        level = "ERROR" if approved else "WARN "
+        for slug in sorted({match.group(1) for match in TRUST_URL_RE.finditer(body) if match.group(1)}):
+            if slug not in published:
+                findings.append(f"{level} {where}: Trust Center reference /trust/{slug} is not a published document in the registry")
+        for target in sorted(set(RELATIVE_MD_LINK_RE.findall(body))):
+            if "/" in target or not (folder / target).is_file():
+                findings.append(f"{level} {where}: link to {target!r} does not name a file in system/legal/")
+        if has_secret(body):
+            findings.append(f"ERROR {where}: holds a credential-like value")
+        if CARD_RE.search(body):
+            findings.append(f"ERROR {where}: holds a card or bank number")
+    return len(files), any_approved
+
+
+def lint_organization(body: str, any_approved: bool, findings: list[str], where: str) -> None:
+    secs = parse_sections(body, 1)
+    if [heading for heading, _ in secs] != ["Operating Entity"]:
+        findings.append(f"ERROR {where}: body must be exactly one '# Operating Entity' section")
+        return
+    got = fields_of(parse_sections(secs[0][1], 2), ORGANIZATION_FIELDS, findings, f"{where} -> # Operating Entity")
+    if got is None:
+        return
+    for field, value in got.items():
+        label = f"{where} -> ## {field}"
+        if "\n" in value:
+            findings.append(f"ERROR {label}: must be one line")
+            continue
+        if has_secret(value):
+            findings.append(f"ERROR {label}: holds a credential-like value")
+        if value == "None":
+            if any_approved:
+                findings.append(f"WARN  {label}: None while a legal document is Approved; publishing needs it")
+            continue
+        if field == "Public Domain" and not DOMAIN_RE.match(value):
+            findings.append(f"ERROR {label}: must be a lowercase host such as example.com, with no scheme, path, or port")
+        if field in ORGANIZATION_EMAIL_FIELDS and not EMAIL_RE.match(value):
+            findings.append(f"ERROR {label}: must be an email address or None")
+        if field == "Support Time Zone":
+            try:
+                zoneinfo.ZoneInfo(value)
+            except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+                findings.append(f"ERROR {label}: {value!r} is not an IANA time zone name")
 
 
 def validate_contracted_products(
@@ -1642,6 +1791,10 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
         headers[rel(path)] = header
         bodies[filename] = body
     count += lint_product_catalog(versions, findings, headers)
+    legal_count, any_approved = lint_legal(versions, findings, headers)
+    count += legal_count
+    if "organization.md" in bodies:
+        lint_organization(bodies["organization.md"], any_approved, findings, "system/organization.md")
     role_status = lint_roles(bodies.get("user-roles.md", "None"), findings, "system/user-roles.md")
     user_status = lint_users(bodies.get("users.md", "None"), role_status, findings, "system/users.md")
     lint_external(bodies.get("external-systems.md", "None"), set(user_status), findings, "system/external-systems.md", role_status)

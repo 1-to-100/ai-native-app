@@ -7,7 +7,7 @@ This repository is an AI-native application built on the 1 to 100 repeatable fac
 ## In Scope
 - Defining and running stage-by-stage business processes in `process/`, grouped into lifecycle stage files governed by `formats/system/process.md`, where every stage is owned by a role from `system/user-roles.md` or by an Automation.
 - Enforcing structured Markdown schemas in `formats/system/` and `formats/clients/`, and holding the contracts for documents in external systems in `formats/external/`.
-- Storing people (with their assigned clients), roles, external-system guidance, the optional catalog of products the organization sells, the application backlog, and the question journal in `system/`.
+- Storing people (with their assigned clients), roles, external-system guidance, the optional catalog of products the organization sells, the operating organization's identity (`system/organization.md`), the standard legal document set (the Master Subscription Agreement and the policies it incorporates, in `system/legal/`), the application backlog, and the question journal in `system/`.
 - Executing repeatable stage workflows through skills in `.agents/skills/` and verifying every change with `scripts/check.py`.
 - Evolving the application's mechanisms atomically through `improve-process`, and upgrading the repository to the current template paradigm through `upgrade-app`.
 

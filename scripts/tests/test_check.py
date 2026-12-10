@@ -2206,5 +2206,152 @@ class CheckTests(unittest.TestCase):
         self.assertIn("an Enabled work layer must name owner/number", run_check(self.repo).stdout)
 
 
+class LegalDocumentTests(unittest.TestCase):
+    """system/legal/ and system/organization.md (APP-0030)."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.repo = Path(self.temp.name) / "repo"
+        copy_repo(self.repo)
+        write(
+            self.repo / "system" / "source-backlog-reviews.md",
+            system_header("Source Backlog Reviews", "system/source-backlog-reviews") + "# Reviews\nNone\n\n# Dispositions\nNone\n",
+        )
+        subprocess.run(["git", "init"], cwd=self.repo, check=True, capture_output=True)
+        self.legal = self.repo / "system" / "legal"
+        self.readme = self.legal / "README.md"
+        self.org = self.repo / "system" / "organization.md"
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def edit(self, path: Path, old: str, new: str) -> None:
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def approve(self, name: str) -> None:
+        lines = self.readme.read_text(encoding="utf-8").splitlines()
+        out = [line[: line.rindex("| Draft |")] + "| Approved |" if line.startswith(f"| [{name}]") else line for line in lines]
+        self.readme.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+    def test_ported_set_passes_with_reference_warnings_only(self) -> None:
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("WARN  system/legal/data-processing-addendum.md: Trust Center reference /trust/subprocessors", result.stdout)
+
+    def test_unknown_placeholder_is_an_error(self) -> None:
+        self.edit(self.legal / "refund-policy.md", "[Billing Email]", "[Customer Name]")
+        self.assertIn("[Customer Name] is not a placeholder", run_check(self.repo).stdout)
+
+    def test_markdown_link_text_is_not_a_placeholder(self) -> None:
+        self.edit(self.legal / "refund-policy.md", "## 1. Purpose", "## 1. Purpose\n\nSee [the support policy](support-policy.md).")
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_unresolved_reference_warns_in_draft_and_errors_when_approved(self) -> None:
+        self.edit(self.legal / "refund-policy.md", "## 1. Purpose", "## 1. Purpose\n\nSee https://[Public Domain]/trust/nowhere and [x](missing.md).")
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("WARN  system/legal/refund-policy.md: Trust Center reference /trust/nowhere", result.stdout)
+        self.assertIn("WARN  system/legal/refund-policy.md: link to 'missing.md'", result.stdout)
+        self.approve("refund-policy.md")
+        result = run_check(self.repo)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ERROR system/legal/refund-policy.md: Trust Center reference /trust/nowhere", result.stdout)
+        self.assertIn("ERROR system/legal/refund-policy.md: link to 'missing.md'", result.stdout)
+
+    def test_reference_to_unpublished_guide_does_not_resolve(self) -> None:
+        self.edit(self.legal / "refund-policy.md", "## 1. Purpose", "## 1. Purpose\n\nhttps://[Public Domain]/trust/master-subscription-agreement-guide")
+        self.assertIn("/trust/master-subscription-agreement-guide is not a published document", run_check(self.repo).stdout)
+
+    def test_registry_and_disk_must_match(self) -> None:
+        write(self.legal / "extra-policy.md", system_header("Extra Policy", "system/legal-document") + "# Extra Policy\n")
+        self.assertIn("registry is missing a row for 'extra-policy.md'", run_check(self.repo).stdout)
+        (self.legal / "extra-policy.md").unlink()
+        (self.legal / "refund-policy.md").unlink()
+        self.assertIn("registry lists 'refund-policy.md', which is not on disk", run_check(self.repo).stdout)
+
+    def test_registry_vocabularies_and_rules(self) -> None:
+        self.edit(self.readme, "| Refund Policy | Policy | yes | 4 | Draft |", "| Refund Policy | Agreement | maybe | 3 | Final |")
+        out = run_check(self.repo).stdout
+        self.assertIn("Publish must be yes or no", out)
+        self.assertIn("Status 'Final' is not a legal document status", out)
+        self.assertIn("Sort Order 3 is already used by", out)
+        self.assertIn("exactly one document must have Role Agreement, found 2", out)
+        self.edit(self.readme, "| Guide | no |", "| Guide | yes |")
+        self.assertIn("a Guide is never published", run_check(self.repo).stdout)
+
+    def test_reference_to_unpublished_guide_errors_when_approved(self) -> None:
+        self.edit(self.legal / "refund-policy.md", "## 1. Purpose", "## 1. Purpose\n\nhttps://[Public Domain]/trust/master-subscription-agreement-guide.")
+        self.assertIn("WARN  system/legal/refund-policy.md: Trust Center reference /trust/master-subscription-agreement-guide", run_check(self.repo).stdout)
+        self.approve("refund-policy.md")
+        result = run_check(self.repo)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ERROR system/legal/refund-policy.md: Trust Center reference /trust/master-subscription-agreement-guide", result.stdout)
+
+    def test_role_publish_and_sort_order_values(self) -> None:
+        self.edit(self.readme, "| Refund Policy | Policy | yes | 4 |", "| Refund Policy | Addendum | true | 4.5 |")
+        self.edit(self.readme, "| Support Policy | Policy | yes |", "| Support Policy | Policy | Yes |")
+        out = run_check(self.repo).stdout
+        self.assertIn("ERROR system/legal/README.md -> refund-policy.md: Role 'Addendum' is not a legal document role", out)
+        self.assertIn("ERROR system/legal/README.md -> refund-policy.md: Publish must be yes or no", out)
+        self.assertIn("ERROR system/legal/README.md -> refund-policy.md: Sort Order must be a whole number", out)
+        self.assertIn("ERROR system/legal/README.md -> support-policy.md: Publish must be yes or no", out)
+
+    def test_document_header_format_and_keys(self) -> None:
+        self.edit(self.legal / "refund-policy.md", "format: system/legal-document", "format: system/product")
+        self.edit(self.legal / "support-policy.md", "format_version: 1\n", "format_version: 1\nstatus: Draft\n")
+        out = run_check(self.repo).stdout
+        self.assertIn("ERROR system/legal/refund-policy.md: header format must be 'system/legal-document'", out)
+        self.assertIn("ERROR system/legal/support-policy.md: header keys must be", out)
+
+    def test_secret_and_card_number_are_errors(self) -> None:
+        self.edit(self.legal / "support-policy.md", "## 1. Purpose", "## 1. Purpose\n\napi_key: abc123\n\n4111 1111 1111 1111")
+        out = run_check(self.repo).stdout
+        self.assertIn("ERROR system/legal/support-policy.md: holds a credential-like value", out)
+        self.assertIn("ERROR system/legal/support-policy.md: holds a card or bank number", out)
+
+    def test_organization_domain_path_and_field_order(self) -> None:
+        self.edit(self.org, "## Public Domain\nNone", "## Public Domain\nexample.com/trust")
+        self.assertIn("ERROR system/organization.md -> ## Public Domain: must be a lowercase host", run_check(self.repo).stdout)
+        self.edit(self.org, "## Public Domain\nexample.com/trust", "## Public Domain\nexample.com")
+        self.edit(self.org, "## Legal Email\nNone\n\n## Support Email\nNone", "## Support Email\nNone\n\n## Legal Email\nNone")
+        self.assertIn("ERROR system/organization.md -> # Operating Entity: ## sections must be", run_check(self.repo).stdout)
+        self.edit(self.org, "## Support Email\nNone\n\n## Legal Email\nNone", "## Legal Email\nNone")
+        self.assertIn("ERROR system/organization.md -> # Operating Entity: ## sections must be", run_check(self.repo).stdout)
+
+    def test_title_and_first_heading_must_match(self) -> None:
+        self.edit(self.legal / "support-policy.md", "title: Support Policy", "title: Help Policy")
+        out = run_check(self.repo).stdout
+        self.assertIn("must equal the registry Title 'Support Policy'", out)
+        self.assertIn("first line must be '# Help Policy'", out)
+
+    def test_organization_shapes_are_checked(self) -> None:
+        self.edit(self.org, "## Public Domain\nNone", "## Public Domain\nhttps://example.com/")
+        self.edit(self.org, "## Legal Email\nNone", "## Legal Email\nlegal at example")
+        self.edit(self.org, "## Support Time Zone\nNone", "## Support Time Zone\nMars/Olympus")
+        out = run_check(self.repo).stdout
+        self.assertIn("## Public Domain: must be a lowercase host", out)
+        self.assertIn("## Legal Email: must be an email address or None", out)
+        self.assertIn("'Mars/Olympus' is not an IANA time zone name", out)
+
+    def test_valid_organization_passes(self) -> None:
+        self.edit(self.org, "## Public Domain\nNone", "## Public Domain\nexample.com")
+        self.edit(self.org, "## Legal Email\nNone", "## Legal Email\nlegal@example.com")
+        self.edit(self.org, "## Support Time Zone\nNone", "## Support Time Zone\nAmerica/New_York")
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_none_organization_field_warns_once_a_document_is_approved(self) -> None:
+        self.assertNotIn("None while a legal document is Approved", run_check(self.repo).stdout)
+        self.approve("support-policy.md")
+        self.assertIn("WARN  system/organization.md -> ## Support Email: None while a legal document is Approved", run_check(self.repo).stdout)
+
+    def test_organization_record_is_required(self) -> None:
+        self.org.unlink()
+        self.assertIn("system/organization.md: required system record is missing", run_check(self.repo).stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2033,7 +2033,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-10
 ## Request
@@ -2081,15 +2081,21 @@ Sequenced after APP-0029 (`setup-order-form`). It becomes urgent before the firs
 ### Open Points
 None
 ## Refined Requirement
-None
+Port the eight 0120-contracts templates into system/legal/ as-is, each Draft, under a new system/legal-document format whose registry is the table in system/legal/README.md (Document, Title, Role, Publish, Sort Order, Status). Status lives in the registry, not the header; the header title is the document title without placeholders; file slugs follow the templates' Trust Center URLs (security-requirements-document, data-processing-addendum). Add a single-record system/organization.md (format system/organization) holding the nine placeholder values, None until setup-application or update-legal-documents fills them. Add update-legal-documents (role system-administrator) with an edit mode covering organization details, document changes (which return a document to Draft), and approval on the operator's word. check.py validates the registry, documents, placeholders, and references; reference failures are warnings while a document is Draft and errors once it is Approved.
 ## Acceptance Criteria
-None
+- python3 scripts/check.py --all passes with zero errors, eight Draft documents in the registry, and system/organization.md all None; the as-is port shows only reference warnings.
+- Each ported body is identical to its template after the preamble.
+- An unknown placeholder is an ERROR.
+- An unresolved Trust Center slug or .md link is a WARN in a Draft document and an ERROR once Approved.
+- A registry row with no file, a file with no row, two Agreements, a published Guide, a duplicate Sort Order, or a bad vocabulary value is an ERROR.
+- A malformed email, a domain with a scheme, or an unknown time zone in organization.md is an ERROR.
+- update-legal-documents passes the skill checks, has its README row, and is linked by setup-scripts.py.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). In authority order: AGENTS.md In Scope; new formats system/organization and system/legal-document with formats/README.md rows; new system/organization.md, system/legal/README.md, and the eight documents; system/README.md and system/AGENTS.md; new update-legal-documents skill (edit mode), setup-application organization step, skills README, setup-scripts.py; check.py lint_organization and lint_legal with tests and scripts/README.md; docs/build-any-ai-application.md.
 ## Dependencies
 None
 ## Resolution
-None
+Done 2026-12-10. The eight 0120-contracts templates are ported as-is (bodies byte-identical) to system/legal/, each Draft, listed in the registry system/legal/README.md; system/organization.md holds the nine placeholder fields, all None. New formats system/legal-document and system/organization; new skill update-legal-documents (role system-administrator, edit mode: organization details, document changes that return a document to Draft, approval on the operator's word); setup-application gains a Record the organization step. check.py validates the registry, documents, placeholders, and references (WARN while Draft, ERROR once Approved) and the organization record. Changed: AGENTS.md; formats/README.md, formats/system/legal-document.md (new), formats/system/organization.md (new); system/organization.md (new), system/legal/ (new: README.md and eight documents), system/README.md, system/AGENTS.md; .agents/skills/update-legal-documents/SKILL.md (new), .agents/skills/setup-application/SKILL.md, .agents/skills/README.md; scripts/check.py, scripts/tests/test_check.py, scripts/README.md; docs/build-any-ai-application.md. The fresh-context review added six regression tests and named APP-0031 as the source of publishing in the skill. The as-is port leaves two warnings: the DPA and Guide cite /trust/subprocessors, which APP-0033 resolves.
 
 # APP-0031
 ## Title

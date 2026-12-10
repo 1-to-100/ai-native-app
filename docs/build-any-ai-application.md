@@ -155,7 +155,7 @@ An AI application in this framework is built from seven interlocking mechanisms.
 | **4** | **Subtree Agents** | `<dir>/AGENTS.md` | Defines local guardrails for agents working inside a specific directory (`process/`, `formats/`, `clients/`, `system/`, `docs/`). | Adds stricter rules for its folder; never relaxes the root `AGENTS.md`. |
 | **5** | **Skills** | `<skills-dir>/<name>/SKILL.md` | Defines the step-by-step procedure an agent runs when invoked to execute a stage of a process. | Operates strictly inside `AGENTS.md`, `process/`, and `formats/`. If a skill disagrees with a format, fix the skill. |
 | **6** | **Deterministic Scripts** | `scripts/*.py` (or `.ts`) | Enforces format schemas, reference resolution, header attribution, and skill links mechanically. | The automated gatekeeper. No skill run or commit is complete until `check.py` exits with zero errors. |
-| **7** | **Client, Catalog & System Data** | `clients/<slug>/`, catalogs, `system/` | Holds client records and the shared application records: users (with assigned clients), roles, external-system guidance, the application backlog, the management checklist, the work layer, and the question journal. | Must conform 100% to `formats/` and pass `scripts/check.py` at all times. |
+| **7** | **Client, Catalog & System Data** | `clients/<slug>/`, catalogs, `system/` | Holds client records and the shared application records: users (with assigned clients), roles, external-system guidance, the organization's identity and its standard legal document set, the application backlog, the management checklist, the work layer, and the question journal. | Must conform 100% to `formats/` and pass `scripts/check.py` at all times. |
 
 ### 5.2. Global Context (Root `AGENTS.md`)
 
@@ -380,6 +380,8 @@ system/                     Application-wide shared records
   user-roles.md             Operational roles (kept few), with the processes and tasks of each role
   external-systems.md       External systems and how agents should coordinate with them
   products/                 The optional product catalog, one file per product (retired products move to archive/products/)
+  organization.md           The operating organization's identity: legal name, entity type, domain, notice addresses (the legal documents' placeholders)
+  legal/                    The standard legal document set (Master Subscription Agreement, its policies, and a guide), with a status registry in README.md
   application-backlog.md    Application changes held for later implementation
   source-backlog-reviews.md Reviews of another application's backlog and the verdict on each row
   management-checklist.md   Log of completed management reviews
@@ -406,6 +408,7 @@ archive/                    Retired client folders and retired catalog items (no
   review-question-journal/  Skill: turn journaled questions into process or prompting changes
   review-source-backlog/    Skill: review another application's backlog and adopt useful items
   upgrade-app/              Skill: bring this repository up to the current template paradigm
+  update-legal-documents/   Skill: set the organization's details and change or approve the standard legal documents
 scripts/                    Deterministic verification and environment setup programs
   README.md                 Inventory of scripts and when to run them
   AGENTS.md                 Rules for scripts/

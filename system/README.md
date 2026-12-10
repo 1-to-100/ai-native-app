@@ -7,6 +7,7 @@ Repository-wide records that are shared across the application live here. Client
 | [`users.md`](users.md) | `system/users` | People who use the application, by email, and each person's primary role. |
 | [`user-roles.md`](user-roles.md) | `system/user-roles` | Operational roles (groups of people who do the same work, kept few), the processes each role takes part in, and the tasks that role takes on. Process stages name these roles as owners and supervisors. |
 | [`external-systems.md`](external-systems.md) | `system/external-systems` | External systems agents coordinate with, plus shared setup, the data mapping between application data and the system's concepts, and per-user connection guidance. Ships the default stack (Google Workspace Business Standard, Slack Pro, and GitHub Team) as `Planned` records naming the one default tool for each action. |
+| [`organization.md`](organization.md) | `system/organization` | The identity of the organization operating the application: legal name, entity type, formation jurisdiction, public domain, notice addresses, and support time zone. These are the only placeholders the legal documents use. |
 | [`application-backlog.md`](application-backlog.md) | `system/application-backlog` | Application changes and enhancements to implement later. |
 | [`source-backlog-reviews.md`](source-backlog-reviews.md) | `system/source-backlog-reviews` | Reviews of another application's backlog and the verdict on each of its rows, so a later review offers only new, changed, or deferred rows. |
 | [`management-checklist.md`](management-checklist.md) | `system/management-checklist` | The log of completed management reviews, from which due and completed reviews are computed. |
@@ -15,6 +16,8 @@ Repository-wide records that are shared across the application live here. Client
 | [`question-journal.md`](question-journal.md) | `system/question-journal` | Operator questions that a skill did not already require, and the change that absorbed each one. |
 
 [`products/`](products/README.md) (format `system/product`) is the optional product catalog: one file per product the organization sells, listed in `products/README.md`. Products are added, edited, and retired through `update-product`; a retired product moves to `archive/products/`.
+
+[`legal/`](legal/README.md) (format `system/legal-document`) is the organization's standard legal document set: the Master Subscription Agreement that governs every client's purchases, the policies it incorporates, and an internal guide, listed with each document's role and status in `legal/README.md`. `update-legal-documents` changes them; a document is never deleted.
 
 ## Adding a record
 
