@@ -28,6 +28,7 @@ The default system for email. Agents send, reply to, and forward client and inte
 - Use Google Groups for role-based mailing lists and shared inboxes.
 - A decision, commitment, or fact that arrives by email is recorded back in the repository record it belongs to. The email is not the record.
 - Meeting invitations go through Google Calendar, and signature requests through Google Docs eSignature, not as email text.
+- Order forms: `setup-order-form` drafts the cover email for a form sent for eSignature as a Gmail draft. The user reviews and sends it; the agent never sends it.
 
 ## Data Mapping
 None
@@ -133,6 +134,7 @@ The default store for files and client-facing documents that live outside this r
 ## Coordination Guidance
 - Store files in Google Drive: one shared drive or folder per client, never shared across clients.
 - Repository records link to a Drive file and never copy its content into the repository. One exception: a client's signed order form PDF is stored as signed in `clients/<slug>/order-forms/`; the client's own Drive folder may keep the same file under `Order Forms/`.
+- Order forms: `setup-order-form` is the standard route. It exports each confirmed form, unsigned, to the client's own folder as `Order Forms/<YYYY-MM-DD>-<name>.pdf` (`formats/external/order-form.md`); the unsigned PDF lives only in Drive, never in the repository.
 - Client-facing documents, models, and decks are Google Docs, Sheets, and Slides. Where a `formats/external/` contract governs a document, follow that contract.
 - Intake and questionnaires sent to clients or staff use Google Forms.
 - `setup-client` never searches Drive to fill a gap in a client record.
@@ -171,6 +173,7 @@ The default system for getting signatures.
 - Get a signature: Google Docs eSignature is the one default, for agreements, statements of work, and approvals prepared as Google Docs or PDFs.
 - Send a signature request only after a person approves the document and the signers.
 - Track the request to completion, then link the signed copy from the repository record it belongs to.
+- Order forms: `setup-order-form` is the standard route. It walks the user through requesting eSignature on the exported PDF in Google Docs and placing each signatory's fields; the user sends the request. The signature is tracked as a `Client Ask`, and `update-contracted-products` stores the signed PDF and closes the ask.
 
 ## Data Mapping
 None

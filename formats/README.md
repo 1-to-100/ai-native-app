@@ -31,6 +31,7 @@ The format identifier is the contract path relative to `formats/` without `.md`.
 | [`clients/process-runs.md`](clients/process-runs.md) | `clients/<slug>/process-runs.md` | Client header | client |
 | [`clients/decision-log.md`](clients/decision-log.md) | `clients/<slug>/decision-log.md` | Client header | client |
 | [`clients/contracted-products.md`](clients/contracted-products.md) | `clients/<slug>/contracted-products.md` (optional; signed PDFs in `clients/<slug>/order-forms/`) | Client header | client |
+| [`external/order-form.md`](external/order-form.md) | An order form drafted as a private Claude artifact and exported as a PDF to the client's Google Drive `Order Forms/` folder for Google Docs eSignature | None (external document) | client |
 
 When `setup-application` or `improve-process` adds a document type, the contract goes under `formats/system/`, `formats/clients/`, or `formats/external/` according to where the documents it governs live, and this table gains a row in the same change.
 

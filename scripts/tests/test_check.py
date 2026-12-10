@@ -1711,6 +1711,13 @@ class CheckTests(unittest.TestCase):
         out = self._edit("clients/AGENTS.md", "`contracted-products.md` is optional", "`order-form.md` is optional")
         self.assertIn("stale order-form reference", out)
 
+    def test_external_order_form_contract_is_not_stale(self) -> None:
+        populate(self.repo)
+        out = self._edit("clients/AGENTS.md", "`contracted-products.md` is optional", "`contracted-products.md` (drafted to `formats/external/order-form.md`) is optional")
+        self.assertNotIn("stale order-form reference", out)
+        self.assertTrue((ROOT / "formats" / "external" / "order-form.md").is_file())
+        self.assertIn("[`external/order-form.md`](external/order-form.md)", (ROOT / "formats" / "README.md").read_text(encoding="utf-8"))
+
     def test_contracted_products_area_is_known(self) -> None:
         populate(self.repo)
         path = self.repo / "clients" / "acme" / "decision-log.md"

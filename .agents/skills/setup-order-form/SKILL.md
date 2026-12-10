@@ -1,0 +1,96 @@
+---
+name: setup-order-form
+description: Draft one client's order form (new order, renewal, or change order) from the product catalog with the price gate applied, export it as a PDF to the client's Drive, walk the user through Google Docs eSignature, draft the cover email, and track the signature as a Client Ask.
+roles: sales, customer-success-manager
+summary: Draft a client's order form from the catalog, export it to Drive for eSignature, and track the signature as a Client Ask.
+---
+
+# setup-order-form
+
+## When to use
+
+Use this skill when a user wants to send an existing client an order form for signature: a first sale, a renewal, or a change order. It is the application's standard route for drafting an order form. A prospect without a client folder runs `setup-client` first. When the signed PDF comes back, `update-contracted-products` stores and records it and closes the Client Ask this skill opened.
+
+## Boundaries
+
+- **Entry.** The operator names the client and the form kind (`New Order`, `Renewal`, or `Change Order`). `clients/<slug>/` exists, the operator's `## Assigned Clients` in `system/users.md` lists the slug, `system/work-layer.md` is `Enabled`, and `system/products/` holds at least one product.
+- **Graduation.** The operator confirmed the form, the PDF is in the client's Drive `Order Forms/` folder, the user has the eSignature and cover-email steps, every price decision is a row in `clients/<slug>/decision-log.md`, an open `Client Ask` tracks the signature, and `python3 scripts/check.py <slug>` passes with zero errors.
+- **No client folder.** Stop and point to `setup-client`.
+- **Not assigned.** The client is not in the operator's assigned clients. Stop.
+- **Work layer disabled.** Stop before drafting: the signature is tracked as a GitHub client issue. Point to `setup-application`.
+- **Empty catalog or missing product.** The operator wants something the catalog does not hold, or a retired product. Stop that line and hand it to a System Administrator for `update-product`; a form never carries an uncatalogued or retired product.
+- **Below the floor.** A price is below the product's Price Floor. Stop that line until a user holding the Floor Approver role approves the price in so many words, then record that approval as a decision row. Without the approval, the line keeps a price at or above the floor or leaves the form.
+- **Organization not set.** `system/organization.md` has `None` for Operating Entity Name, Operating Entity Type, Formation Jurisdiction, or Legal Email. Stop and point to `update-legal-documents` `edit` mode, run by a System Administrator.
+- **Stopped.** The operator does not confirm the form or does not give the word to export. No decision row is written when the form was not confirmed, no PDF is exported, no cover email is drafted, and no ask is opened.
+- One client and one form per run. Never read, cite, or compare another client's folder or issues.
+
+## Inputs
+
+- The client slug, the form kind, the form date, and the offer expiry date. For a change order, the earlier signed form it changes.
+- The customer's legal name, address, notice email, and signatory name and title, given for this form. They go on the form only, never into the repository.
+- The provider's signatory name and title.
+- For each line: the product, quantity, frequency, start and end dates, renewal and notice days, and the unit price.
+- The Floor Approver's approval in so many words, for any price below a floor.
+- The operator's confirmation of the playback, and the operator's word to export.
+- Operator email address, asked once if it is not known.
+
+## Reads
+
+- `formats/external/order-form.md`, `formats/system/product.md`, `formats/clients/decision-log.md`, and `formats/clients/contracted-products.md`.
+- `clients/<slug>/client.md`, `clients/<slug>/contracted-products.md` (for a renewal or change order), and `clients/<slug>/decision-log.md`.
+- The product files in `system/products/` and the names in `archive/products/`, `system/organization.md`, `system/legal/publications.md`, `system/users.md`, and `system/user-roles.md`.
+- The `google-drive`, `google-docs-esignature`, and `gmail` records in `system/external-systems.md`.
+
+## Procedure
+
+1. **Check entry.** Confirm each Entry condition and the organization fields the form needs. For a renewal or change order, show the client's current `# Contracted Products` lines, since the form starts from them.
+2. **Settle the lines.** For each line, propose the product from the catalog by its exact Name, with its Specification and Pricing Unit, and ask for quantity, frequency, start and end dates, and renewal and notice days. Propose the Standard Price, and name any Price Options. When the Standard Price is `None` or a `(placeholder)`, there is no default: ask for the price, never invent one, and treat it as a price other than the Standard Price. Then apply the price gate:
+   - the Standard Price is accepted as is;
+   - a Price Option, or any other price at or above the Price Floor (any price at all when the floor is `None`), is accepted and recorded in step 6, an option as an option and any other price as a concession;
+   - a price below the floor stops as **Below the floor** until the Floor Approver role approves it.
+   Never offer a retired product (one named in `archive/products/`).
+3. **Work out the totals.** Compute each Line Total and the totals per currency and Frequency, and the total contract value for a fixed term. Show the arithmetic and have the operator confirm each figure.
+4. **Draft the form.** Build the form exactly as `formats/external/order-form.md` lays it out:
+   - the terms sentence only when `system/legal/publications.md` records a release;
+   - Appendix A from each product's Specification and Deliverables.
+   Publish it as a private Claude artifact for the operator to review. It is never written into the repository, not even under `tmp/`, and never shared from here.
+5. **Play back.** Show the whole form, every figure, and the decision rows step 6 will write. Ask the operator to confirm the form and to say when to export it. Revise and play back again until they do.
+6. **Record the decisions.** Once the operator confirms the form, and before it is exported, append rows to `clients/<slug>/decision-log.md` as `formats/clients/decision-log.md` requires: `#` the next unused number, `Date` today as `YYYY-MM-DD`, Area `Contracted Products`, and Source `operator`.
+   - For each line priced other than at the Standard Price, one row naming the product, the price, and whether it is a Price Option or a concession.
+   - For each below-floor price the Floor Approver approved, one further row recording that approval and naming the approver, the product, the price, and the floor.
+   A row never holds a customer contact detail. Set `updated` to today and `updated_by` to the operator email. Run `python3 scripts/check.py <slug>`.
+7. **Export.** On the operator's word, save the form as `Order Forms/<YYYY-MM-DD>-<name>.pdf` in the client's own Drive folder (`google-drive` record), or, where the agent cannot write there, give the user the PDF and the exact folder and file name to save it under. Confirm the path.
+8. **Walk through eSignature.** Tell the user, step by step, how to:
+   - open the PDF in Google Docs;
+   - request eSignature;
+   - place a signature, name, and date field for each signatory;
+   - add the customer signatory's email and send the request.
+   The user sends; the agent never does.
+9. **Draft the cover email.** Draft a short cover email in the user's Gmail as a draft, addressed to the customer signatory, naming the form, its total, and the offer expiry. It holds no payment card or bank number and no other client's data. The user reviews and sends it; the agent never sends.
+10. **Track the signature.** List the client's open asks with `python3 scripts/client-issues.py list --client <slug> --kind "Client Ask" --state open`. Unless one already tracks this form, open a Client Ask:
+    `python3 scripts/client-issues.py open --client <slug> --kind "Client Ask" --area "Contracted Products" --role <operator's role> --summary "Sign order form <YYYY-MM-DD>-<name>" --issue "<form kind> sent for eSignature" --next-step "Customer signs; then run update-contracted-products with the signed PDF" --due <offer expiry> --default "the offer lapses"`
+    Report the issue number.
+11. **Verify.** Run `python3 scripts/check.py <slug>` and fix every error. Report the PDF path, the decision rows written, and the ask's issue number.
+
+## Writes
+
+- `clients/<slug>/decision-log.md`: one row per line priced other than at the Standard Price, and one per below-floor price the Floor Approver approved.
+- A private Claude artifact holding the draft form, never stored in the repository.
+- `Order Forms/<YYYY-MM-DD>-<name>.pdf` in the client's Drive folder.
+- A Gmail draft of the cover email.
+- One open `Client Ask` GitHub client issue.
+
+## Stops when
+
+The form is confirmed and exported, the user has the eSignature steps and the cover-email draft, the Client Ask is open, and `python3 scripts/check.py <slug>` passes with zero errors. Or the run stops at an Entry condition, a missing product, an unapproved below-floor price, or the operator's refusal, with no form exported.
+
+## Never
+
+- Never send an order form, a signature request, or an email, and never share the artifact.
+- Never store an unsigned order form, or any draft of one, in the repository.
+- Never put a payment card or bank number, a credential, a product's Price Options, Price Floor, Floor Approver, Internal Notes, or Onboarding, or another client's data on a form.
+- Never accept a price below a product's Price Floor without the Floor Approver role's approval in so many words, and never leave a price other than the Standard Price out of the decision log.
+- Never invent a figure, a date, a party detail, or a term the operator did not give.
+- Never offer a retired or uncatalogued product.
+- Never write the customer's address, signatory, or email into the repository.
+- Never read, cite, or compare another client's folder, issues, or Drive folder.

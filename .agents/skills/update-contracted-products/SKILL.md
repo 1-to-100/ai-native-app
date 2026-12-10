@@ -9,7 +9,7 @@ summary: Store a signed order form PDF and translate it into the client's contra
 
 ## When to use
 
-Use this skill when a client has signed an order form, whether a first sale, a renewal, or a change order, and the operator has the signed PDF. `setup-client` hands each signed PDF it is given to this skill. A signed order form exists in the repository only as its PDF; this skill stores it and translates it into the client's `contracted-products.md`. Drafting, sending, or negotiating an order form is out of scope.
+Use this skill when a client has signed an order form, whether a first sale, a renewal, or a change order, and the operator has the signed PDF. `setup-client` hands each signed PDF it is given to this skill. A signed order form exists in the repository only as its PDF; this skill stores it and translates it into the client's `contracted-products.md`. Drafting an order form is `setup-order-form`'s work, and sending or negotiating one is out of scope; when the signed PDF of a form that skill drafted comes back, this skill closes the `Client Ask` that tracked its signature.
 
 ## Boundaries
 
@@ -46,22 +46,23 @@ Use this skill when a client has signed an order form, whether a first sale, a r
 5. **Play back the changes.** Show a before and after table: each line added, changed (as an end plus an add), ended, and unchanged, with the PDF wording beside each value. Wait for the operator's confirmation. Revise on the operator's word, but never to a value the PDF does not state.
 6. **Write.** Create or update `clients/<slug>/contracted-products.md` with the client header (`format: clients/contracted-products`, the format's current version) and the three sections in order. Set `updated` to today and `updated_by` to the operator email; on a new file also set `created` and `created_by`.
 7. **Open gaps.** For each `None` that the format requires a value for in practice (a missing product, price, quantity, or term), open a `Gap` with `python3 scripts/client-issues.py open --client <slug> --kind Gap --area "Contracted Products" --role <owning role> --summary "<line and field>" --issue "<what the PDF does not state>" --next-step "<who does what>"`, unless an open issue already covers it. For a missing product, hand it to a System Administrator for `update-product`; only that role runs it.
-8. **Verify.** Run `python3 scripts/check.py <slug>` and fix every error. Report the stored file name, the lines added, changed, and ended, and the issue numbers opened.
+8. **Close the signature ask.** List the client's open asks with `python3 scripts/client-issues.py list --client <slug> --kind "Client Ask"`. When one with Area `Contracted Products` tracks the signature of this form (its title names the form `setup-order-form` exported), show it and, on the operator's word, close it with `python3 scripts/client-issues.py close --client <slug> --number <n> --no-decision --resolution "Signed; stored as order-forms/<file> and recorded in contracted-products.md"`. The signature is recorded in `contracted-products.md`, not as a decision row. When no open ask tracks this form, as for a form made by hand, skip this step.
+9. **Verify.** Run `python3 scripts/check.py <slug>` and fix every error. Report the stored file name, the lines added, changed, and ended, the issue numbers opened, and the ask closed.
 
 ## Writes
 
 - `clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf`, once, exactly as signed.
 - `clients/<slug>/contracted-products.md`.
-- `Gap` client issues in GitHub, only through `scripts/client-issues.py`.
+- `Gap` client issues in GitHub, and the closing of the order form's signature `Client Ask`, only through `scripts/client-issues.py`.
 
 ## Stops when
 
-The PDF is stored, the confirmed changes are written, every gap is an open client issue, and `python3 scripts/check.py <slug>` passes with zero errors. Or entry fails (work layer disabled, unsigned, unreadable, or already stored) with nothing written.
+The PDF is stored, the confirmed changes are written, every gap is an open client issue, the order form's signature `Client Ask` is closed when one tracked it, and `python3 scripts/check.py <slug>` passes with zero errors. Or entry fails (work layer disabled, unsigned, unreadable, or already stored) with nothing written.
 
 ## Never
 
 - Never edit, redact, rename, overwrite, or delete a stored PDF.
-- Never store an unsigned draft, and never draft, send, or negotiate an order form.
+- Never store an unsigned draft, and never draft, send, or negotiate an order form; drafting is `setup-order-form`'s.
 - Never write a Markdown copy of an order form; only product lines go into `contracted-products.md`.
 - Never invent a product, price, quantity, or term. Write `None` and open a `Gap` client issue.
 - Never edit or remove a row of `# Ended Products`.

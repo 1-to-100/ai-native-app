@@ -368,7 +368,7 @@ formats/                    Format contracts (schemas) for every governed Markdo
   AGENTS.md                 Rules for changing formats and bumping format_version atomically
   system/                   Contracts for root context, processes, and system/ records
   clients/                  Contracts for client records
-  external/                 Contracts for documents that live in an external system (created with the first such contract)
+  external/                 Contracts for documents that live in an external system, such as the order form drafted for signature
 clients/                    One isolated subfolder per client or entity (clients/<slug>/)
   README.md                 How client folders are structured and operated
   AGENTS.md                 Tenant isolation and client-folder rules
@@ -408,6 +408,7 @@ archive/                    Retired client folders and retired catalog items (no
   review-question-journal/  Skill: turn journaled questions into process or prompting changes
   review-source-backlog/    Skill: review another application's backlog and adopt useful items
   upgrade-app/              Skill: bring this repository up to the current template paradigm
+  setup-order-form/         Skill: draft a client's order form from the catalog, export it to Drive for Google eSignature, and track the signature
   update-legal-documents/   Skill: set the organization's details, change or approve the standard legal documents, and publish them and the product terms pages to the Trust Center
 scripts/                    Deterministic verification and environment setup programs
   README.md                 Inventory of scripts and when to run them

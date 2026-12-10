@@ -1969,7 +1969,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-09
 ## Request
@@ -2019,15 +2019,21 @@ None. The operator made it the application standard on 2026-12-09.
 ### Open Points
 None
 ## Refined Requirement
-None
+A new skill, setup-order-form (roles sales, customer-success-manager), drafts a New Order, Renewal, or Change Order for an existing client folder assigned to the user. Each line is settled from the catalog (never a retired product): quantity, frequency, dates, renewal and notice, and unit price. The price defaults to the Standard Price. Any other price, a Price Option included, is a decision row (Area Contracted Products), and a price below the Price Floor waits for the Floor Approver role's approval in so many words, recorded as a decision row. The form follows the new external layout contract formats/external/order-form.md: title and kind, form date and offer expiry; parties (the operating entity from system/organization.md, and the customer details and signatories given for the form and never stored); lines; totals worked out with the operator; renewal and notice; an optional terms sentence naming the Master Subscription Agreement's current Trust Center URL once a release exists (APP-0032 makes it required and versioned); signature blocks; and an Appendix A Services Description from each product's Specification and Deliverables. The draft is a private Claude artifact, never stored in the repository. On the operator's word it is exported as Order Forms/<YYYY-MM-DD>-<name>.pdf to the client's Drive. The user is walked through Google Docs eSignature, and a cover email is drafted in Gmail; the agent never sends either. The signature is tracked as a Client Ask with Due set to the offer expiry and Default "the offer lapses". update-contracted-products closes that ask when it records the signed PDF.
 ## Acceptance Criteria
-None
+- setup-order-form exists with roles sales and customer-success-manager, is listed in the skills README, and is symlinked.
+- formats/external/order-form.md defines the layout and is listed in formats/README.md.
+- The skill defaults to the Standard Price, writes a decision row for any other price, and refuses a below-floor price until the Floor Approver approves, with the approval recorded.
+- The draft stays a private artifact. The PDF is exported only on the operator's word, the eSignature request and cover email are left to the user, and the Client Ask is opened with the offer expiry as Due and "the offer lapses" as Default.
+- update-contracted-products closes that ask when it records the signed PDF.
+- The google-drive, google-docs-esignature, and gmail guidance names the route.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). New formats/external/order-form.md and its formats/README.md row; system/external-systems.md guidance for google-drive, google-docs-esignature, and gmail; new .agents/skills/setup-order-form/SKILL.md with a skills README row and setup-scripts.py; update-contracted-products closes the order-form Client Ask; a check.py test that the external contract is discovered and listed; docs tree lines.
 ## Dependencies
 - APP-0028
 ## Resolution
-None
+Done 2026-12-10. New skill setup-order-form (roles sales, customer-success-manager) drafts a New Order, Renewal, or Change Order for an assigned client from the catalog. Each line's price defaults to the Standard Price. Any other price, an option included, is a decision row (Area Contracted Products) written once the operator confirms the form, and a price below the floor waits for the Floor Approver's approval in so many words, recorded as its own row. The form follows the new external layout contract formats/external/order-form.md (version 1): kind, dates, and expiry; parties; lines; totals; renewal; an optional terms sentence naming the MSA's current Trust Center URL once a release exists; signatures; and an Appendix A Services Description. It stays a private Claude artifact, never stored in the repository. On the operator's word it is exported to the client's Drive as Order Forms/<YYYY-MM-DD>-<name>.pdf, the user is walked through Google Docs eSignature, and a Gmail cover email is drafted (the agent never sends). The signature is tracked as a Client Ask with Due set to the offer expiry and Default "the offer lapses", which update-contracted-products closes when it records the signed PDF. check.py's stale order-form rule now exempts external/order-form.md. Changed: formats/external/order-form.md (new), formats/README.md; system/external-systems.md (google-drive, google-docs-esignature, gmail); .agents/skills/setup-order-form/SKILL.md (new), .claude/skills/setup-order-form, .agents/skills/update-contracted-products/SKILL.md, .agents/skills/README.md; scripts/check.py, scripts/tests/test_check.py; docs/build-any-ai-application.md. The fresh-context review aligned the gate wording with the product format, handled a None or placeholder Standard Price, and closed gaps in the skill steps. Decision rows were then moved to after the operator's confirmation.
 
 # APP-0030
 ## Title
