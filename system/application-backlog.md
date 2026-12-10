@@ -2287,7 +2287,7 @@ Docs
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-10
 ## Request
@@ -2331,15 +2331,27 @@ Waits on APP-0030. It becomes urgent before the first order form is sent to a re
 ### Open Points
 None
 ## Refined Requirement
-None
+One corpus review of the legal set on Fable, then a rewrite to what this application does. A signed Order Form is the only acceptance (MSA 2.4), binding when both parties have signed. MSA 2.2 lets the provider update the agreement and the policies by publishing a new Release, in force on release, with one floor: no update to the agreement, a policy, or Product Terms materially reduces the security, data protection, support, or availability commitments, or adds a material cost or restriction, during a Subscription Term in force. There is no notice obligation; the Trust Center release list is the notice. MSA 2.5 and a new entry in 3.4 carry the Agreement Version override. MSA 3.3 becomes Product Terms, never fixed by that override, and the Specification (1.24, 3.5) includes them. A product's features and capabilities are defined only in its Product Terms; the agreement and the policies make no product capability claim. Online Orders, in-product acceptance, Customer Administrators and Representatives, modules, AI Credits, and Vercel are removed; notices go to the Customer Contacts on the Order Form. The API and Usage Policy becomes a general API, usage-limit, and fair-use policy with no overage unless the Order Form states a rate. Hosting is generic wording pointing at a new ninth document, Subprocessors, published at /trust/subprocessors, never fixed by the override, shipped with None and left Draft until the operator lists real subprocessors. Defaults: renewal and the unstated initial term are twelve months unless the Order Form says otherwise; recurring lines are invoiced in advance at their frequency, no more often than monthly, and one-time lines on completion; every other default in the Guide's table is kept. Section numbers that skills and formats cite do not move. The Guide is rewritten to match.
 ## Acceptance Criteria
-None
+- No unintended Online Order, Trust Center generation, Customer Administrator, module, Credit, or Vercel remains in the corpus, and no product capability claim remains in the agreement or a policy.
+- MSA 1.24, 2.2, 2.4, 2.5, 3.3, 3.4, and 3.5 read as decided, and Exhibit A matches the order-form contract.
+- Every cross-reference resolves, and check.py --all reports no warning on the legal set.
+- The Guide matches the set and holds the decided defaults table.
+- Every document the operator approves by word is Approved; Subprocessors stays Draft by decision.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 on the operator's answers to ten decisions. Rewrite the Master Subscription Agreement (sections 1 to 3, targeted edits in 4 to 18, Exhibit A), the API and Usage Policy, the Security Requirements Document, and the Guide; make targeted edits to the Data Processing Addendum, AI Usage Policy, Refund Policy, and Support Policy; add subprocessors.md and its registry row; update the test that expected the subprocessors warning. No format, script, or organization-record change.
 ## Dependencies
 - APP-0030
 ## Resolution
-None
+Done 2026-12-10. The legal set was reviewed as one corpus on Fable and rewritten to the operator's ten decisions.
+- Master Subscription Agreement: sections 1 to 3 and Exhibit A are new, with targeted edits in 4 to 18. A signed Order Form is the only acceptance and binds when both parties have signed. Section 2.2 lets the provider update the agreement and policies by publishing a Release, in force on release, with no notice beyond the release list and one floor on mid-term reductions. Sections 2.5 and 3.4 carry the Agreement Version override. Section 3.3 is Product Terms, which alone define a product's capabilities and are never fixed by the override. Definitions 1.13 to 1.21 were renumbered; every number that skills and formats cite stayed.
+- API and Usage Policy and Security Requirements Document: rewritten without AI Credits, Vercel, the product role model, or any product capability claim.
+- Data Processing Addendum, AI Usage Policy, Refund Policy, Support Policy: targeted edits for Customer Contacts, Releases, credits, and capability claims. Subprocessor changes are notified by publishing the list.
+- subprocessors.md: new ninth document (Role Policy, Publish yes), listed as a Policy in MSA 1.16, shipped with None and left Draft; release 1 is blocked until the operator lists real subprocessors and approves it.
+- Guide: rewritten, with the defaults table as kept and a list of facts to confirm and points for counsel.
+Calls made beyond the ten answers, reported to the operator before approval: a change order is a new Order Form (6.4); the force majeure exit covers Subscription Services (18.4, Refund 2); use beyond a limit may be declined at once (4.5). Left as they were: the 60-day feature discontinuation notice (4.6) and the DPA's standing security floor (7.1, Annex II).
+The operator approved eight documents by word on 2026-12-10; they are Approved in system/legal/README.md. Changed: every file in system/legal/ except publications.md; scripts/tests/test_check.py (the legal tests now set their own statuses, and the set checks with no reference warnings). check.py now warns on each None field of system/organization.md, because approved documents need those values before publishing. No format, script, or organization-record change. The fresh-context review ran a 45-item plan and fixed references, Exhibit A wording, and stale terms.
 
 # APP-0034
 ## Title

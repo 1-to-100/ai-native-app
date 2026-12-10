@@ -9,7 +9,7 @@ updated_by: springer@1to100.com
 ---
 # [Operating Entity Name] Refund Policy
 
-This Policy is published in the Trust Center at https://[Public Domain]/trust/refund-policy, where its current version number and effective date are shown. Billing questions go to [Billing Email]; support questions go to [Support Email].
+This Policy is published in the Trust Center at https://[Public Domain]/trust/refund-policy. The Trust Center shows the Release it belongs to and the date of that Release. Billing questions go to [Billing Email]; support questions go to [Support Email].
 
 ## 1. Purpose
 
@@ -23,11 +23,11 @@ This Policy is incorporated into the [Operating Entity Name] Master Subscription
 
 1. Customer terminates for [Operating Entity Name]'s uncured material breach or insolvency (Section 9.7 of the Agreement).  
 2. [Operating Entity Name] cannot cure a warranty failure within thirty days (Section 12.3).  
-3. [Operating Entity Name] terminates the affected Order on an infringement claim (Section 13.2), including the Fees paid for an affected Deliverable.  
-4. A force majeure event prevents the Subscription Software for more than thirty consecutive days and Customer terminates (Section 18.4).  
+3. [Operating Entity Name] terminates the affected Order Form on an infringement claim (Section 13.2), including the Fees paid for an affected Deliverable.  
+4. A force majeure event prevents [Operating Entity Name] from providing Subscription Software or Subscription Services for more than thirty consecutive days and Customer terminates (Section 18.4).  
 5. Customer terminates the affected Services after an unresolved objection to a new subprocessor (Section 9.7 of the Data Processing Addendum).
 
-In each of these cases the refund includes the price paid for purchased AI Credit Top-Ups that remain unused, as Section 6.6 of the API and Usage Policy provides. These refunds are issued without a request within thirty days after the termination takes effect.
+These refunds are issued without a request within thirty days after the termination takes effect.
 
 ## 3. General Position
 
@@ -35,20 +35,19 @@ Except as Section 2, the Agreement, an Order Form, or applicable law provides:
 
 1. Subscription fees are non-cancelable for the Subscription Term and non-refundable once the term begins.  
 2. One-time fees for implementation, onboarding, migration, configuration, training, and other One-Time Services are non-refundable once the work they pay for has been performed, subject to Section 13.  
-3. AI Credit Top-Up purchases are non-refundable once the Credits have been consumed, and unused Credits are governed by Section 6.6 of the API and Usage Policy.  
-4. Customer remains responsible for Fees owed through the end of the Subscription Term.
+3. Customer remains responsible for Fees owed through the end of the Subscription Term.
 
 [Operating Entity Name] may also issue a refund, Billing Credit, or adjustment at its discretion where a billing error, service issue, or duplicate payment warrants one.
 
 ## 4. Cancellation and Non-Renewal
 
-A Subscription renews automatically for a twelve-month Renewal Term unless either party gives written notice of non-renewal at least thirty days before the end of the Subscription Term then in force, as Section 9.3 of the Agreement provides. For an Online Order, Customer gives that notice by cancelling the subscription within the Services; for an Order Form, by written notice under Section 18.2 of the Agreement.
+Subscription Software and Subscription Services renew automatically for a twelve-month Renewal Term unless the Order Form states otherwise or either party gives written notice of non-renewal at least thirty days before the end of the Subscription Term then in force, as Section 9.3 of the Agreement provides. Customer gives that notice in writing under Section 18.2 of the Agreement.
 
-Cancellation or non-renewal stops future renewal, does not end the current paid Subscription Term early, leaves the Services available until that term ends, and does not entitle Customer to a refund for the unused part of the current term. A notice given after the thirty-day window takes effect at the end of the following Renewal Term, and Customer is responsible for that term's Fees.
+Cancellation or non-renewal stops future renewal, does not end the current paid Subscription Term early, leaves the Services available until that term ends, and does not entitle Customer to a refund for the unused part of the current term. A notice given after the notice period takes effect at the end of the following Renewal Term, and Customer is responsible for that term's Fees.
 
 ## 5. Mid-Term Reductions
 
-Unless an Order Form provides otherwise, a reduction in seats, quantities, or features during a Subscription Term takes effect at the next Renewal Term, and no refund or Billing Credit is issued for the unused part of the current term, as Section 8.1 of the Agreement provides. Additional seats, quantities, or features added during a term are billed as the Order Form or the product documentation states.
+Unless an Order Form provides otherwise, a reduction in seats, quantities, or features during a Subscription Term takes effect at the next Renewal Term, and no refund or Billing Credit is issued for the unused part of the current term, as Section 8.1 of the Agreement provides. Additional seats, quantities, or features added during a term are ordered and billed by a further Order Form.
 
 ## 6. Other Refund Eligibility
 
@@ -70,11 +69,11 @@ A payment made twice for the same invoice is refunded or applied as a Billing Cr
 
 ## 7. Non-Refundable Fees
 
-Unless Section 2, Section 13, the Agreement, an Order Form, or applicable law provides otherwise, the following are non-refundable: subscription fees for the Subscription Term in force; fees for One-Time Services performed; AI Credit Top-Ups consumed; fees for unused seats, capacity, or features during a Subscription Term; third-party and pass-through fees that an Order Form states and [Operating Entity Name] has incurred; and taxes, except where refundable under applicable law.
+Unless Section 2, Section 13, the Agreement, an Order Form, or applicable law provides otherwise, the following are non-refundable: subscription fees for the Subscription Term in force; fees for One-Time Services performed; fees for unused seats, capacity, or features during a Subscription Term; third-party and pass-through fees that an Order Form states and [Operating Entity Name] has incurred; and taxes, except where refundable under applicable law.
 
 ## 8. Billing Credits
 
-A **Billing Credit** is an amount [Operating Entity Name] applies against Customer's future invoices instead of paying a cash refund. Billing Credits are applied to the next invoice, or to the oldest overdue balance first where one exists; expire twelve months after issuance unless the Agreement or an Order Form states otherwise; have no cash value; and are not transferable or redeemable for cash unless the law requires or [Operating Entity Name] agrees in writing. A Billing Credit is not an AI Credit, which the API and Usage Policy governs, and is not a Service Credit under Section 6.2.
+A **Billing Credit** is an amount [Operating Entity Name] applies against Customer's future invoices instead of paying a cash refund. Billing Credits are applied to the next invoice, or to the oldest overdue balance first where one exists; expire twelve months after issuance unless the Agreement or an Order Form states otherwise; have no cash value; and are not transferable or redeemable for cash unless the law requires or [Operating Entity Name] agrees in writing. A Billing Credit is not a Service Credit under Section 6.2.
 
 ## 9. Billing Disputes
 
@@ -82,11 +81,11 @@ Customer disputes an invoice or charge in good faith by notifying [Billing Email
 
 ## 10. Chargebacks
 
-Customer contacts [Billing Email] before initiating a chargeback, so that [Operating Entity Name] can investigate and resolve the issue under Section 9. If Customer initiates a chargeback for a valid charge, [Operating Entity Name] may re-invoice the amount, recover the chargeback and payment-processor fees it actually incurred, and require payment by wire transfer, ACH, or another approved method for future charges. A chargeback does not cancel a Subscription or waive amounts owed under the Agreement; any suspension for non-payment follows Section 8.6 of the Agreement, and any termination follows Section 9.5.
+Customer contacts [Billing Email] before initiating a chargeback, so that [Operating Entity Name] can investigate and resolve the issue under Section 9. If Customer initiates a chargeback for a valid charge, [Operating Entity Name] may re-invoice the amount, recover the chargeback and payment-processor fees it actually incurred, and require payment by wire transfer, ACH, or another approved method for future charges. A chargeback does not end a Subscription Term or waive amounts owed under the Agreement; any suspension for non-payment follows Section 8.6 of the Agreement, and any termination follows Section 9.5.
 
 ## 11. Failed Payments and Suspension
 
-If a payment fails, [Operating Entity Name] may retry the payment method on file, notify Customer's Billing Representatives designated in the Services or, where Customer has designated none (a Billing Representative who is no longer an active or invited user of Customer counting as not designated), its Customer Administrators, request updated payment information, or invoice Customer directly. Suspension for non-payment follows Section 8.6 of the Agreement: an undisputed amount more than fifteen days overdue, written notice, and ten business days to pay. [Operating Entity Name] restores the Services promptly on payment and charges no reinstatement fee.
+If a payment fails, [Operating Entity Name] may retry the payment method on file, notify Customer's billing contact under Section 1.5 of the Agreement, request updated payment information, or invoice Customer directly. Suspension for non-payment follows Section 8.6 of the Agreement: an undisputed amount more than fifteen days overdue, written notice, and ten business days to pay. [Operating Entity Name] restores the Services promptly on payment and charges no reinstatement fee.
 
 ## 12. Taxes
 
@@ -98,7 +97,7 @@ Fees for Subscription Services and One-Time Services follow Section 6 and Sectio
 
 ## 14. Trials, Pilots, and Beta Features
 
-Free trials and the Exploratory Grant of AI Credits are provided without charge and create no refund right. Paid pilots and evaluation subscriptions are Subscription Software with the term the Order Form states and follow this Policy like any other Subscription. Beta Features carry no Fees of their own under Section 4.7 of the Agreement.
+Free trials are provided without charge and create no refund right. Paid pilots and evaluation subscriptions are Subscription Software with the term the Order Form states and follow this Policy like any other Subscription Software. Beta Features, which Section 4.7 of the Agreement governs, carry no Fees of their own.
 
 ## 15. Promotions and Discounts
 
@@ -122,4 +121,4 @@ Send the request to [Billing Email] with the Customer's legal name, the account,
 
 ## 20. Changes to this Policy
 
-[Operating Entity Name] may update this Policy by publishing a new version in the Trust Center, subject to Section 2.2 of the Agreement. A change does not reduce a refund, credit, or cancellation right that applied to a Customer at the start of its Subscription Term, and Customer Administrators are notified within the Services when a material change is published.
+[Operating Entity Name] may update this Policy by publishing a new Release in the Trust Center under Section 2.2 of the Agreement, subject to the commitment that Section makes.

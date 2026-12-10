@@ -11,11 +11,11 @@ updated_by: springer@1to100.com
 
 This Master Subscription Agreement (the **"Agreement"**) is entered into between **[Operating Entity Name]**, a **[Formation Jurisdiction] [Operating Entity Type]** (**"Provider"**), and the entity that accepts it as described in Section 2.4 (**"Customer"**). Provider and Customer are each a **"party"** and together the **"parties"**.
 
-This Agreement is written to be balanced. It gives Provider what it needs to run a shared software service for many customers at once, and it gives Customer what it needs to rely on that service for its business. Where the two interests meet, this Agreement states a reasonable default and lets an Order Form adjust it for a particular purchase.
+This Agreement is written to be balanced. It gives Provider what it needs to serve many customers at once, and it gives Customer what it needs to rely on the Services for its business. Where the two interests meet, this Agreement states a reasonable default and lets an Order Form adjust it for a particular purchase.
 
 ## 1. Definitions
 
-Capitalized terms have the meanings below. Terms defined elsewhere in this Agreement have the meanings given where they are defined. "AI Credit", "Credit", "Top-Up", and "Subscription" have the meanings the API and Usage Policy gives them, and "Restricted Data" has the meaning Section 1.12 of the DPA gives it.
+Capitalized terms have the meanings below. Terms defined elsewhere in this Agreement have the meanings given where they are defined, and "Restricted Data" has the meaning Section 1.12 of the DPA gives it.
 
 ### 1.1 Affiliate
 
@@ -27,29 +27,27 @@ Capitalized terms have the meanings below. Terms defined elsewhere in this Agree
 
 ### 1.3 Authorized User
 
-**"Authorized User"** means an employee, contractor, agent, or other individual whom Customer or a permitted Affiliate authorizes to use the Services under Customer's account, within the quantities and limits of the applicable Order.
+**"Authorized User"** means an employee, contractor, agent, or other individual whom Customer or a permitted Affiliate authorizes to use the Services under Customer's account, within the quantities and limits of the applicable Order Form.
 
 ### 1.4 Beta Features
 
 **"Beta Features"** means features, products, integrations, models, or services that Provider labels as beta, preview, pilot, early access, experimental, or otherwise not generally available.
 
-### 1.5 Customer Administrator and Customer Representative
+### 1.5 Customer Contacts
 
-**"Customer Administrator"** means an Authorized User whom Customer has designated, within the Services, as able to administer Customer's account and to act for Customer, including by accepting this Agreement and signing Order Forms on Customer's behalf.
-
-**"Customer Representative"** means a person whom Customer has designated, within the Services, to receive communications under this Agreement and the Policies in one or more of the following roles: **Notice Representative** (notices under Section 18.2), **Billing Representative** (invoices and billing correspondence), **Privacy Representative** (data protection matters under the DPA), and **Security Representative** (security incidents and security correspondence). Customer keeps its designations, and its legal name and registered address recorded in the Services, current.
+**"Customer Contacts"** means the persons to whom Provider sends communications under this Agreement and the Policies. Customer's **notice contact** is the notice email address stated, with Customer's legal name and address, on Customer's most recently signed Order Form. Customer may also give Provider, in writing, a **billing contact** (invoices and billing correspondence), a **privacy contact** (data protection matters under the DPA), and a **security contact** (security incidents and security correspondence). Where Customer has given no contact for one of those purposes, the notice contact serves for it. Customer keeps its Customer Contacts current by written notice to Provider.
 
 ### 1.6 Customer Data
 
-**"Customer Data"** means data, content, files, records, and other information that Customer or its Authorized Users submit to, upload to, store in, or have processed through the Services, and the Outputs derived from them, excluding Usage Data and Provider Technology.
+**"Customer Data"** means data, content, files, records, and other information that Customer or its Authorized Users submit to, upload to, store in, or have processed through the Services, or provide to Provider for the performance of Professional Services, and the Outputs derived from them, excluding Usage Data and Provider Technology.
 
 ### 1.7 Deliverables
 
-**"Deliverables"** means the reports, configurations, integrations, documents, training materials, and other work products that an Order Form identifies as deliverables of Professional Services.
+**"Deliverables"** means the reports, configurations, integrations, documents, training materials, and other work products that an Order Form or the Product Terms identify as deliverables of Professional Services.
 
 ### 1.8 Documentation
 
-**"Documentation"** means Provider's then-current user guides, technical documentation, service descriptions, and usage instructions for the Services, as Provider makes them available within the Services or in the Trust Center.
+**"Documentation"** means Provider's then-current user guides, technical documentation, and usage instructions for the Services, as Provider makes them available to Customer.
 
 ### 1.9 Effective Date
 
@@ -57,7 +55,7 @@ Capitalized terms have the meanings below. Terms defined elsewhere in this Agree
 
 ### 1.10 Fees
 
-**"Fees"** means the amounts payable for the Services under an Order, including subscription fees, service fees, AI Credit top-up purchases, and reimbursable expenses.
+**"Fees"** means the amounts payable for the Services under an Order Form, including subscription fees, service fees, and reimbursable expenses.
 
 ### 1.11 Feedback
 
@@ -67,48 +65,49 @@ Capitalized terms have the meanings below. Terms defined elsewhere in this Agree
 
 **"One-Time Services"** means Professional Services with a defined scope and a defined end, such as implementation, configuration, data migration, integration, custom reporting, training, or consulting, ordered on an Order Form for a stated fee or fee basis.
 
-### 1.13 Online Order
+### 1.13 Order Form
 
-**"Online Order"** means a purchase of Subscription Software, a usage pack, or any other item that Customer makes within the Services, at the prices and on the terms shown there at the time of purchase, and paid through Provider's payment processor.
+**"Order Form"** means the ordering document described in Section 3.2 that Provider issues and the parties sign, naming this Agreement as its governing agreement, the Services ordered, their Specification, their Fees and term, and any Permitted Overrides.
 
-### 1.14 Order
-
-**"Order"** means an Online Order or an Order Form.
-
-### 1.15 Order Form
-
-**"Order Form"** means the ordering document described in Section 3.2 that Provider issues to Customer and that Customer signs within the Services or that the parties execute as a jointly signed document, naming the Services ordered, their Specification, their Fees and term, and any Permitted Overrides.
-
-### 1.16 Outputs
+### 1.14 Outputs
 
 **"Outputs"** means results that the Services generate from Customer Data or at Customer's direction, including reports, classifications, recommendations, drafts, predictions, and other content produced with or without artificial intelligence.
 
-### 1.17 Permitted Overrides
+### 1.15 Permitted Overrides
 
 **"Permitted Overrides"** means the sections of this Agreement that an Order Form may vary, listed in Section 3.4.
 
-### 1.18 Policies
+### 1.16 Policies
 
-**"Policies"** means the following documents, each as published by Provider in the Trust Center (or, for a Policy Provider has made Unpublished, as last published there under Section 2.2) and each incorporated into this Agreement under Section 2.2:
+**"Policies"** means the following documents, each as published by Provider in the Trust Center and each incorporated into this Agreement under Section 2.2:
 
 - the **Security Requirements Document**, which states the security program that protects the Services and Customer Data;
 - the **Data Processing Addendum** (the **"DPA"**), which governs the processing of personal data within Customer Data;
 - the **AI Usage Policy**, which governs how artificial intelligence features in the Services use and protect data;
 - the **Refund Policy**, which states when Fees are refunded, credited, or adjusted;
-- the **Support Policy**, which states the support Provider provides, its hours, severity levels, and response targets; and
-- the **API and Usage Policy**, which states how use of the Services is metered in AI Credits, how a Customer's credit balance is funded and replenished, what happens when it is exhausted, and the fair-use and resource-protection rules that apply to the Services.
+- the **Support Policy**, which states the support Provider provides, its hours, severity levels, and response targets;
+- the **API and Usage Policy**, which states how the Services may be used through their interfaces, the usage limits and protective limits that apply, and the fair-use rules that keep the Services reliable for every customer; and
+- the **Subprocessors** list, which names the third parties Provider engages to process personal data within Customer Data, as the DPA provides, and which Section 2.5 never fixes.
 
-### 1.19 Professional Services
+### 1.17 Product Terms
+
+**"Product Terms"** means the page that Provider publishes in the Trust Center for a product or service it sells, as Section 3.3 describes, stating what that product is and what it includes.
+
+### 1.18 Professional Services
 
 **"Professional Services"** means One-Time Services and Subscription Services, together.
 
-### 1.20 Provider Technology
+### 1.19 Provider Technology
 
 **"Provider Technology"** means the Services, the Software, the Documentation, the Policies, and all models, algorithms, workflows, interfaces, designs, templates, configurations, know-how, methods, tools, and other technology that Provider uses to provide the Services, together with all improvements, modifications, and derivative works of them, and all intellectual property rights in them.
 
+### 1.20 Release
+
+**"Release"** means a numbered, dated set of this Agreement and the Policies that Provider publishes together in the Trust Center under Section 2.2. A Release is never edited after it is published.
+
 ### 1.21 Renewal Term
 
-**"Renewal Term"** means each successive period of twelve months that follows the initial Subscription Term, or the prior Renewal Term, of Subscription Software or Subscription Services that renew under Section 9.3.
+**"Renewal Term"** means each successive period, of twelve months unless the Order Form states a different period, that follows the initial Subscription Term, or the prior Renewal Term, of Subscription Software or Subscription Services that renew under Section 9.3.
 
 ### 1.22 Services
 
@@ -120,7 +119,7 @@ Capitalized terms have the meanings below. Terms defined elsewhere in this Agree
 
 ### 1.24 Specification
 
-**"Specification"** means the description of each item ordered on an Order Form, as stated on that Order Form: for Subscription Software, the subscription package, quantity, and any stated limits, together with the Documentation; for Subscription Services and One-Time Services, the scope, Deliverables, assumptions, milestones, and acceptance criteria stated on the Order Form.
+**"Specification"** means the description of each item ordered on an Order Form: the product the Order Form line names, with the quantity, unit, and dates stated there; the services description the Order Form carries for that product in its Appendix A, including its Deliverables; and that product's Product Terms, read as Section 3.5 provides.
 
 ### 1.25 Subscription Services
 
@@ -128,15 +127,15 @@ Capitalized terms have the meanings below. Terms defined elsewhere in this Agree
 
 ### 1.26 Subscription Software
 
-**"Subscription Software"** means the hosted software products, features, and usage capacity that Provider makes available to Customer for a Subscription Term under an Order.
+**"Subscription Software"** means the hosted software products that Provider makes available to Customer for a Subscription Term under an Order Form.
 
 ### 1.27 Subscription Term
 
-**"Subscription Term"** means the period during which Customer is entitled to Subscription Software or Subscription Services under an Order, as stated in the Order Form or, for an Online Order, as shown at the time of purchase, including each Renewal Term.
+**"Subscription Term"** means the period during which Customer is entitled to Subscription Software or Subscription Services under an Order Form, from the start date to the end date the Order Form states for that item, including each Renewal Term.
 
 ### 1.28 Trust Center
 
-**"Trust Center"** means the area of the Services, reachable at **https://[Public Domain]/trust**, where Provider publishes the current and previous versions of this Agreement, which is always listed there, and of each Policy while that Policy is listed there. Provider may make a Policy **"Unpublished"**, which takes it off the Trust Center listing and its public address; Section 2.2 states what governs while a Policy is Unpublished.
+**"Trust Center"** means the area of Provider's website at **https://[Public Domain]/trust** where Provider publishes the current Release, each earlier Release, the list of Releases with the date of each, and the Product Terms.
 
 ### 1.29 Usage Data
 
@@ -150,45 +149,50 @@ This Agreement consists of:
 
 - this Master Subscription Agreement;
 - the Policies, incorporated under Section 2.2;
-- each Order Form that the parties execute under Section 3.2;
-- each Online Order that Customer places under Section 3.3; and
-- the Documentation, to the extent this Agreement or an Order refers to it.
+- each Order Form that the parties sign under Section 3.2;
+- the Product Terms of each product ordered, under Section 3.3; and
+- the Documentation, to the extent this Agreement or an Order Form refers to it.
 
-### 2.2 Policies
+### 2.2 Policies and Releases
 
-Each Policy is incorporated into this Agreement by reference and is binding on both parties as a secondary term of this Agreement. Except as this Section provides for a Policy that is Unpublished, the version of a Policy that applies at any time is the version then published in the Trust Center. Making a Policy Unpublished does not by itself change this Agreement: the version last published before the Policy was made Unpublished remains incorporated and governs until Provider either publishes a new version of that Policy in the Trust Center or withdraws the Policy by notice to Customer Administrators within the Services, and while it is Unpublished Provider will make that version available to Customer on request. Provider may update a Policy by publishing a new version in the Trust Center, or withdraw it by that notice, subject to these commitments to Customer:
+Each Policy is incorporated into this Agreement by reference and is binding on both parties as a secondary term of this Agreement. Provider publishes this Agreement and the Policies together in Releases.
 
-- Provider will notify Customer Administrators within the Services, and record the change in the Trust Center, when a Policy changes materially or is withdrawn;
-- no change to a Policy will materially reduce the security, data protection, support, or availability commitments that applied to Customer at the start of the Subscription Term then in force, or impose a material new cost or restriction on Customer's use of the Services during that Subscription Term; and
-- if a Policy change made during a Subscription Term, including the withdrawal of a Policy, would otherwise reduce those commitments, the prior commitment continues to apply to Customer until the end of that Subscription Term.
+Provider may update this Agreement and any Policy, add a Policy, or withdraw a Policy, at any time and without Customer's signature, by publishing a new Release in the Trust Center. A new Release takes effect on the date it is published. From that date it is the version of this Agreement and the Policies that applies to Customer, except as Section 2.5 provides for an Order Form that names a Release. The list of Releases in the Trust Center, with the date of each, is Provider's notice of every Release, and Customer is responsible for reviewing it.
 
-A reference in this Agreement to a Policy is a reference to the version then in effect under this Section, as read together with any Permitted Override that an Order Form makes to the matters that Policy covers.
+A Release may change any term, subject to one commitment to Customer. No Release will, for Services under an Order Form signed before the Release is published, materially reduce the security, data protection, support, or availability commitments that applied to Customer at the start of the Subscription Term in force when the Release is published, or impose a material new cost or restriction on Customer's use of those Services during that Subscription Term. If a Release would otherwise do so, the prior commitment continues to apply to Customer until the end of that Subscription Term, and the Release applies in every other respect. For One-Time Services in progress when a Release is published, the same commitment applies until those One-Time Services end. Section 3.3 makes the same commitment for an update to Product Terms.
+
+A Release does not change an executed Order Form: its Services, Fees, quantities, dates, and Permitted Overrides stay as signed.
+
+A reference in this Agreement to this Agreement or to a Policy is a reference to the version in effect under this Section and Section 2.5, as read together with any Permitted Override that an Order Form makes to the matters it covers.
 
 ### 2.3 Order of Precedence
 
 If the documents that form this Agreement conflict, the following order of precedence applies, with each document controlling over those listed after it:
 
-1. an Order Form, as to the Services ordered under it and only within the Permitted Overrides;
+1. an Order Form, as to the Services ordered under it: for what it orders, and for the terms of this Agreement only within the Permitted Overrides;
 2. the DPA, as to the processing of personal data;
 3. this Master Subscription Agreement;
-4. the other Policies; and
-5. the Documentation and any Online Order terms shown at the time of purchase.
+4. the other Policies;
+5. the Product Terms; and
+6. the Documentation.
 
 A document lower in this order supplements, and never reduces, the obligations of a document higher in it, except where the higher document expressly says otherwise.
 
 ### 2.4 Acceptance
 
-Customer accepts this Agreement, and is bound by it, in any of these ways:
+Customer accepts this Agreement, and is bound by it, when an authorized representative of Customer signs an Order Form under Section 3.2. Each Order Form names this Agreement as its governing agreement and states that Customer's signature is Customer's acceptance of it. That signature binds Customer, each Affiliate the Order Form names, and every Authorized User.
 
-- a Customer Administrator accepts the current version of this Agreement within the Services on behalf of Customer, which binds Customer and every Authorized User of Customer;
-- a Customer Administrator signs an Order Form within the Services, or an authorized representative of Customer signs a jointly executed Order Form, under Section 3.2, which is also Customer's acceptance of the version of this Agreement that the Order Form names; or
-- an individual accepts this Agreement within the Services for their own use, which binds that individual as an Authorized User and, where the individual has authority to bind Customer, binds Customer.
+Signing an Order Form is the only way Customer accepts this Agreement. Use of the Services, payment, a purchase order, or acceptance of terms shown within the Services is not an acceptance of this Agreement and does not change it. A person who signs an Order Form for an entity represents that they have authority to bind that entity. Each later Order Form that Customer signs confirms Customer's acceptance of this Agreement as then in effect.
 
-A person who accepts this Agreement for an entity represents that they have authority to bind that entity. Provider records each acceptance against the exact version accepted and makes that record available to Customer Administrators.
+### 2.5 Releases and the Agreement Version
 
-### 2.5 Versions of This Agreement
+Provider numbers each Release, shows its date, and never edits it after publishing it. The current Release is published at the Trust Center address of each document, and each earlier Release stays available at its own address in the Trust Center.
 
-Provider publishes this Agreement in numbered versions in the Trust Center and never edits a published version. A new version governs each Online Order placed, and each Order Form issued, after it is published. Each Order Form names the version of this Agreement it amends, and that version, as varied by the Order Form, governs the Services ordered under it for the Subscription Term in force when the new version is published; the new version governs those Services from the start of their next Renewal Term. Provider may require Customer and its Authorized Users to accept a new version as a condition of continued access to the Services, and an acceptance given in that way does not change the terms of an executed Order Form for its current Subscription Term.
+By default, an Order Form names this Agreement at its current Trust Center address, and the current Release governs the Services ordered under it at all times. When Provider publishes a new Release, that Release governs those Services from its date, subject to the commitment in Section 2.2.
+
+An Order Form may instead name one Release, by the Permitted Override called the **"Agreement Version"** override. Where it does, this Agreement and the Policies as they stand in the named Release govern the Services ordered under that Order Form for as long as its lines are in force, including each Renewal Term, and a later Release does not apply to those Services. The Agreement Version override applies to that Order Form only. A later Order Form decides again for the Services it orders.
+
+The Agreement Version override never fixes the Product Terms, which Section 3.3 governs, or the list of Subprocessors, which the DPA governs.
 
 ## 3. Ordering
 
@@ -196,39 +200,48 @@ Provider publishes this Agreement in numbered versions in the Trust Center and n
 
 Customer may order three kinds of Services under this Agreement:
 
-- **Subscription Software**, which Provider makes available for a Subscription Term, by Online Order or by Order Form;
-- **Subscription Services**, which Provider performs throughout a Subscription Term for a recurring fee, by Order Form; and
-- **One-Time Services**, which Provider performs once for a defined scope and fee, by Order Form.
+- **Subscription Software**, which Provider makes available for a Subscription Term;
+- **Subscription Services**, which Provider performs throughout a Subscription Term for a recurring fee; and
+- **One-Time Services**, which Provider performs once for a defined scope and fee.
 
-An Order Form may combine any of these. The sections of this Agreement that apply to each kind are stated with that kind, and the general sections apply to all of them.
+Every purchase is made by Order Form, and an Order Form may combine any of the three. The sections of this Agreement that apply to each kind are stated with that kind, and the general sections apply to all of them.
 
 ### 3.2 Order Forms
 
-An Order Form is an amendment to the version of this Agreement it names, limited to the Services it orders. Provider drafts and issues each Order Form to Customer within the Services, and a Customer Administrator signs it there by confirming their name and title and consenting to sign electronically. The parties may instead execute an Order Form independently of the Services, as a document signed by an authorized representative of each party, in counterparts or by electronic signature under Section 18.12; an Order Form executed that way has the same effect as one signed within the Services, Provider records it in the Services, with the signed copy attached, against the version of this Agreement it names, and Customer's signature of it is Customer's acceptance of that version under Section 2.4. Either way, the Order Form is executed, and becomes binding on both parties, at the moment Customer signs it, and the date of that signature is its effective date. An issued Order Form that has not been signed may be withdrawn by Provider, and expires without effect if a newer version of this Agreement is published before it is signed. An executed Order Form is not changed afterwards; a change to what was ordered, to a term, or to a price is made by a new Order Form, and only the recording of a non-renewal under Section 9.3 is noted on the executed Order Form itself. Provider gives Customer a printable copy of each Order Form, before and after signature.
+An Order Form is governed by this Agreement and varies it only within the Permitted Overrides, and only for the Services it orders. Provider drafts each Order Form and issues it to Customer for electronic signature. An authorized representative of each party signs it, in counterparts or by electronic signature under Section 18.12. The Order Form is executed, and becomes binding on both parties, when both parties have signed it, and the date of the later signature is its effective date. An issued Order Form that has not been signed by both parties may be withdrawn by Provider, and expires without effect on the offer expiry date it states. An executed Order Form is not changed afterwards. A change to what was ordered, to a term, or to a price is made by a new Order Form that names the Order Form it changes. Each party keeps a copy of the executed Order Form.
 
 Each Order Form states:
 
-- the Customer, by the name shown in the Services, and the Customer's notice contact under Section 18.2, Customer's legal name and registered address being those recorded in the Services under Section 1.5;
-- the start date, and an initial Subscription Term of one, two, or three years that every item of Subscription Software it orders shares;
-- each item of Subscription Software ordered, with its subscription package, quantity, unit price, and billing interval;
-- each item of Subscription Services or One-Time Services ordered, with its Specification, its fee, and whether it is invoiced when the Order Form is executed or on completion;
-- the billing method and any purchase order number;
-- whether Subscription Software and Subscription Services are invoiced in advance or in arrears, whether monthly, quarterly, or annually, and the number of days after the invoice date by which each invoice is due;
-- whether the Subscription Software and Subscription Services it orders renew automatically under Section 9.3;
-- any Affiliates permitted to use the Services under it, named in an override of Section 3.6;
-- each Permitted Override, stated by the section of this Agreement it varies and the wording that applies in its place; and
-- the version of this Agreement it amends, and the names and titles of the signatories for each party.
+- whether it is a new order, a renewal, or a change order, its date, and its offer expiry date;
+- Provider's legal name, and Customer's legal name, address, and notice email, which is Customer's notice contact under Section 1.5;
+- each item ordered, grouped as Subscription Software, Subscription Services, or One-Time Services, with the product, its Specification, the quantity and unit, the unit price and billing frequency, and the start date and end date, and with a link to the product's Product Terms;
+- the totals for each currency and billing frequency;
+- for each item or for the whole Order Form, whether it renews automatically under Section 9.3 or ends, and the notice period for non-renewal;
+- this Agreement as its governing agreement, with its Trust Center address and its Release, and the statement that Customer's signature is Customer's acceptance of this Agreement;
+- each Permitted Override, stated by the section of this Agreement it varies and the wording that applies in its place, including any Affiliates named in an override of Section 3.6 and any Agreement Version override;
+- the name and title of each party's signatory; and
+- an Appendix A, the services description, giving for each product ordered its name, its Specification, and its Deliverables as they stand on the Order Form's date.
 
 Exhibit A sets out the form in which these contents are presented.
 
-### 3.3 Online Orders
+### 3.3 Product Terms
 
-Customer may purchase Subscription Software and usage packs within the Services by Online Order, at the prices and on the subscription terms shown at the time of purchase, paying by the payment method Customer registers with Provider's payment processor. Unless the Services state otherwise at the time of purchase, each Online Order for Subscription Software is for a Subscription Term of twelve months, renews under Section 9.3, and is billed at the interval Customer selects. Customer manages its Online Orders, payment methods, and cancellations within the Services, and a cancellation takes effect at the end of the Subscription Term then in force. An Online Order makes no Permitted Overrides, and this Agreement and the Policies apply to it without variation.
+Provider publishes Product Terms for each product and service it sells, each at its own address in the products area of the Trust Center. The Product Terms state what the product is and what it includes: its description, its Deliverables, Customer's responsibilities, its service limits, and its exclusions. Each Order Form line links to the Product Terms of the product it orders.
+
+The features, functions, and capabilities of a product are those its Product Terms state. Nothing in this Agreement, a Policy, or the Documentation promises a feature, function, or capability that the Product Terms or the Order Form do not state.
+
+Provider may update the Product Terms of a product at any time by publishing the update in the Trust Center, and the current Product Terms apply from the date they are published. Product Terms are not part of a Release and are never fixed by an Agreement Version override. Two commitments apply to an update:
+
+- it does not change the Specification, Deliverables, quantities, dates, or Fees stated on an executed Order Form; and
+- it will not, during a Subscription Term in force when it is published, materially reduce what Customer ordered for that Subscription Term, including the security, data protection, support, or availability commitments that apply to it, or impose a material new cost or restriction on Customer's use of it, as Section 2.2 commits for a Release, and Section 4.6 applies to a change to Subscription Software.
+
+Product Terms describe the Services. They do not vary this Agreement or a Policy. When Provider stops selling a product, its Product Terms stay published, marked as no longer sold, and continue to apply to the Order Forms that ordered it.
 
 ### 3.4 Permitted Overrides
 
 An Order Form may vary this Agreement only in the following sections, and only for the Services ordered under that Order Form:
 
+- Section 2.5 (Releases and the Agreement Version), to make the Agreement Version override, by which the Order Form names one Release;
 - Section 3.6 (Affiliates);
 - Section 4.5 (Usage Limits);
 - Section 4.7 (Beta Features), to make a Beta Feature a supported part of the Services;
@@ -237,13 +250,13 @@ An Order Form may vary this Agreement only in the following sections, and only f
 - Section 6 (Professional Services);
 - Section 7 (Support, Availability, and Service Levels), including the addition of a service level commitment;
 - Section 8 (Fees, Payment, and Taxes); and
-- Section 9.2 through 9.4 (Subscription Term, Renewal and Non-Renewal, and One-Time Services).
+- Sections 9.2 through 9.4 (Subscription Term, Renewal and Non-Renewal, and One-Time Services).
 
-A variation of any other section, including Sections 10 through 17, requires a written amendment to this Agreement that an authorized representative of each party signs, which the parties may attach to an Order Form but which is not a Permitted Override. An override written on an Order Form outside the Permitted Overrides has no effect. An override never applies to another Order Form, to an Online Order, or to this Agreement generally.
+A variation of any other section, including Sections 10 through 17, requires a written amendment to this Agreement that an authorized representative of each party signs, which the parties may attach to an Order Form but which is not a Permitted Override. An override written on an Order Form outside the Permitted Overrides has no effect. An override never applies to another Order Form or to this Agreement generally.
 
 ### 3.5 Specification
 
-The Order Form carries the Specification of each item it orders. For Subscription Software the Specification is read together with the Documentation, and the Documentation describes the functionality of the Subscription Software unless the Order Form states a narrower or different description. For Subscription Services and One-Time Services the Specification on the Order Form is the complete description of what Provider will perform and deliver, and anything not stated there is outside scope unless added by a change order under Section 6.4.
+The Order Form carries the Specification of each item it orders, and the Specification is read together with the product's Product Terms. Where the Order Form and the Product Terms differ, the Order Form controls. For Subscription Software, the Product Terms state its functionality, and the Documentation explains how to use it. For Subscription Services and One-Time Services, the Specification and Deliverables stated on the Order Form, with the Product Terms, are the complete description of what Provider will perform and deliver, and anything not stated there is outside scope unless added by a change order under Section 6.4.
 
 ### 3.6 Affiliates
 
@@ -251,13 +264,13 @@ An Affiliate of Customer may use the Services under an Order Form only when the 
 
 ### 3.7 Purchase Orders
 
-Customer may issue a purchase order for its own administrative purposes, and Provider will quote the purchase order number on invoices when the Order Form records one. Terms printed on or referenced by a purchase order, vendor portal, or other procurement document do not form part of this Agreement, even if Provider acknowledges or processes the document.
+Customer may issue a purchase order for its own administrative purposes, and Provider will quote the purchase order number on invoices when Customer gives it one. Terms printed on or referenced by a purchase order, vendor portal, or other procurement document do not form part of this Agreement, even if Provider acknowledges or processes the document.
 
 ## 4. Services and Use
 
 ### 4.1 Subscription Software
 
-During each Subscription Term, Provider will make the Subscription Software available to Customer and its Authorized Users in accordance with this Agreement, the applicable Order, the Documentation, and the Policies, and will provide support for it under the Support Policy.
+During each Subscription Term, Provider will make the Subscription Software available to Customer and its Authorized Users in accordance with this Agreement, the applicable Order Form, the Product Terms, and the Policies, and will provide support for it under the Support Policy.
 
 ### 4.2 Subscription Services and One-Time Services
 
@@ -265,7 +278,7 @@ Provider will perform Subscription Services and One-Time Services as described i
 
 ### 4.3 Authorized Users and Accounts
 
-Customer may allow Authorized Users to use the Services within the quantities and limits of the applicable Order. Customer is responsible for its Authorized Users' use of the Services, for keeping account credentials confidential, and for configuring its account, roles, and integrations appropriately. Customer will notify Provider promptly of any unauthorized use of its account that it becomes aware of, and Provider will notify Customer promptly of any unauthorized use of Customer's account that Provider becomes aware of.
+Customer may allow Authorized Users to use the Services within the quantities and limits of the applicable Order Form. Customer is responsible for its Authorized Users' use of the Services, for keeping account credentials confidential, and for configuring its account, roles, and integrations appropriately. Customer will notify Provider promptly of any unauthorized use of its account that it becomes aware of, and Provider will notify Customer promptly of any unauthorized use of Customer's account that Provider becomes aware of.
 
 ### 4.4 Use Restrictions
 
@@ -282,11 +295,11 @@ Customer will not, and will not permit any Authorized User or third party to:
 
 ### 4.5 Usage Limits
 
-Customer's use of the Services is subject to the quantities and limits stated in the applicable Order and to the AI Credit metering, fair-use standards, and protective limits in the API and Usage Policy. Metered operations consume Credits from Customer's balance, which is funded by the allotment its Subscription includes and by the top-ups Customer chooses to buy; when the balance cannot cover an operation the Services decline that operation and nothing else, and Provider never bills Customer for Credits it did not purchase. If Customer's use is unfair or excessive, Provider will tell Customer and work with it in good faith to adjust before Provider throttles or restricts the excess, except where the API and Usage Policy allows immediate action to protect the Services or other customers.
+Customer's use of the Services is subject to the quantities and limits stated in the applicable Order Form and the Product Terms, and to the fair-use standards and protective limits in the API and Usage Policy. Provider may decline use beyond an ordered quantity or limit, as the API and Usage Policy provides. More use requires a further Order Form, and Provider does not bill Customer for use beyond what Customer ordered unless the Order Form states a rate for it. If Customer's use is unfair or excessive, Provider will tell Customer and work with it in good faith to adjust before Provider throttles or restricts it, except where the API and Usage Policy allows immediate action to protect the Services or other customers.
 
 ### 4.6 Changes to the Services
 
-Provider may improve, modify, and update the Services from time to time, and will deliver updates to the Subscription Software to every customer on the same platform. Provider will not materially reduce the core functionality, security, or capacity of Subscription Software that Customer has ordered during its Subscription Term, and will give Customer at least sixty days' notice before discontinuing a feature that the Specification or Documentation describes as part of what Customer ordered, together with a reasonable migration path or equivalent replacement where one exists.
+Provider may improve, modify, and update the Services from time to time, and will make updates to the Subscription Software available to Customer at no additional charge. Provider will not materially reduce the core functionality, security, or capacity of Subscription Software that Customer has ordered during its Subscription Term, and will give Customer at least sixty days' notice before discontinuing a feature that the Specification describes as part of what Customer ordered, together with a reasonable migration path or equivalent replacement where one exists.
 
 ### 4.7 Beta Features
 
@@ -346,7 +359,7 @@ Customer will not submit to the Services the categories of data that Section 1.1
 
 ### 5.10 Data Export and Deletion
 
-During each Subscription Term, Customer may export Customer Data using the export functionality of the Services. After a Subscription Term ends, Provider will make Customer Data available for export for the period, and will then delete or de-identify it on the schedule, that the DPA and the Security Requirements Document state, and copies that Applicable Law requires Provider to retain or that remain in backups until those backups expire in the ordinary course remain subject to this Agreement for as long as Provider holds them. Provider will provide reasonable assistance with export on request at its then-current services rates.
+During each Subscription Term, and while One-Time Services are performed, Customer may export Customer Data by the means the Product Terms state or, where they state none, by written request to Provider, which will return a copy in a commonly used format. After a Subscription Term ends or One-Time Services end, Provider will make Customer Data available for export for the period, and will then delete or de-identify it on the schedule, that the DPA and the Security Requirements Document state. Copies that Applicable Law requires Provider to retain, or that remain in backups until those backups expire in the ordinary course, remain subject to this Agreement for as long as Provider holds them. Provider will provide further assistance with export on request at its then-current services rates.
 
 ## 6. Professional Services
 
@@ -364,7 +377,7 @@ Customer will reimburse reasonable travel and out-of-pocket expenses that Provid
 
 ### 6.4 Change Orders
 
-Either party may propose a change to the Specification of a Professional Service. A change takes effect only when both parties agree to it in writing, stating any adjustment to the Deliverables, fees, and schedule. Provider is not obliged to perform work outside the Specification without an agreed change, and Customer is not obliged to pay for it. Where a change is needed because of a cause within Provider's control, Provider will not charge for the change.
+Either party may propose a change to the Specification of a Professional Service. A change takes effect only when both parties sign a change order, which is a new Order Form under Section 3.2 that names the Order Form it changes and states any adjustment to the Deliverables, fees, and schedule. Provider is not obliged to perform work outside the Specification without an agreed change, and Customer is not obliged to pay for it. Where a change is needed because of a cause within Provider's control, Provider will not charge for the change.
 
 ### 6.5 Customer Cooperation
 
@@ -390,7 +403,7 @@ Subscription Services are performed throughout their Subscription Term at the le
 
 ### 7.1 Support
 
-Provider will support the Subscription Software under the Support Policy, which states the support channels, hours, severity levels, response targets, and escalation paths for each support plan. Customer receives the support plan the Order states or, where the Order states none, Standard Support as the Support Policy defines it.
+Provider will support the Subscription Software under the Support Policy, which states the support channels, hours, severity levels, response targets, and escalation paths for each support plan. Customer receives the support plan the Order Form or the Product Terms state or, where they state none, Standard Support as the Support Policy defines it.
 
 ### 7.2 Availability and Maintenance
 
@@ -408,11 +421,11 @@ Support obligations and service level commitments do not cover issues caused by 
 
 ### 8.1 Fees
 
-Customer will pay the Fees stated in each Order. Fees for Subscription Software and Subscription Services are payable for the whole Subscription Term, and quantities ordered may be increased during a Subscription Term by a further Order but, except as the Refund Policy or an Order Form provides, may not be decreased until the next Renewal Term.
+Customer will pay the Fees stated in each Order Form. Fees for Subscription Software and Subscription Services are payable for the whole Subscription Term, and quantities ordered may be increased during a Subscription Term by a further Order Form but, except as the Refund Policy or an Order Form provides, may not be decreased until the next Renewal Term.
 
 ### 8.2 Invoicing and Payment
 
-For an Order Form, Provider will invoice Customer as the Order Form states — Subscription Software and Subscription Services in advance or in arrears, monthly, quarterly, or annually, and each One-Time Service when the Order Form is executed or on completion — and, where it states nothing, annually in advance for Subscription Software and Subscription Services and on completion for One-Time Services. Provider sends each invoice by email to Customer's Billing Representatives designated in the Services or, where Customer has designated none, to its Customer Administrators at the email addresses registered in the Services; a Billing Representative designated from Customer's users who is no longer an active or invited user of Customer in the Services counts as not designated. Invoices are due thirty days after the invoice date unless the Order Form states a different number of days. For an Online Order, Provider charges the registered payment method at the interval shown at the time of purchase.
+Provider will invoice Customer as the Order Form states. Where the Order Form states a billing frequency for an item and nothing more, Provider invoices Subscription Software and Subscription Services in advance at that frequency, but no more often than monthly, and invoices each One-Time Service on completion. Provider sends each invoice by email to Customer's billing contact under Section 1.5. Invoices are due thirty days after the invoice date unless the Order Form states a different number of days.
 
 ### 8.3 Late Payment
 
@@ -424,7 +437,7 @@ Customer may dispute an invoice in good faith by notifying Provider in writing w
 
 ### 8.5 Refunds and Credits
 
-Fees are non-refundable except as this Agreement, the Refund Policy, or an Order Form provides. Provider will refund prepaid Fees for the unused part of a Subscription Term where this Agreement says so: on Customer's termination for Provider's uncured material breach or insolvency under Section 9.7, on a warranty failure under Section 12.3, on an infringement termination under Section 13.2, after thirty days of force majeure under Section 18.4, and on a subprocessor objection under Section 9.7 of the DPA; in each case the refund includes the price paid for unused Top-Up Credits as the API and Usage Policy provides. The Refund Policy governs other refunds, Billing Credits, and billing adjustments.
+Fees are non-refundable except as this Agreement, the Refund Policy, or an Order Form provides. Provider will refund prepaid Fees for the unused part of a Subscription Term where this Agreement says so: on Customer's termination for Provider's uncured material breach or insolvency under Section 9.7, on a warranty failure under Section 12.3, on an infringement termination under Section 13.2, after thirty days of force majeure under Section 18.4, and on a subprocessor objection under Section 9.7 of the DPA. The Refund Policy governs other refunds, Billing Credits, and billing adjustments.
 
 ### 8.6 Suspension for Non-Payment
 
@@ -442,15 +455,15 @@ Fees exclude taxes. Customer is responsible for sales, use, value-added, goods a
 
 ### 9.1 Term of the Agreement
 
-This Agreement begins on the Effective Date and continues until every Order under it has expired or been terminated and neither party has an outstanding obligation under it, unless terminated earlier under this Section 9.
+This Agreement begins on the Effective Date and continues until every Order Form under it has expired or been terminated and neither party has an outstanding obligation under it, unless terminated earlier under this Section 9.
 
 ### 9.2 Subscription Term
 
-The Subscription Term of each item of Subscription Software or Subscription Services is stated in the Order. Where an Order Form states a start date and no end date, the initial Subscription Term is twelve months from the start date.
+The Subscription Term of each item of Subscription Software or Subscription Services is stated in the Order Form. Where an Order Form states a start date and no end date, the initial Subscription Term is twelve months from the start date.
 
 ### 9.3 Renewal and Non-Renewal
 
-Unless an Order Form states that it does not renew automatically, each Subscription Term renews automatically for a Renewal Term of twelve months, on the same terms and subject to Section 8.7, unless either party gives the other written notice of non-renewal at least thirty days before the end of the Subscription Term then in force. For an Online Order, Customer gives that notice by cancelling the subscription within the Services before the end of the Subscription Term then in force. Where an Order Form states that it does not renew automatically, its Subscription Software and Subscription Services end at the end of their Subscription Term and may be continued only by a new Order Form.
+Unless the Order Form states that an item does not renew automatically, each Subscription Term renews automatically for a Renewal Term of twelve months, or of the different period the Order Form states, on the same terms and subject to Section 8.7, unless either party gives the other written notice of non-renewal before the end of the Subscription Term then in force. That notice is given at least thirty days before the end of that Subscription Term, or at least the number of days the Order Form states. Where the Order Form states that an item does not renew automatically, the item ends at the end of its Subscription Term and may be continued only by a new Order Form.
 
 ### 9.4 One-Time Services
 
@@ -458,7 +471,7 @@ One-Time Services end on completion and acceptance of their Deliverables, or on 
 
 ### 9.5 Termination for Cause
 
-Either party may terminate this Agreement, or any affected Order, by written notice if the other party materially breaches this Agreement and does not cure the breach within thirty days after receiving written notice that describes it. Where a breach is incapable of cure, the terminating party may terminate on notice. Provider may terminate an affected Order on ten days' notice for Customer's material breach of Section 4.4 that Customer has not stopped after notice, and Customer may terminate an affected Order on ten days' notice for Provider's material breach of Section 5.4 or 5.5 that creates a continuing risk to Customer Data and that Provider has not contained after notice.
+Either party may terminate this Agreement, or any affected Order Form, by written notice if the other party materially breaches this Agreement and does not cure the breach within thirty days after receiving written notice that describes it. Where a breach is incapable of cure, the terminating party may terminate on notice. Provider may terminate an affected Order Form on ten days' notice for Customer's material breach of Section 4.4 that Customer has not stopped after notice, and Customer may terminate an affected Order Form on ten days' notice for Provider's material breach of Section 5.4 or 5.5 that creates a continuing risk to Customer Data and that Provider has not contained after notice.
 
 ### 9.6 Termination for Insolvency
 
@@ -466,7 +479,7 @@ Either party may terminate this Agreement by written notice if the other party b
 
 ### 9.7 Effect of Termination
 
-When an Order ends for any reason, Customer's right to use the Services it covers ends, Customer stops using them, and Provider makes Customer Data available for export under Section 5.10. Where Customer terminates for Provider's uncured material breach or insolvency, Provider refunds prepaid Fees for the unused part of each affected Subscription Term, measured from the termination date. Where Provider terminates for Customer's uncured material breach or insolvency, Fees for the remainder of each affected Subscription Term become due, less any amount Provider saves by not having to perform. Where an Order ends for any other reason, each party retains what it has been paid or received, and Fees already accrued remain payable.
+When an Order Form ends for any reason, Customer's right to use the Services it covers ends, Customer stops using them, and Provider makes Customer Data available for export under Section 5.10. Where Customer terminates for Provider's uncured material breach or insolvency, Provider refunds prepaid Fees for the unused part of each affected Subscription Term, measured from the termination date. Where Provider terminates for Customer's uncured material breach or insolvency, Fees for the remainder of each affected Subscription Term become due, less any amount Provider saves by not having to perform. Where an Order Form ends for any other reason, each party retains what it has been paid or received, and Fees already accrued remain payable.
 
 ### 9.8 Survival
 
@@ -524,20 +537,20 @@ A breach of this Section may cause harm that damages alone cannot remedy, and th
 
 ### 12.1 Mutual Warranties
 
-Each party warrants that it is duly organized and in good standing, that it has the power and authority to enter into and perform this Agreement, that the person accepting this Agreement or signing an Order Form for it is authorized to do so, and that its performance will not breach any other agreement by which it is bound.
+Each party warrants that it is duly organized and in good standing, that it has the power and authority to enter into and perform this Agreement, that the person signing an Order Form for it is authorized to do so, and that its performance will not breach any other agreement by which it is bound.
 
 ### 12.2 Provider Warranties
 
 Provider warrants that:
 
-- during each Subscription Term, the Subscription Software will perform materially in accordance with its Specification and the Documentation;
+- during each Subscription Term, the Subscription Software will perform materially in accordance with its Specification;
 - Professional Services will be performed in a professional and workmanlike manner consistent with generally accepted industry standards, and Deliverables will conform materially to their Specification for thirty days after acceptance;
 - Provider will not knowingly introduce malicious code into the Services, and will maintain the safeguards described in the Security Requirements Document to prevent it; and
 - Provider will comply with Applicable Law in providing the Services.
 
 ### 12.3 Warranty Remedies
 
-If the Subscription Software does not conform to the warranty in Section 12.2 and Customer notifies Provider in writing during the Subscription Term with enough detail to reproduce the issue, Provider will correct the non-conformance at no charge within a reasonable time or provide a workaround that restores material conformance. If Provider does not do so within thirty days after the notice, Customer may terminate the affected Order on notice and Provider will refund prepaid Fees for the unused part of its Subscription Term. If Professional Services or a Deliverable do not conform to the warranty in Section 12.2 and Customer notifies Provider within the warranty period, Provider will re-perform the Services or correct the Deliverable at no charge, and if it cannot do so within thirty days, Customer may terminate the affected Order Form as to those Services and Provider will refund the Fees paid for the non-conforming work. These are Customer's exclusive remedies for breach of the warranties in Section 12.2, without limiting Sections 9.5, 13, and 14.
+If the Subscription Software does not conform to the warranty in Section 12.2 and Customer notifies Provider in writing during the Subscription Term with enough detail to reproduce the issue, Provider will correct the non-conformance at no charge within a reasonable time or provide a workaround that restores material conformance. If Provider does not do so within thirty days after the notice, Customer may terminate the affected Order Form on notice and Provider will refund prepaid Fees for the unused part of its Subscription Term. If Professional Services or a Deliverable do not conform to the warranty in Section 12.2 and Customer notifies Provider within the warranty period, Provider will re-perform the Services or correct the Deliverable at no charge, and if it cannot do so within thirty days, Customer may terminate the affected Order Form as to those Services and Provider will refund the Fees paid for the non-conforming work. These are Customer's exclusive remedies for breach of the warranties in Section 12.2, without limiting Sections 9.5, 13, and 14.
 
 ### 12.4 Customer Warranties
 
@@ -555,7 +568,7 @@ Provider will defend Customer and its Affiliates, and their officers, directors,
 
 ### 13.2 Infringement Remedies
 
-If the Services become, or Provider reasonably believes they are likely to become, the subject of a claim under Section 13.1, Provider may at its expense procure the right for Customer to continue using the Services, or modify or replace the affected part so that it is non-infringing without materially reducing its functionality. If neither is commercially reasonable, Provider may terminate the affected Order on thirty days' notice and refund prepaid Fees for the unused part of its Subscription Term and, for One-Time Services, the Fees paid for the affected Deliverable.
+If the Services become, or Provider reasonably believes they are likely to become, the subject of a claim under Section 13.1, Provider may at its expense procure the right for Customer to continue using the Services, or modify or replace the affected part so that it is non-infringing without materially reducing its functionality. If neither is commercially reasonable, Provider may terminate the affected Order Form on thirty days' notice and refund prepaid Fees for the unused part of its Subscription Term and, for One-Time Services, the Fees paid for the affected Deliverable.
 
 ### 13.3 Exclusions from Provider Indemnity
 
@@ -581,7 +594,7 @@ Neither party is liable to the other under or in connection with this Agreement 
 
 ### 14.2 General Cap
 
-Except as Sections 14.3 and 14.4 provide, each party's total aggregate liability to the other under or in connection with this Agreement does not exceed the Fees paid and payable by Customer under the Orders affected by the claim during the twelve months immediately before the event giving rise to the liability, or, where the event occurs within the first twelve months, the Fees payable under those Orders for their first twelve months.
+Except as Sections 14.3 and 14.4 provide, each party's total aggregate liability to the other under or in connection with this Agreement does not exceed the Fees paid and payable by Customer under the Order Forms affected by the claim during the twelve months immediately before the event giving rise to the liability, or, where the event occurs within the first twelve months, the Fees payable under those Order Forms for their first twelve months.
 
 ### 14.3 Enhanced Cap
 
@@ -620,7 +633,7 @@ Each party will comply with applicable anti-bribery and anti-corruption laws and
 
 ### 15.4 Government Customers
 
-Where Customer is a government entity or uses the Services on behalf of one, the Services are commercial computer software and commercial computer software documentation provided with only the rights this Agreement grants, and any additional terms that Applicable Law requires for that Customer will be stated in its Order Form.
+Where Customer is a government entity or uses the Services on behalf of one, the Subscription Software is commercial computer software, the Documentation is commercial computer software documentation, and Professional Services are commercial services, each provided with only the rights this Agreement grants, and any additional terms that Applicable Law requires for that Customer will be stated in its Order Form.
 
 ## 16. Publicity
 
@@ -656,15 +669,15 @@ The parties are independent contractors. This Agreement does not create a partne
 
 ### 18.2 Notices
 
-Notices under this Agreement must be in writing. A notice to Customer is given when sent by email to Customer's Notice Representatives designated in the Services or, where Customer has designated none, to the notice contact named on Customer's most recently executed Order Form or, for a Customer with neither, to its Customer Administrators at the email addresses registered in the Services, or when delivered by courier or registered mail to Customer's registered address recorded in the Services. A Notice Representative designated from Customer's users who is no longer an active or invited user of Customer in the Services counts as not designated. A notice to Provider is given when sent by email to **[Legal Email]**. An emailed notice is given when sent, unless the sender receives a delivery failure. Notices of breach, termination, indemnifiable claims, and disputes under Section 17 must be sent by email to the address this Section names for the receiving party, with the subject line identifying the notice as a legal notice under this Agreement, and a notice of that kind to Customer is also sent by courier or registered mail to Customer's registered address recorded in the Services, where one is recorded. Operational notices, including Policy change notices and notices within the Services, may be given within the Services or by email to Customer Administrators.
+Notices under this Agreement must be in writing. A notice to Customer is given when sent by email to Customer's notice contact under Section 1.5, or when delivered by courier or registered mail to Customer's address stated on its most recently signed Order Form. A notice to Provider is given when sent by email to **[Legal Email]**. An emailed notice is given when sent, unless the sender receives a delivery failure. Notices of breach, termination, indemnifiable claims, and disputes under Section 17 must be sent by email to the address this Section names for the receiving party, with the subject line identifying the notice as a legal notice under this Agreement, and a notice of that kind to Customer is also sent by courier or registered mail to Customer's address stated on its most recently signed Order Form. Operational notices, including notices about maintenance, incidents, and billing, may be given by email to the relevant Customer Contact or within the Services. Section 2.2 states how Provider gives notice of a Release.
 
 ### 18.3 Assignment
 
-Neither party may assign or transfer this Agreement, or any Order, without the other party's prior written consent, which will not be unreasonably withheld, except that either party may assign this Agreement in its entirety without consent to an Affiliate or to a successor in a merger, acquisition, reorganization, or sale of all or substantially all of its assets or of the business to which this Agreement relates, provided that the assignee assumes the assigning party's obligations in writing and the assigning party gives the other party notice. Customer may withhold consent to an assignment by Provider to a direct competitor of Customer, and Provider may withhold consent to an assignment by Customer to a direct competitor of Provider. Any other attempted assignment is void. This Agreement binds and benefits the parties and their permitted successors and assigns.
+Neither party may assign or transfer this Agreement, or any Order Form, without the other party's prior written consent, which will not be unreasonably withheld, except that either party may assign this Agreement in its entirety without consent to an Affiliate or to a successor in a merger, acquisition, reorganization, or sale of all or substantially all of its assets or of the business to which this Agreement relates, provided that the assignee assumes the assigning party's obligations in writing and the assigning party gives the other party notice. Customer may withhold consent to an assignment by Provider to a direct competitor of Customer, and Provider may withhold consent to an assignment by Customer to a direct competitor of Provider. Any other attempted assignment is void. This Agreement binds and benefits the parties and their permitted successors and assigns.
 
 ### 18.4 Force Majeure
 
-Neither party is liable for a delay or failure to perform, other than a payment obligation, caused by an event beyond its reasonable control that it could not have avoided by reasonable precautions, including natural disaster, epidemic, war, terrorism, civil disorder, labor dispute not involving its own personnel, governmental action, failure of public utilities or the internet, or a denial-of-service or similar attack it could not reasonably have prevented. The affected party will notify the other promptly, use reasonable efforts to mitigate, and resume performance as soon as it can. If a force majeure event prevents Provider from providing Subscription Software for more than thirty consecutive days, Customer may terminate the affected Order and receive a refund of prepaid Fees for the unused part of its Subscription Term.
+Neither party is liable for a delay or failure to perform, other than a payment obligation, caused by an event beyond its reasonable control that it could not have avoided by reasonable precautions, including natural disaster, epidemic, war, terrorism, civil disorder, labor dispute not involving its own personnel, governmental action, failure of public utilities or the internet, or a denial-of-service or similar attack it could not reasonably have prevented. The affected party will notify the other promptly, use reasonable efforts to mitigate, and resume performance as soon as it can. If a force majeure event prevents Provider from providing Subscription Software or Subscription Services for more than thirty consecutive days, Customer may terminate the affected Order Form and receive a refund of prepaid Fees for the unused part of its Subscription Term.
 
 ### 18.5 Subcontractors
 
@@ -680,7 +693,7 @@ A waiver is effective only if in writing and signed by the waiving party, and ap
 
 ### 18.8 Amendment
 
-Other than as Section 2.2 provides for Policies, Section 2.5 provides for versions of this Agreement, and Section 3.4 provides for Permitted Overrides, this Agreement may be amended only by a written amendment signed by an authorized representative of each party. Terms that an Authorized User accepts within the Services do not amend this Agreement as between Provider and Customer.
+Other than as Section 2.2 provides for Releases, Section 3.3 provides for Product Terms, and Section 3.4 provides for Permitted Overrides, this Agreement may be amended only by a written amendment signed by an authorized representative of each party. Terms that an Authorized User accepts within the Services do not amend this Agreement as between Provider and Customer.
 
 ### 18.9 Entire Agreement
 
@@ -692,48 +705,56 @@ This Agreement does not confer a right or remedy on anyone other than the partie
 
 ### 18.11 Interpretation
 
-Headings are for convenience and do not affect interpretation. "Including" means "including without limitation". "Written" and "in writing" include email and acceptance or signature within the Services. A reference to days is to calendar days unless business days are stated, and a business day is a weekday other than a public holiday at Provider's principal place of business. This Agreement was negotiated by parties of equal bargaining position and is not construed against either of them as the drafter.
+Headings are for convenience and do not affect interpretation. "Including" means "including without limitation". "Written" and "in writing" include email and electronic signature. A reference to days is to calendar days unless business days are stated, and a business day is a weekday other than a public holiday at Provider's principal place of business. This Agreement was negotiated by parties of equal bargaining position and is not construed against either of them as the drafter.
 
 ### 18.12 Counterparts and Electronic Signature
 
-An Order Form or amendment may be executed in counterparts and by electronic signature, including signature within the Services, each of which is an original and all of which together are one instrument.
+An Order Form or amendment may be executed in counterparts and by electronic signature, each of which is an original and all of which together are one instrument.
 
 ---
 
 # Exhibit A: Order Form Contents
 
-Each Order Form that Provider issues under this Agreement presents the following, in this order. Provider's ordering system generates the Order Form from these contents, and the printed and signed copy is the record of what the parties agreed.
+Each Order Form that Provider issues under this Agreement presents the following, in this order. The signed copy is the record of what the parties agreed.
 
-## A.1 Identification
+## A.1 Title and Summary
 
-- Order Form number, and, where it follows an earlier Order Form of Customer, that Order Form's number.
-- The version of this Agreement the Order Form amends, by title and version number, with a link to that version in the Trust Center.
-- Customer, by the name shown in the Services, with the statement that Customer's legal name and registered address are those recorded in the Services, and the notice contact under Section 18.2.
-- Provider's legal name.
+The title Order Form; the form kind, which is New Order, Renewal, or Change Order; the form date; and the offer expiry date, stated as "This offer expires on" that date "unless signed before then." A Change Order names the earlier signed Order Form it changes, by its date and name.
 
-## A.2 Subscription Software
+## A.2 Parties
 
-The start date and the initial Subscription Term of one, two, or three years, stated once for every item, and for each item ordered, a line stating the subscription package, the quantity and unit, the unit price and billing interval, and any notes that narrow or add to the Specification, such as a usage limit or a support plan.
+- Provider's legal name, entity type, and place of formation, and its email address for notices under Section 18.2.
+- Customer's legal name, address, and notice email, which is Customer's notice contact under Section 1.5.
+- The name and title of each party's signatory.
 
-## A.3 Subscription Services and One-Time Services
+## A.3 Order Lines
 
-For each item ordered, a line stating the service, its fee, whether it is invoiced when the Order Form is executed or on completion, and the Specification under Section 3.5: scope, Deliverables, assumptions, Customer responsibilities, period, and acceptance criteria where Section 6.6 applies.
+One table for each kind of Service ordered, in the order Subscription Software, Subscription Services, One-Time Services, each headed by that name. Each table has the columns Product, Specification, Quantity, Unit, Unit Price, Frequency, Start, End, and Line Total. Each Product is linked to its Product Terms, which always show the product's current terms and are never fixed to a Release.
 
-## A.4 Commercial Terms
+## A.4 Totals
 
-- Billing method, and purchase order number where applicable.
-- Invoice timing, in advance or in arrears, and invoice frequency, monthly, quarterly, or annually, for Subscription Software and Subscription Services, which are annually in advance unless stated.
-- Payment terms, as the number of days from the invoice date by which each invoice is due, which are thirty unless stated.
-- Whether the Subscription Software and Subscription Services ordered renew automatically under Section 9.3, with the section stating that automatic renewal does not apply where it has been turned off.
+For each currency and billing frequency, the total of the lines and, for a fixed term, the total contract value over the term.
 
-Any Affiliates permitted to use the Services under the Order Form are named in an override of Section 3.6 under A.5, not among these terms.
+## A.5 Renewal and Notice
 
-## A.5 Permitted Overrides
+For each line or for the whole Order Form, whether it renews automatically under Section 9.3 or ends, and the notice period for non-renewal in days.
 
-Each override, stated as the section number and heading of this Agreement it varies, chosen from the sections Section 3.4 lists, followed by the wording that applies in its place for the Services ordered under this Order Form. No other section may appear here, and the Order Form states that no other section is varied.
+## A.6 Governing Agreement
 
-## A.6 Signatures
+This part is required. It states the title of this Agreement, its Release number, and its Trust Center address, followed by this clause, word for word, with the address that applies:
 
-- Provider's signatory, with printed name, title, and the date of issue.
-- Customer's signatory, with printed name, title, and the date of signature: a Customer Administrator with their consent to sign electronically where the Order Form is signed within the Services, or Customer's authorized representative where it is jointly executed under Section 3.2, in which case Provider records it in the Services with the signed copy attached.
-- The statement that Customer's signature executes the Order Form and is Customer's acceptance of the version of this Agreement it names, on behalf of Customer and every Authorized User of Customer.
+"By signing this Order Form, Customer accepts the Master Subscription Agreement at https://[Public Domain]/trust/master-subscription-agreement, which governs this Order Form."
+
+By default the address is this Agreement's current Trust Center address, as the clause above shows it, and the Release number is that of the Release current when the Order Form is drafted. With an Agreement Version override, the Release number is the one the override names, and the address is this Agreement's address within that Release in the Trust Center.
+
+## A.7 Overrides
+
+Each Permitted Override the Order Form makes, stated as the section number and heading of this Agreement it varies, chosen from the sections Section 3.4 lists, followed by the wording that applies in its place for the Services ordered under this Order Form. Affiliates permitted to use the Services are named here, in an override of Section 3.6, and an Agreement Version override names its Release number here. Where the Order Form makes no override, this part says None. No other section may appear here, and nothing else on the Order Form varies this Agreement.
+
+## A.8 Signatures
+
+For each signatory, the printed name, title, signature, and date of signature.
+
+## A.9 Appendix A: Services Description
+
+The Order Form's Appendix A: for each product ordered, its name, its Specification, and its Deliverables as they stand on the Order Form's date.

@@ -9,7 +9,7 @@ updated_by: springer@1to100.com
 ---
 # [Operating Entity Name] Data Processing Addendum
 
-This Data Processing Addendum is published in the Trust Center at https://[Public Domain]/trust, where its current version number and effective date are shown.
+This Data Processing Addendum is published in the Trust Center at https://[Public Domain]/trust/data-processing-addendum. The Trust Center shows the Release it belongs to and the date of that Release.
 
 This Data Processing Addendum, including its annexes and schedules (the **"DPA"**), is incorporated into and forms part of the [Operating Entity Name] Master Subscription Agreement between **[Operating Entity Name]**, a [Formation Jurisdiction] [Operating Entity Type] (**"Provider"**), and each Customer that accepts that agreement under its Section 2.4 (**"Customer"**) (the **"Agreement"**), pursuant to which Provider provides the services described in the Agreement and applicable Order Form(s) (the **"Services"**).
 
@@ -125,9 +125,9 @@ Customer instructs Provider to Process Customer Personal Data as reasonably nece
 1. Provide, secure, support, maintain, and improve the Services;  
 2. Perform obligations under the Agreement and applicable Order Form(s);  
 3. Process actions initiated by Customer and Authorized Users through the Services;  
-4. Provide customer support and professional services;  
+4. Provide customer support and Professional Services;  
 5. Prevent, detect, investigate, and remediate security incidents, fraud, abuse, or technical issues;  
-6. Comply with Applicable Laws; and  
+6. Comply with Applicable Law; and  
 7. Follow other documented instructions from Customer that are consistent with the Agreement and Applicable Privacy Laws.
 
 ### 4.2 Provider Compliance with Instructions
@@ -210,7 +210,7 @@ Provider is not required to assess the contents of Customer Personal Data to ide
 
 ### 8.1 Notification
 
-Provider will notify Customer without undue delay, and in any case within 72 hours, after confirming a Personal Data Breach affecting Customer Personal Data, and will cooperate as the Security Requirements Document describes. Unless prohibited by law, notice is sent to Customer's Privacy Representatives and Security Representatives designated in the Services and to the recipients of notices under Section 18.2 of the Agreement.
+Provider will notify Customer without undue delay, and in any case within 72 hours, after confirming a Personal Data Breach affecting Customer Personal Data, and will cooperate as the Security Requirements Document describes. Unless prohibited by law, notice is sent by email to Customer's privacy contact and security contact under Section 1.5 of the Agreement.
 
 ### 8.2 Contents of Notice
 
@@ -243,7 +243,7 @@ Customer authorizes Provider to engage Subprocessors to Process Customer Persona
 
 ### 9.2 Current Subprocessor List
 
-Provider's current Subprocessors are listed in **Annex III** or at **https://[Public Domain]/trust/subprocessors**.
+Provider's current Subprocessors are listed in the Trust Center at **https://[Public Domain]/trust/subprocessors** (the **"Subprocessor List"**), which **Annex III** incorporates. The Subprocessor List that applies is always the current one. It is not fixed by an Order Form that names a Release under Section 2.5 of the Agreement.
 
 ### 9.3 Subprocessor Obligations
 
@@ -255,11 +255,11 @@ Provider remains responsible for each Subprocessor's performance of its obligati
 
 ### 9.5 Notice of New Subprocessors
 
-Provider will provide notice of new or replacement Subprocessors by email to Customer's Privacy Representatives designated in the Services or, where Customer has designated none, to its Customer Administrators; a Privacy Representative designated from Customer's users who is no longer an active or invited user of Customer in the Services counts as not designated. Customer may subscribe to receive such notices at **https://[Public Domain]/trust/subprocessors**.
+Provider gives notice of a new or replacement Subprocessor by publishing the updated Subprocessor List in the Trust Center. Customer is responsible for reviewing the Subprocessor List.
 
 ### 9.6 Objection Right
 
-Customer may reasonably object to a new Subprocessor by notifying Provider in writing within **10 business days** after receiving notice. Customer's objection must describe reasonable data protection grounds for the objection.
+Customer may reasonably object to a new Subprocessor by notifying Provider in writing within **10 business days** after the updated Subprocessor List is published. Customer's objection must describe reasonable data protection grounds for the objection.
 
 ### 9.7 Resolution of Objection
 
@@ -267,7 +267,7 @@ If Customer objects to a new Subprocessor, Provider will use commercially reason
 
 ### 9.8 Emergency Replacement
 
-Provider may replace a Subprocessor without prior notice where urgent replacement is necessary to maintain the security, availability, or continuity of the Services. Provider will notify Customer as soon as reasonably practicable after the replacement.
+Provider may replace a Subprocessor without prior notice where urgent replacement is necessary to maintain the security, availability, or continuity of the Services. Provider will publish the updated Subprocessor List as soon as reasonably practicable after the replacement.
 
 ## 10. Data Subject Requests
 
@@ -381,7 +381,7 @@ Customer is responsible for its own audit costs and any reasonable costs incurre
 
 ### 14.1 Post-Term Export Period
 
-For sixty (60) days after the termination or expiration of the Agreement or of the applicable subscription term (the **"Post-Term Export Period"**), Provider will continue to make Customer Personal Data available to Customer for export through the Services' export functionality, and will on Customer's written request return a copy of Customer Personal Data in a commonly used, machine-readable format. An Order Form may state a different Post-Term Export Period for the Services it orders.
+For sixty (60) days after the termination or expiration of the Agreement, of the applicable Subscription Term, or of the applicable One-Time Services (the **"Post-Term Export Period"**), Provider will continue to make Customer Personal Data available to Customer for export by the means the Product Terms state, and will on Customer's written request return a copy of Customer Personal Data in a commonly used, machine-readable format. An Order Form may state a different Post-Term Export Period for the Services it orders.
 
 ### 14.2 Deletion
 
@@ -415,7 +415,7 @@ Provider may use telemetry, usage data, Deidentified Data, aggregated data, and 
 
 ### 16.4 Third-Party AI Providers
 
-If Provider uses third-party AI providers as Subprocessors, such providers will be listed in Annex III or Provider's Subprocessor list and subject to Subprocessor obligations under this DPA.
+If Provider uses third-party AI providers as Subprocessors, such providers will be listed in the Subprocessor List and subject to Subprocessor obligations under this DPA.
 
 ## 17. Limitation of Liability
 
@@ -425,11 +425,11 @@ Each party's and its Affiliates' liability under this DPA and the SCCs is subjec
 
 ### 18.1 Updates
 
-Provider may update this DPA from time to time to reflect changes in Applicable Privacy Laws, Services, transfer mechanisms, security practices, or Subprocessors, provided updates do not materially reduce Customer's rights or Provider's obligations with respect to Customer Personal Data during an active subscription term.
+Provider may update this DPA by publishing a new Release in the Trust Center under Section 2.2 of the Agreement, subject to the commitment that Section makes.
 
 ### 18.2 Notices
 
-Notices under this DPA will be provided in accordance with the Agreement, except Personal Data Breach notices may be sent to the security, privacy, or account contact designated by Customer.
+Notices under this DPA will be provided in accordance with the Agreement, except that Personal Data Breach notices are sent as Section 8.1 states and notice of a Subprocessor change is given as Section 9.5 states.
 
 ### 18.3 Severability
 
@@ -452,14 +452,14 @@ This Annex forms part of the DPA and, where applicable, the SCCs.
 
 ### Data Exporter / Customer
 
-Customer's details are those recorded for Customer in the Services, which Customer keeps current, and are incorporated here by reference.
+Customer's details are those stated on Customer's most recently signed Order Form, as Customer updates them under Section 1.5 of the Agreement, and are incorporated here by reference.
 
 | Field | Details |
 | :---- | :---- |
-| Name | Customer's legal name as recorded in the Services |
-| Address | Customer's registered address as recorded in the Services |
-| Contact Person | Customer's Privacy Representatives designated in the Services or, where Customer has designated none (a Privacy Representative who is no longer an active or invited user of Customer counting as not designated), its Customer Administrators |
-| Data Protection Officer / Representative | Any data protection officer or representative Customer designates in the Services as a Privacy Representative |
+| Name | Customer's legal name as stated on its Order Form |
+| Address | Customer's address as stated on its Order Form |
+| Contact Person | Customer's privacy contact under Section 1.5 of the Agreement |
+| Data Protection Officer / Representative | Any data protection officer or representative Customer names to Provider in writing as its privacy contact |
 | Role | Controller (or Processor, where Section 3.1 applies) |
 | Activities Relevant to Transfer | Customer's use of the Services under the Agreement |
 
@@ -470,7 +470,7 @@ Customer's details are those recorded for Customer in the Services, which Custom
 | Name | [Operating Entity Name] |
 | Address | Notices to [Legal Email]; a postal address is provided on request |
 | Contact Person | [Legal Email] |
-| Data Protection Officer / Representative | None appointed unless stated in the Trust Center |
+| Data Protection Officer / Representative | None appointed unless Provider notifies Customer of one |
 | Role | Processor (or Subprocessor, where Section 3.1 applies); independent Controller for Provider Account Data |
 | Activities Relevant to Transfer | Provision, support, security, maintenance, and improvement of the Services |
 
@@ -482,12 +482,12 @@ Customer's details are those recorded for Customer in the Services, which Custom
 | Duration | The term of the Agreement, plus any post-termination retention period permitted by the Agreement, this DPA, or Applicable Law. |
 | Nature of Processing | Collection, storage, hosting, retrieval, transmission, analysis, enrichment, organization, structuring, deletion, support access, security monitoring, and other Processing necessary to provide the Services. |
 | Purpose of Processing | To provide, secure, support, maintain, and improve the Services; to perform the Agreement; to support Customer's use of the Services; and to comply with Applicable Law. |
-| Frequency of Transfer | Continuous or as initiated by Customer and Authorized Users during the subscription term. |
-| Categories of Data Subjects | Customer employees, contractors, agents, Authorized Users, prospects, leads, customers, business contacts, website visitors, and other individuals whose Personal Data is submitted to or Processed through the Services. |
-| Categories of Personal Data | Names, business contact information, title, employer, department, role, account information, authentication information, usage data, IP address, device/browser metadata, support communications, CRM or marketing data, and other Personal Data submitted by Customer or Authorized Users. |
+| Frequency of Transfer | Continuous or as initiated by Customer and Authorized Users while the Services are provided. |
+| Categories of Data Subjects | Customer's employees, contractors, agents, and Authorized Users, Customer's own customers and business contacts, and other individuals whose Personal Data is submitted to or Processed through the Services. |
+| Categories of Personal Data | Names, business contact information, title, employer, department, role, account information, authentication information, usage data, IP address, device and browser metadata, support communications, and other Personal Data submitted by Customer or Authorized Users. |
 | Sensitive Data | None expected or permitted unless expressly authorized in the Agreement or Order Form. Customer is prohibited from submitting Restricted Data unless expressly authorized. |
-| Retention Period | During the subscription term and the Post-Term Export Period in Section 14.1, after which Customer Personal Data is deleted or deidentified under Section 14.2, subject to Sections 14.3 and 14.4. |
-| Subprocessor Transfers | As described in Annex III or Provider's Subprocessor list. |
+| Retention Period | While the Services are provided and during the Post-Term Export Period in Section 14.1, after which Customer Personal Data is deleted or deidentified under Section 14.2, subject to Sections 14.3 and 14.4. |
+| Subprocessor Transfers | As described in the Subprocessor List. |
 
 ## C. Competent Supervisory Authority
 
@@ -565,20 +565,9 @@ Provider conducts periodic reviews, at least annually, of systems and controls r
 ---
 # Annex III — Subprocessor List
 
-Provider's current Subprocessors are listed below or at **https://[Public Domain]/trust/subprocessors**.
+Provider's current Subprocessors are those in the Subprocessor List in the Trust Center at **https://[Public Domain]/trust/subprocessors**, which this Annex incorporates. For each Subprocessor the list states its purpose, its processing locations, the categories of data it Processes, and the transfer mechanism that applies. The Subprocessor List changes as Section 9 provides.
 
-| Subprocessor | Purpose | Processing Location(s) | Categories of Data Processed | Transfer Mechanism, if applicable |
-| :---- | :---- | :---- | :---- | :---- |
-| Vercel, Inc. | Application hosting and delivery; web analytics and performance monitoring | United States | Customer Personal Data hosted in the Services; usage data, telemetry, device and browser data | SCCs |
-| Supabase, Inc. | Database hosting, storage, and authentication | United States | Customer Personal Data stored in the Services; user account and authentication data | SCCs |
-| Resend, Inc. | Transactional, notification, and newsletter email | United States | Contact details, message content, and delivery metadata | SCCs |
-| Anthropic, PBC | AI processing for product features | United States | Data submitted to AI-enabled features | SCCs |
-| Stripe, Inc. | Payment processing for self-serve purchases | United States | Billing contact and payment data; card data is held by Stripe and never by the Services | SCCs |
-| PostHog, Inc. | Product usage analytics and diagnostics | United States | Usage data, telemetry, device and browser data | SCCs |
-| Google LLC | Web analytics (Google Analytics) | United States | Usage data, device and browser data | SCCs |
-
-Customer may subscribe to receive notice of Subprocessor updates at **https://[Public Domain]/trust/subprocessors**.
-
+---
 # Annex IV — Optional Controller-to-Controller Terms
 
 This Annex applies where Provider and Customer exchange Personal Data as independent Controllers, such as for business contact data, account administration, event participation, referrals, or co-marketing.

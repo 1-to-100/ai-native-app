@@ -2376,6 +2376,8 @@ class LegalDocumentTests(unittest.TestCase):
         self.legal = self.repo / "system" / "legal"
         self.readme = self.legal / "README.md"
         self.org = self.repo / "system" / "organization.md"
+        # Each test sets the statuses it needs, whatever the repository's own set has been approved to.
+        self.readme.write_text(self.readme.read_text(encoding="utf-8").replace("| Approved |", "| Draft |"), encoding="utf-8")
 
     def tearDown(self) -> None:
         self.temp.cleanup()
@@ -2390,9 +2392,14 @@ class LegalDocumentTests(unittest.TestCase):
         out = [line[: line.rindex("| Draft |")] + "| Approved |" if line.startswith(f"| [{name}]") else line for line in lines]
         self.readme.write_text("\n".join(out) + "\n", encoding="utf-8")
 
-    def test_ported_set_passes_with_reference_warnings_only(self) -> None:
+    def test_legal_set_passes_with_no_warnings(self) -> None:
         result = run_check(self.repo)
         self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("WARN  system/legal/", result.stdout)
+
+    def test_unpublished_subprocessor_list_is_a_reference_warning(self) -> None:
+        self.edit(self.readme, "| Subprocessors | Policy | yes |", "| Subprocessors | Policy | no |")
+        result = run_check(self.repo)
         self.assertIn("WARN  system/legal/data-processing-addendum.md: Trust Center reference /trust/subprocessors", result.stdout)
 
     def test_unknown_placeholder_is_an_error(self) -> None:

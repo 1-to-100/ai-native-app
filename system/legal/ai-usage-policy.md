@@ -9,17 +9,19 @@ updated_by: springer@1to100.com
 ---
 # [Operating Entity Name] AI Usage Policy
 
-This Policy is published in the Trust Center at https://[Public Domain]/trust/ai-usage-policy, where its current version number and effective date are shown. [Operating Entity Name] reviews it at least annually and on any material change to AI functionality, model providers, data use, or applicable law.
+This Policy is published in the Trust Center at https://[Public Domain]/trust/ai-usage-policy. The Trust Center shows the Release it belongs to and the date of that Release. [Operating Entity Name] reviews it at least annually and on any material change to AI functionality, model providers, data use, or applicable law.
 
 ## 1. Purpose
 
 This AI Usage Policy describes how [Operating Entity Name] designs, deploys, monitors, and governs the artificial intelligence, machine learning, large language model, generative, and automated decision-support functionality used in or by the [Operating Entity Name] Services (collectively, **"AI Systems"**), so that AI Systems are secure, privacy-preserving, transparent, auditable, and aligned with customer expectations and applicable law.
 
-This Policy is incorporated into the [Operating Entity Name] Master Subscription Agreement (the **"Agreement"**) as a Policy under its Section 2.2, and is the AI commitment the Agreement refers to in its Section 5.6. It is read with the Data Processing Addendum, which governs personal data within AI Inputs and AI Outputs, the Security Requirements Document, which governs the security of AI Systems, the API and Usage Policy, which meters AI use in Credits, and any applicable Order Form. Where this Policy conflicts with any of them, Section 2.3 of the Agreement decides which controls. Capitalized terms not defined here have the meanings given in the Agreement.
+This Policy is incorporated into the [Operating Entity Name] Master Subscription Agreement (the **"Agreement"**) as a Policy under its Section 2.2, and is the AI commitment the Agreement refers to in its Section 5.6. It is read with the Data Processing Addendum, which governs personal data within AI Inputs and AI Outputs, the Security Requirements Document, which governs the security of AI Systems, the API and Usage Policy, which states the usage limits and fair-use rules that apply to AI features, and any applicable Order Form. Where this Policy conflicts with any of them, Section 2.3 of the Agreement decides which controls. Capitalized terms not defined here have the meanings given in the Agreement.
+
+This Policy states how [Operating Entity Name] governs AI Systems. It does not describe what a product does. The AI features of each product, and the controls Customer has over them, are those its Product Terms state, as Section 3.3 of the Agreement provides.
 
 ## 2. Scope
 
-This Policy applies to AI functionality embedded in the Services; AI functionality the Services use to process, classify, summarize, enrich, recommend, personalize, generate, analyze, score, or transform Customer Data; AI tools [Operating Entity Name] personnel use to operate, support, improve, secure, or administer the Services; the third-party model providers, APIs, tools, and infrastructure used to deliver them; and AI Outputs surfaced to Customer, its users, or [Operating Entity Name] personnel. It does not apply to deterministic business rules or conventional software logic unless they are combined with an AI System.
+This Policy applies to AI functionality embedded in the Services; AI functionality the Services use to process, classify, summarize, enrich, recommend, personalize, generate, analyze, score, or transform Customer Data; AI tools [Operating Entity Name] personnel use to operate, support, improve, secure, or administer the Services, or to perform Professional Services; the third-party model providers, APIs, tools, and infrastructure used to deliver them; and AI Outputs surfaced to Customer, its users, or [Operating Entity Name] personnel. It does not apply to deterministic business rules or conventional software logic unless they are combined with an AI System.
 
 ## 3. Definitions
 
@@ -27,7 +29,7 @@ This Policy applies to AI functionality embedded in the Services; AI functionali
 
 **AI Input** means any prompt, instruction, file, content, Customer Data, metadata, or other information submitted to or processed by an AI System.
 
-**AI Output** means an Output, as Section 1.16 of the Agreement defines it, that an AI System generates or assists.
+**AI Output** means an Output, as Section 1.14 of the Agreement defines it, that an AI System generates or assists.
 
 **Customer Data** has the meaning in Section 1.6 of the Agreement; it includes AI Outputs derived from Customer Data.
 
@@ -39,11 +41,11 @@ This Policy applies to AI functionality embedded in the Services; AI functionali
 
 ## 4. Governance Principles
 
-[Operating Entity Name] operates AI Systems on these principles: purpose limitation, so AI Systems serve documented product, operational, security, support, or business purposes only; data minimization, so AI Inputs carry only the data the function needs; privacy and security by design; human accountability, so AI Outputs never replace human responsibility where judgment, validation, compliance, or customer communication is required; transparency about material AI functionality; validation before deployment and periodically after; auditability through logging proportionate to risk; safety controls against harmful, unlawful, misleading, biased, insecure, or inappropriate outputs; and customer control, so that where feasible a Customer can configure, limit, disable, or approve specific AI features.
+[Operating Entity Name] operates AI Systems on these principles: purpose limitation, so AI Systems serve documented product, operational, security, support, or business purposes only; data minimization, so AI Inputs carry only the data the function needs; privacy and security by design; human accountability, so AI Outputs never replace human responsibility where judgment, validation, compliance, or customer communication is required; transparency about material AI functionality; validation before deployment and periodically after; auditability through logging proportionate to risk; safety controls against harmful, unlawful, misleading, biased, insecure, or inappropriate outputs; and customer control, so that Customer can configure, limit, disable, or approve AI features as the Product Terms state.
 
 ## 5. Permitted Uses
 
-Subject to the Agreement, the Data Processing Addendum, and this Policy, [Operating Entity Name] may use AI Systems to provide product features such as content generation, rewriting, summarization, classification, recommendation, enrichment, normalization, search and retrieval, personalization, workflow automation and decision support, user assistance and copilots, analytics, forecasting, scoring, quality review, anomaly detection, abuse prevention, and security monitoring; to operate the Services, including troubleshooting, log analysis, documentation, test cases, support drafting where support personnel remain responsible for final communications, and reliability and security improvement; and, subject to Section 8, to improve the Services using telemetry, feedback, usage patterns, and Deidentified or aggregated data.
+Subject to the Agreement, the Data Processing Addendum, and this Policy, [Operating Entity Name] may use AI Systems to provide product features such as content generation, rewriting, summarization, classification, recommendation, enrichment, normalization, search and retrieval, personalization, workflow automation and decision support, user assistance and copilots, analytics, forecasting, scoring, quality review, anomaly detection, abuse prevention, and security monitoring; to operate the Services, including troubleshooting, log analysis, documentation, test cases, support drafting where support personnel remain responsible for final communications, and reliability and security improvement; to perform Professional Services, where its personnel remain responsible for the work and the Deliverables; and, subject to Section 8, to improve the Services using telemetry, feedback, usage patterns, and Deidentified or aggregated data.
 
 ## 6. Prohibited Uses
 
@@ -87,11 +89,11 @@ Where Customer or its users rate, edit, correct, or otherwise respond to AI Outp
 
 ### 8.5 Customer Controls
 
-Where the Services support it, Customer may enable or disable specific AI features, select approved data sources, set user permissions for AI features, require Human Review before publication, sending, export, or workflow execution, manage retention or deletion of AI Outputs, restrict AI use by role or workspace, review AI activity logs, and provide feedback on AI Outputs. Available controls are described in the Documentation and may vary by Subscription or Order Form.
+The controls a product gives Customer over its AI features, such as enabling or disabling a feature, choosing data sources, requiring Human Review, or restricting use by role, are those its Product Terms state, and may vary by product or Order Form.
 
 ## 9. Restricted Data and Credentials
 
-Customer does not submit Restricted Data to AI Systems unless an Order Form authorizes the category under Section 5.9 of the Agreement and the Documentation states that the feature supports it. Neither Customer nor [Operating Entity Name] personnel submit passwords, API keys, private keys, access tokens, production secrets, or other credentials to an AI System unless the system is specifically approved for that purpose under appropriate controls. [Operating Entity Name] maintains a data classification that states which data categories may be used with each approved AI System.
+Customer does not submit Restricted Data to AI Systems unless an Order Form authorizes the category under Section 5.9 of the Agreement and the Product Terms state that the feature supports it. Neither Customer nor [Operating Entity Name] personnel submit passwords, API keys, private keys, access tokens, production secrets, or other credentials to an AI System unless the system is specifically approved for that purpose under appropriate controls. [Operating Entity Name] maintains a data classification that states which data categories may be used with each approved AI System.
 
 ## 10. Vendor and Model Provider Controls
 
@@ -127,7 +129,7 @@ AI Inputs and AI Outputs are retained as Customer Data under the Agreement, the 
 
 ## 17. Transparency
 
-[Operating Entity Name] documents material AI features in the Documentation, including for each AI feature what it does, the data it uses, how outputs are generated, the user's review responsibility, known limitations, the configuration options available, and the third-party providers involved; notices users when they interact with AI-generated or AI-assisted content; identifies material third-party AI Subprocessors in the subprocessor list; and notifies Customer Administrators of material changes to AI data-use practices under Section 2.2 of the Agreement.
+[Operating Entity Name] states the material AI features of each product in its Product Terms and explains them in the Documentation, including for each AI feature what it does, the data it uses, how outputs are generated, the user's review responsibility, known limitations, and the third-party providers involved; notifies users when they interact with AI-generated or AI-assisted content; identifies third-party AI Subprocessors in the Subprocessor List under Section 9 of the Data Processing Addendum; and changes its AI data-use practices only by a new Release under Section 2.2 of the Agreement.
 
 ## 18. Intellectual Property
 
@@ -139,4 +141,4 @@ Section 10 of the Agreement governs ownership. Customer owns AI Outputs derived 
 
 ## 20. Changes to this Policy
 
-[Operating Entity Name] may update this Policy by publishing a new version in the Trust Center, subject to Section 2.2 of the Agreement: a change does not materially reduce the data protection commitments that applied to a Customer at the start of its Subscription Term, and Customer Administrators are notified within the Services when a material change is published.
+[Operating Entity Name] may update this Policy by publishing a new Release in the Trust Center under Section 2.2 of the Agreement, subject to the commitment that Section makes.
