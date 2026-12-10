@@ -1,4 +1,4 @@
-# Format: clients/contracted-products (version 1)
+# Format: clients/contracted-products (version 2)
 
 ## Purpose
 
@@ -10,18 +10,18 @@ The client's contracted products: every product line in force under the client's
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/contracted-products`, `format_version: 1`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/contracted-products`, `format_version: 2`, and `client` equal to the folder slug.
 
 ## Body
 
 ```markdown
 # Contracted Products
-| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source | Agreement |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 # Ended Products
-| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source | Ended | Ended By |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source | Agreement | Ended | Ended By |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 # Notes
 Anything the signed order forms state about the client's products that fits no column, or `None`.
@@ -37,13 +37,14 @@ Anything the signed order forms state about the client's products that fits no c
 - **Starts** and **Ends** are `YYYY-MM-DD`, or `None`; Ends is the term end for the line.
 - **Renewal** is a Display Name from Renewal Terms, or `None`. **Notice Days** is a whole number, or `None`.
 - **Source** is the file name of the signed PDF in `order-forms/` that put the line in its current form, such as `2026-11-03-first-order.pdf`.
+- **Agreement** is the Trust Center release of the Master Subscription Agreement the line's Source form was signed under: `Release N` when the form names the current agreement and the release number it states is N (the release current when it was drafted), or `Release N Pinned` when the form carries the Agreement Version override naming release N, so release N's agreement and appendices govern the line while it is in force, automatic renewals included. `None` for a form signed before any release was published, or, with an open `Gap` client issue, while a form signed after one names no agreement, names a release not in `system/legal/publications.md`, or states a release number its URL contradicts. Release N is a row of `system/legal/publications.md`. A row moved to `# Ended Products` keeps the Agreement of its Source form unchanged, never that of its Ended By form.
 - **Ended** is the `YYYY-MM-DD` date the line ended. **Ended By** is the file name of the signed PDF that replaced or cancelled the line, or `Term End` when the line lapsed.
 
 ## Rules
 
 - A signed order form is stored only as its PDF, at `clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf`, where the date is the signed date and `<name>` is lowercase kebab-case. It is stored exactly as signed, and it is never edited, renamed, or deleted. Unsigned drafts are not stored.
 - The signed PDF wins over any other source. `update-contracted-products` is the only skill that changes this file, and only from a signed PDF the operator gave it.
-- When a later signed form changes or cancels a line, the line moves to `# Ended Products` with `Ended` set and `Ended By` naming that PDF, and any replacing line is added to `# Contracted Products` with that PDF as its Source. When a line lapses at its Ends date without renewal, it moves with `Ended By` set to `Term End`. A row in `# Ended Products` is never edited or removed.
+- When a later signed form changes or cancels a line, the line moves to `# Ended Products` with `Ended` set and `Ended By` naming that PDF, and any replacing line is added to `# Contracted Products` with that PDF as its Source and that PDF's Agreement. The moved line keeps its own Agreement. When a line lapses at its Ends date without renewal, it moves with `Ended By` set to `Term End`. A row in `# Ended Products` is never edited or removed.
 - Never invent a product, price, term, or quantity. A value the PDF does not state, or a product the catalog does not hold, is `None`, and `update-contracted-products` opens a client issue in GitHub through `scripts/client-issues.py` with Kind `Gap` and Area `Contracted Products`. A missing product becomes a catalog product through `update-product`.
 - This file names no contact and no staff member. Contact details appear only in `client.md`.
 - Payment card or bank numbers never appear in this file.
@@ -63,12 +64,13 @@ Frequencies are defined in `formats/system/product.md`.
 
 ## Checks
 
-- Client header with `format: clients/contracted-products`, `format_version: 1`, and `client` matching the folder name.
+- Client header with `format: clients/contracted-products`, `format_version: 2`, and `client` matching the folder name.
 - The `#` sections are exactly `# Contracted Products`, `# Ended Products`, and `# Notes`, in that order, each once.
 - Each table is `None` or has exactly the columns above.
 - Product is `None` or the Name of a product in `system/products/` or `archive/products/`. A product in `archive/products/` is allowed only on a row whose Source is not newer than the product's retirement, which `check.py` cannot see; `update-contracted-products` refuses a retired product on a new line.
 - Quantity is a positive number or `None`. Ceiling is `—`, `None`, or a number not below Quantity.
 - Unit Price is `None` or `<amount> <ISO 4217 code>`. Frequency and Renewal are `None` or Display Names. Starts, Ends, and Ended are `YYYY-MM-DD` (Ends may be `None`). Notice Days is `None` or a whole number.
+- Agreement is `None`, `Release N`, or `Release N Pinned`, in both tables, where N is a release recorded in `system/legal/publications.md`. `check.py` cannot read the PDF, so it cannot tell whether `Pinned` matches the form or whether a `None` belongs to a form signed after a release; `update-contracted-products` settles both from the PDF and opens the `Gap`.
 - Source names a PDF that exists in `order-forms/`. Ended By is `Term End` or names a PDF that exists in `order-forms/`.
 - Every file in `order-forms/` is a PDF named `<YYYY-MM-DD>-<name>.pdf` and is the Source or Ended By of at least one row.
 - With `--staged`, a PDF in `order-forms/` that is modified, renamed, or deleted is an error.

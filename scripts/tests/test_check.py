@@ -134,6 +134,9 @@ Vendor provides guided onboarding. Weekly check-ins included.
 ## Pricing Model
 Per Unit
 
+## Contract Category
+Subscription Services
+
 ## Pricing Unit
 per month
 
@@ -173,14 +176,14 @@ None
 FIRST_PDF = "2026-10-01-first-order.pdf"
 CHANGE_PDF = "2026-11-01-change-order.pdf"
 CONTRACTED_BODY = """# Contracted Products
-| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Managed Onboarding | Guided onboarding, weekly check-ins. | 2 | 4 | per month | 1500.00 USD | Monthly | 2026-11-01 | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf |
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source | Agreement |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Managed Onboarding | Guided onboarding, weekly check-ins. | 2 | 4 | per month | 1500.00 USD | Monthly | 2026-11-01 | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |
 
 # Ended Products
-| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source | Ended | Ended By |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Managed Onboarding | Guided onboarding, weekly check-ins. | 1 | — | per month | 1500.00 USD | Monthly | 2026-10-01 | 2027-09-30 | Auto-Renew | 30 | 2026-10-01-first-order.pdf | 2026-11-01 | 2026-11-01-change-order.pdf |
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source | Agreement | Ended | Ended By |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Managed Onboarding | Guided onboarding, weekly check-ins. | 1 | — | per month | 1500.00 USD | Monthly | 2026-10-01 | 2027-09-30 | Auto-Renew | 30 | 2026-10-01-first-order.pdf | None | 2026-11-01 | 2026-11-01-change-order.pdf |
 
 # Notes
 None
@@ -1601,6 +1604,47 @@ class CheckTests(unittest.TestCase):
         self._contracted()
         result = run_check(self.repo)
         self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_contracted_products_agreement_column(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        path = self._contracted()
+        text = path.read_text(encoding="utf-8")
+        current, ended = "2026-11-01-change-order.pdf | None |", "2026-10-01-first-order.pdf | None |"
+
+        def agreements(current_value: str, ended_value: str) -> str:
+            path.write_text(
+                text.replace(current, f"2026-11-01-change-order.pdf | {current_value} |", 1).replace(ended, f"2026-10-01-first-order.pdf | {ended_value} |", 1),
+                encoding="utf-8",
+            )
+            return run_check(self.repo).stdout
+
+        out = agreements("Release 1 Pinned", "Release 1")
+        self.assertIn("# Contracted Products: 'Managed Onboarding' Agreement 'Release 1 Pinned' names a release not recorded in system/legal/publications.md", out)
+        self.assertIn("# Ended Products: 'Managed Onboarding' Agreement 'Release 1' names a release not recorded in system/legal/publications.md", out)
+        log = self.repo / "system" / "legal" / "publications.md"
+        log.write_text(log.read_text(encoding="utf-8").replace("# Releases\nNone", "# Releases\n| Release | Published | Index URL | Commit |\n| --- | --- | --- | --- |\n| 1 | 2026-10-15 | https://example.com/trust/v1/ | abc1234 |"), encoding="utf-8")
+        for current_value, ended_value in (("Release 1 Pinned", "Release 1"), ("Release 1", "None"), ("None", "Release 1 Pinned")):
+            self.assertNotIn("Agreement", agreements(current_value, ended_value))
+        out = agreements("Release 2", "Release 2 Pinned")
+        self.assertIn("# Contracted Products: 'Managed Onboarding' Agreement 'Release 2' names a release not recorded", out)
+        self.assertIn("# Ended Products: 'Managed Onboarding' Agreement 'Release 2 Pinned' names a release not recorded", out)
+        for bad in ("v1", "release 1", "Release 1 pinned", "Release v1", "Release 0", "Release01", "Release1", "Pinned", "None Pinned", "Release 1  Pinned"):
+            out = agreements(bad, bad)
+            for section in ("Contracted Products", "Ended Products"):
+                self.assertIn(f"# {section}: 'Managed Onboarding' Agreement {bad!r} must be 'Release N', 'Release N Pinned', or None", out)
+
+    def test_product_contract_category_is_checked(self) -> None:
+        populate(self.repo)
+        for bad in ("Hardware", "None", "Subscription", "one-time services"):
+            path = self._add_product(PRODUCT_BODY.replace("## Contract Category\nSubscription Services", f"## Contract Category\n{bad}"))
+            self.assertIn(f"## Contract Category: {bad!r} is not a contract category", run_check(self.repo).stdout)
+            path.unlink()
+        self._add_product(PRODUCT_BODY.replace("## Contract Category\nSubscription Services\n\n", ""))
+        result = run_check(self.repo)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("## sections must be", result.stdout)
+        self.assertIn("'Contract Category'", result.stdout)
 
     def test_contracted_products_failures(self) -> None:
         populate(self.repo)

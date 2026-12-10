@@ -51,6 +51,8 @@ SYSTEM_CATEGORIES = {
 }
 EXTERNAL_STATUSES = {"Planned", "Active", "Retired"}
 PRICING_MODELS = {"Fixed Fee", "Per Unit", "Tiered", "Usage-Based", "Time and Materials"}
+CONTRACT_CATEGORIES = {"Subscription Software", "Subscription Services", "One-Time Services"}
+AGREEMENT_RE = re.compile(r"^Release ([1-9]\d*)( Pinned)?$")
 FREQUENCIES = {"Daily", "Weekly", "Monthly", "Quarterly", "Annual", "One Time"}
 RENEWAL_TERMS = {"Auto-Renew", "Manual Renewal", "Does Not Renew"}
 BACKLOG_STATUSES = {"Proposed", "Ready", "In Progress", "Done", "Cancelled"}
@@ -128,6 +130,7 @@ PRODUCT_FIELDS = [
     "Description",
     "Specification",
     "Pricing Model",
+    "Contract Category",
     "Pricing Unit",
     "Standard Price",
     "Price Options",
@@ -156,6 +159,7 @@ CONTRACTED_COLUMNS = [
     "Renewal",
     "Notice Days",
     "Source",
+    "Agreement",
 ]
 ENDED_COLUMNS = CONTRACTED_COLUMNS + ["Ended", "Ended By"]
 BACKLOG_FIELDS = [
@@ -1477,6 +1481,8 @@ def lint_product_catalog(versions: dict[str, int], findings: list[str], headers:
             findings.append(f"ERROR {where} -> ## Specification: must be one line without a pipe character")
         if got["Pricing Model"] not in PRICING_MODELS:
             findings.append(f"ERROR {where} -> ## Pricing Model: {got['Pricing Model']!r} is not a pricing model")
+        if got["Contract Category"] not in CONTRACT_CATEGORIES:
+            findings.append(f"ERROR {where} -> ## Contract Category: {got['Contract Category']!r} is not a contract category")
         price = got["Standard Price"]
         match = STANDARD_PRICE_RE.match(price)
         if price == "None":
@@ -1602,6 +1608,20 @@ def lint_legal(versions: dict[str, int], findings: list[str], headers: dict[str,
     return len(files), any_approved
 
 
+def recorded_releases() -> list[str]:
+    """The Release numbers in system/legal/publications.md, in order; empty when there is none or no log."""
+    path = SYSTEM_DIR / LEGAL_DIR_NAME / PUBLICATIONS_FILE
+    if not path.is_file():
+        return []
+    match = FRONT_MATTER_RE.match(path.read_text(encoding="utf-8"))
+    body = match.group(2) if match else ""
+    content = dict(parse_sections(body, 1))
+    text = content.get("Releases", "None").strip()
+    if text == "None":
+        return []
+    return [row[0] for row in (parse_table(text, RELEASE_COLUMNS, [], rel(path)) or [])]
+
+
 def lint_publications(versions: dict[str, int], domain: str | None, findings: list[str], headers: dict[str, dict[str, str]]) -> int:
     path = SYSTEM_DIR / LEGAL_DIR_NAME / PUBLICATIONS_FILE
     if not (SYSTEM_DIR / LEGAL_DIR_NAME).is_dir():
@@ -1711,6 +1731,7 @@ def validate_contracted_products(
             findings.append(f"ERROR {where} -> # {heading}: section cannot be empty (use None if unknown)")
     if CARD_RE.search(body):
         findings.append(f"ERROR {where}: must not contain a card or bank number")
+    releases = len(recorded_releases())
     pdf_dir = folder / "order-forms"
     stored = {path.name for path in pdf_dir.iterdir() if path.is_file()} if pdf_dir.is_dir() else set()
     cited: set[str] = set()
@@ -1756,6 +1777,13 @@ def validate_contracted_products(
             if values["Notice Days"] != "None" and not WHOLE_RE.match(values["Notice Days"]):
                 findings.append(f"ERROR {label} Notice Days must be a whole number or None")
             check_pdf(section, "Source", values["Source"])
+            agreement = values["Agreement"]
+            if agreement != "None":
+                match = AGREEMENT_RE.match(agreement)
+                if not match:
+                    findings.append(f"ERROR {label} Agreement {agreement!r} must be 'Release N', 'Release N Pinned', or None")
+                elif int(match.group(1)) > releases:
+                    findings.append(f"ERROR {label} Agreement {agreement!r} names a release not recorded in system/legal/publications.md")
             if section == "Ended Products":
                 if not valid_date(values["Ended"]):
                     findings.append(f"ERROR {label} Ended must be YYYY-MM-DD")
@@ -2341,6 +2369,7 @@ WIDENING_PREFIXES = (
     "system/products/",
     "archive/products/",
     "system/external-systems.md",
+    "system/legal/publications.md",
     "scripts/check.py",
 )
 

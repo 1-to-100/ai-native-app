@@ -165,7 +165,7 @@ class PublishTrustCenterTests(unittest.TestCase):
         path.write_text(
             f"---\ntitle: {name}\nformat: system/product\nformat_version: {PRODUCT_VERSION}\ncreated: 2026-12-10\ncreated_by: {OPERATOR}\n"
             f"updated: 2026-12-10\nupdated_by: {OPERATOR}\n---\n\n# {name}\n\n## Slug\n{slug}\n\n"
-            f"## Description\nWhat {name} is.{extra}\n\n## Specification\nSPEC-LINE-{slug}\n\n## Pricing Model\nFixed Fee\n\n"
+            f"## Description\nWhat {name} is.{extra}\n\n## Specification\nSPEC-LINE-{slug}\n\n## Pricing Model\nFixed Fee\n\n## Contract Category\nSubscription Services\n\n"
             "## Pricing Unit\nUNIT-SECRET\n\n## Standard Price\n9876 USD Monthly\n\n"
             "## Price Options\n| Label | Price |\n| --- | --- |\n| OPTION-SECRET | 9000.00 USD Monthly |\n\n"
             "## Price Floor\n8765.00 USD Monthly\n\n## Floor Approver\nAPPROVER-SECRET\n\n"

@@ -1,8 +1,8 @@
-# Format: system/product (version 2)
+# Format: system/product (version 3)
 
 ## Purpose
 
-One product the organization operating this application sells, in one file: the client-facing Description, the Specification wording an order form carries, how it is priced and how far that price may bend, what the client receives, what the client must do, the limits and exclusions that make it enforceable, what its purchase starts, and the internal notes behind it. The catalog is optional; when the application sells nothing from a fixed catalog, `system/products/` holds no product. A client's `contracted-products.md` names a product by its exact Name. Version 1 replaced the retired single-file catalog. Version 2 added the approved price options, the price floor, and its approver.
+One product the organization operating this application sells, in one file: the client-facing Description, the Specification wording an order form carries, how it is priced and how far that price may bend, what the client receives, what the client must do, the limits and exclusions that make it enforceable, what its purchase starts, and the internal notes behind it. The catalog is optional; when the application sells nothing from a fixed catalog, `system/products/` holds no product. A client's `contracted-products.md` names a product by its exact Name. Version 1 replaced the retired single-file catalog. Version 2 added the approved price options, the price floor, and its approver. Version 3 added the Contract Category an order form groups its lines by.
 
 ## Location
 
@@ -10,7 +10,7 @@ One product the organization operating this application sells, in one file: the 
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/product`, `format_version: 2`, and `title` equal to the product's Name. No `client` key.
+The system header defined in `formats/README.md` with `format: system/product`, `format_version: 3`, and `title` equal to the product's Name. No `client` key.
 
 ## Body
 
@@ -28,6 +28,9 @@ The one-line wording an order form carries for this product.
 
 ## Pricing Model
 Fixed Fee
+
+## Contract Category
+Subscription Services
 
 ## Pricing Unit
 per month
@@ -70,6 +73,7 @@ Text never shown to a client, or None.
 - **Slug** is a lowercase kebab-case identifier equal to the filename without `.md`, unique across `system/products/` and `archive/products/`, and stable once any client references the product.
 - **Description** is client-facing: no internal text and no price.
 - **Specification** is a single line with no pipe character, so it fits a table cell.
+- **Contract Category** is a Display Name from Contract Categories: the kind of offering the Master Subscription Agreement treats the product as. An order form groups its lines by it.
 - **Pricing Model** is a Display Name from Pricing Models. **Pricing Unit** is what one unit is, such as `per month`, `per seat`, or `per report`.
 - **Standard Price** is one line: `<amount> <ISO 4217 code> <Frequency>`, where `<amount>` is a number with two decimals and no thousands separator and `<Frequency>` is a Display Name from Frequencies, optionally followed by ` (placeholder)` while the price is not set; or `None` when the price is always negotiated. It is the list price, never a price negotiated for one client.
 - **Price Options** is `None` or a table with one row per pre-approved price: `Label` names the option (unique within the product, no pipe character), and `Price` is a price line in the Standard Price syntax without ` (placeholder)`. An option is a list price any order form may use without further approval.
@@ -92,6 +96,14 @@ Text never shown to a client, or None.
 - The Name, Description, Deliverables, Client Responsibilities, Service Limits, and Exclusions are the product's public terms: `update-legal-documents` `publish` mode publishes them at `https://<Public Domain>/trust/products/<slug>/`, for a retired product too, marked as no longer sold. The other fields, including Standard Price, Price Options, Price Floor, and Floor Approver, are never published.
 
 ## Vocabularies
+
+Contract Categories:
+
+| Display Name | Meaning |
+| --- | --- |
+| Subscription Software | Access to the software, for a subscription term. |
+| Subscription Services | Services delivered on a recurring basis for a subscription term. |
+| One-Time Services | Services delivered once, such as implementation or training. |
 
 Pricing Models:
 
@@ -116,11 +128,11 @@ Frequencies:
 
 ## Checks
 
-- System header with `format: system/product`, `format_version: 2`, and `title` equal to the `#` heading.
-- One `#` heading, followed by `## Slug`, `## Description`, `## Specification`, `## Pricing Model`, `## Pricing Unit`, `## Standard Price`, `## Price Options`, `## Price Floor`, `## Floor Approver`, `## Deliverables`, `## Client Responsibilities`, `## Service Limits`, `## Exclusions`, `## Onboarding`, and `## Internal Notes` in that order.
+- System header with `format: system/product`, `format_version: 3`, and `title` equal to the `#` heading.
+- One `#` heading, followed by `## Slug`, `## Description`, `## Specification`, `## Pricing Model`, `## Contract Category`, `## Pricing Unit`, `## Standard Price`, `## Price Options`, `## Price Floor`, `## Floor Approver`, `## Deliverables`, `## Client Responsibilities`, `## Service Limits`, `## Exclusions`, `## Onboarding`, and `## Internal Notes` in that order.
 - `## Slug` equals the filename and is lowercase kebab-case. Names (ignoring case) and slugs are unique across `system/products/` and `archive/products/`.
 - `## Description` and `## Specification` are not `None`; `## Specification` is one line with no pipe character.
-- `## Pricing Model` is a Pricing Models Display Name. `## Standard Price` is `None` or matches `<amount> <ISO 4217 code> <Frequency>` with an optional ` (placeholder)`. A placeholder or `None` Standard Price is a warning, not an error.
+- `## Pricing Model` is a Pricing Models Display Name. `## Contract Category` is a Contract Categories Display Name. `## Standard Price` is `None` or matches `<amount> <ISO 4217 code> <Frequency>` with an optional ` (placeholder)`. A placeholder or `None` Standard Price is a warning, not an error.
 - `## Price Options` is `None` or a table with exactly the columns `Label` and `Price`; Labels are unique and pipe-free; each Price matches `<amount> <ISO 4217 code> <Frequency>` with no placeholder. `## Price Floor` is `None` or matches the same. Every option, the floor, and a Standard Price that is not `None` or a placeholder share one currency and one Frequency, and every option and that Standard Price are at or above the floor.
 - `## Floor Approver` is the slug of an `Active` role in `system/user-roles.md` when `## Price Floor` is set, and `None` when it is `None`.
 - `## Deliverables` is `None` or a table with exactly the columns `Item`, `Frequency`, `Quantity`, and `Definition`, each Frequency a Display Name and each backticked Item the slug of a product in `system/products/` or `archive/products/`.

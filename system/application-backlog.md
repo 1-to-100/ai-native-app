@@ -2184,7 +2184,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-10
 ## Request
@@ -2229,17 +2229,33 @@ Waits on APP-0029, APP-0031, and APP-0034. It becomes urgent before the first or
 ### Open Points
 None
 ## Refined Requirement
-None
+formats/external/order-form.md version 2: a required Governing Agreement part names the Master Subscription Agreement's title, release number, and URL, with the clause "By signing this Order Form, Customer accepts the Master Subscription Agreement at <URL>, which governs this Order Form." By default the URL is the current https://<Public Domain>/trust/master-subscription-agreement/ and the current MSA and appendices govern. Under the Agreement Version override the URL is the release URL /trust/vN/master-subscription-agreement/, and release N governs that form's services while its lines are in force, renewals included. An Overrides part lists only Permitted Overrides of MSA §3.4 plus Agreement Version. Each line links its product's /trust/products/<slug>/ page, which is never pinned, and lines are grouped by Contract Category. formats/system/product.md version 3 adds ## Contract Category after ## Pricing Model (Subscription Software, Subscription Services, One-Time Services), and update-product asks for it. formats/clients/contracted-products.md version 2 adds an Agreement column (Release N, Release N Pinned, or None) to both tables; check.py checks the shape and that release N is in system/legal/publications.md. update-contracted-products takes the value from the PDF and opens a Gap when a form signed on or after the first release's date names no agreement. The practice client migrates with None. setup-order-form refuses to draft while no release is recorded. The MSA wording is APP-0033's.
 ## Acceptance Criteria
-None
+- The order form contract requires the MSA title, release, URL, and clause; defaults to the current URL; uses the release URL under the Agreement Version override; limits overrides to MSA §3.4 plus Agreement Version; links each product's terms page; and groups lines by Contract Category.
+- A product without a valid Contract Category fails check.py.
+- contracted-products.md accepts Release N, Release N Pinned, and None in Agreement, and rejects other values and releases not in the log. The practice file is migrated.
+- update-contracted-products records the Agreement and opens a Gap for a post-change form that names none.
+- setup-order-form refuses with no release.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). formats/external/order-form.md version 2; formats/system/product.md version 3 (Contract Category); formats/clients/contracted-products.md version 2 (Agreement column) with the practice client migrated and any practice seed updated; setup-order-form, update-product, update-contracted-products, and skills README rows; check.py checks, tests, and scripts/README.md; docs.
 ## Dependencies
 - APP-0029
 - APP-0031
 - APP-0034
 ## Resolution
-None
+Done 2026-12-10. Order forms now name the Master Subscription Agreement as their governing agreement. formats/external/order-form.md version 2:
+- adds a required Governing Agreement part (title, release, URL, and the exact acceptance clause), defaulting to the current /trust/master-subscription-agreement/ URL, with the Agreement Version override pinning /trust/vN/master-subscription-agreement/;
+- adds an Overrides part limited to the sections MSA §3.4 lists plus Agreement Version;
+- links each product line to its /trust/products/<slug>/ page, which is never pinned;
+- groups lines by Contract Category.
+formats/system/product.md version 3 adds ## Contract Category (Subscription Software, Subscription Services, One-Time Services). formats/clients/contracted-products.md version 2 adds an Agreement column (Release N, Release N Pinned, or None), checked against system/legal/publications.md; the practice client was migrated. setup-order-form refuses without a release or a product terms page, settles the agreement and overrides, and records the override as a decision row. update-contracted-products takes the Agreement from the PDF and opens a Gap when a form signed on or after the first release's date names no agreement or an unclear one. update-product asks for the category.
+Changed: formats/external/order-form.md, formats/system/product.md, formats/clients/contracted-products.md; clients/practice-established-client/contracted-products.md; .agents/skills/setup-order-form, update-product, and update-contracted-products SKILL.md files and .agents/skills/README.md; scripts/check.py (including a publications.md change re-linting every client), scripts/README.md, scripts/tests/test_check.py, scripts/tests/test_publish_trust_center.py; docs/build-any-ai-application.md.
+For APP-0033, the fresh-context review found that the MSA's current wording conflicts with these mechanics:
+- §2.5 has each form name the version it amends, with a new version governing from the next Renewal Term;
+- §3.2 has a form amend the version it names;
+- §3.4 does not list Agreement Version;
+- §2.4 and Exhibit A.1 and A.6 assume a link to a specific version.
 
 # APP-0033
 ## Title

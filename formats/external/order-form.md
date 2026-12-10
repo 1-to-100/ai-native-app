@@ -1,8 +1,8 @@
-# Format: external/order-form (version 1)
+# Format: external/order-form (version 2)
 
 ## Purpose
 
-The layout of an order form the organization sends a client for signature: a first sale, a renewal, or a change order. `setup-order-form` drafts it from the product catalog and the lines settled with the operator. An order form is the client's commitment to the products, quantities, prices, and dates on it; once signed it is the source of the client's `contracted-products.md`.
+The layout of an order form the organization sends a client for signature: a first sale, a renewal, or a change order. `setup-order-form` drafts it from the product catalog and the lines settled with the operator. An order form is the client's commitment to the products, quantities, prices, and dates on it, under the organization's Master Subscription Agreement, which it names as its governing agreement: signing the form accepts that agreement. Every product or service on a form falls under it. Once signed, the form is the source of the client's `contracted-products.md`. Version 2 made the governing agreement required, added the Agreement Version override and the overrides part, linked each line to its product terms page, and grouped lines by Contract Category.
 
 ## Location
 
@@ -18,12 +18,12 @@ The form has these parts, in this order:
 
 1. **Title and summary.** `Order Form`, the form kind (`New Order`, `Renewal`, or `Change Order`), the form date, and the offer expiry date (`This offer expires on <YYYY-MM-DD> unless signed before then.`). A change order names the earlier signed form it changes by its date and name.
 2. **Parties.** The provider: the Operating Entity Name, Operating Entity Type, and Formation Jurisdiction from `system/organization.md`, and its Legal Email for notices. The customer: its legal name, address, and notice email, as the operator gives them for this form. Each party's signatory: name and title. The customer's details and signatory go on the form only and are never stored in this repository.
-3. **Order lines.** One table:
+3. **Order lines.** One table per Contract Category on the form, in the order Subscription Software, Subscription Services, One-Time Services, each headed by the category's Display Name:
 
    | Product | Specification | Quantity | Unit | Unit Price | Frequency | Start | End | Line Total |
    | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-   - **Product** is the exact Name of a product in `system/products/`. A retired product is never offered on a new form.
+   - **Product** is the exact Name of a product in `system/products/`, linked to its product terms page `https://<Public Domain>/trust/products/<slug>/`. That page is never pinned to a release: it shows the product's current terms. A retired product is never offered on a new form. A line's table is its product's `## Contract Category`.
    - **Specification** is that product's `## Specification` line.
    - **Unit** is the product's `## Pricing Unit`.
    - **Unit Price** is `<amount> <ISO 4217 code>`. It defaults to the product's Standard Price, or one of its Price Options. When the Standard Price is `None` or a `(placeholder)`, there is no default and the price is asked for.
@@ -32,9 +32,16 @@ The form has these parts, in this order:
    - **Line Total** is Quantity times Unit Price, per Frequency.
 4. **Totals.** For each currency and Frequency on the form, the sum of its Line Totals, such as `Monthly total: 3000.00 USD`. For a fixed term, the total contract value over the term. Every figure is worked out with the operator and played back before export.
 5. **Renewal and notice.** For each line or for the whole form: whether it renews automatically or ends, and the notice period in days, as settled with the operator.
-6. **Terms.** Optional. When `system/legal/publications.md` records a Trust Center release, one sentence: `This Order Form is governed by the <Operating Entity Name> Master Subscription Agreement at https://<Public Domain>/trust/master-subscription-agreement/.` Otherwise the part is left out.
-7. **Signatures.** One block per signatory, each with name, title, signature, and date, where the eSignature fields are placed.
-8. **Appendix A: Services Description.** For each distinct product on the form: its Name, its `## Specification`, and its `## Deliverables` table, copied from the catalog as they stand on the form date.
+6. **Governing Agreement.** Required. It names the agreement's title, as the first heading of `system/legal/master-subscription-agreement.md` gives it with `[Operating Entity Name]` filled from `system/organization.md` (`<Operating Entity Name> Master Subscription Agreement`), its release number, and its URL, then carries this clause exactly, with the URL filled in:
+
+   `By signing this Order Form, Customer accepts the Master Subscription Agreement at <URL>, which governs this Order Form.`
+
+   - **Default.** The URL is the current one, `https://<Public Domain>/trust/master-subscription-agreement/`, and the release number is the last release in `system/legal/publications.md` when the form is drafted. The current published agreement and its appendices govern, as each is updated in the Trust Center.
+   - **Agreement Version override.** When the form carries this override, the URL is the release URL `https://<Public Domain>/trust/v<N>/master-subscription-agreement/` and the release number is N, a release in `system/legal/publications.md`. Release N's agreement and appendices govern this form's services while its lines are in force, automatic renewals included. A later order form decides again for its own lines.
+   - **Addresses.** `<Public Domain>` is the Public Domain in `system/organization.md`, never invented. Both URLs are the fixed Trust Center addresses of `formats/system/legal-publications.md` (`/trust/<slug>/` and `/trust/v<N>/<slug>/`), with the slug `master-subscription-agreement` from `system/legal/README.md`.
+7. **Overrides.** The Permitted Overrides this form makes: each one names the section of the Master Subscription Agreement it varies, which must be a section that agreement's Section 3.4 lists, and gives the wording that applies in its place, or the Agreement Version override naming release N. `None` when the form makes no override. Nothing else on the form varies the agreement.
+8. **Signatures.** One block per signatory, each with name, title, signature, and date, where the eSignature fields are placed.
+9. **Appendix A: Services Description.** For each distinct product on the form: its Name, its `## Specification`, and its `## Deliverables` table, copied from the catalog as they stand on the form date.
 
 ## Rules
 
@@ -42,6 +49,7 @@ The form has these parts, in this order:
   - every price other than the Standard Price, a Price Option included, is recorded as one row in the client's `decision-log.md` with Area `Contracted Products`, naming the product, the price, and whether it is a Price Option or a concession;
   - a Price Option, or any price at or above the Price Floor (any price at all when the floor is `None`), needs no further approval;
   - a price below the Price Floor is refused until a user holding the Floor Approver role approves it in so many words, and that approval is recorded as one row in the client's `decision-log.md` with Area `Contracted Products` naming the approver, the product, the price, and the floor.
+- A form is drafted only while `system/legal/publications.md` records at least one release, so there is a published agreement to name.
 - A form names one client only. It never cites, copies from, or compares with another client.
 - A form never shows a product's Price Options, Price Floor, Floor Approver, Internal Notes, or Onboarding, a payment card or bank number, a credential, or any internal note.
 - A figure is never invented. A value the operator has not given is asked for before the form is drafted.
