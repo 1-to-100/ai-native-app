@@ -1346,6 +1346,10 @@ ORGANIZATION_FIELDS = [
 ]
 ORGANIZATION_EMAIL_FIELDS = ["Legal Email", "Support Email", "Security Email", "Billing Email"]
 DOMAIN_RE = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$")
+PUBLICATIONS_FILE = "publications.md"
+RELEASE_COLUMNS = ["Release", "Published", "Index URL", "Commit"]
+PRODUCT_PAGE_COLUMNS = ["Product", "URL", "Published"]
+COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
 LEGAL_REGISTRY_COLUMNS = ["Document", "Title", "Role", "Publish", "Sort Order", "Status"]
 LEGAL_ROLES = {"Agreement", "Policy", "Guide"}
 LEGAL_STATUSES = {"Draft", "Approved"}
@@ -1481,7 +1485,7 @@ def lint_legal(versions: dict[str, int], findings: list[str], headers: dict[str,
     if not readme.is_file():
         findings.append(f"ERROR {rel(readme)}: missing legal document registry")
         return 0, False
-    files = sorted(path for path in folder.glob("*.md") if path.name not in {"README.md", "AGENTS.md"})
+    files = sorted(path for path in folder.glob("*.md") if path.name not in {"README.md", "AGENTS.md", PUBLICATIONS_FILE})
     registry = legal_registry(findings)
     on_disk = {path.name for path in files}
     for name in sorted(on_disk - set(registry)):
@@ -1544,6 +1548,60 @@ def lint_legal(versions: dict[str, int], findings: list[str], headers: dict[str,
         if CARD_RE.search(body):
             findings.append(f"ERROR {where}: holds a card or bank number")
     return len(files), any_approved
+
+
+def lint_publications(versions: dict[str, int], domain: str | None, findings: list[str], headers: dict[str, dict[str, str]]) -> int:
+    path = SYSTEM_DIR / LEGAL_DIR_NAME / PUBLICATIONS_FILE
+    if not (SYSTEM_DIR / LEGAL_DIR_NAME).is_dir():
+        return 0
+    if not path.is_file():
+        findings.append(f"ERROR {rel(path)}: missing Trust Center publications log")
+        return 0
+    where = rel(path)
+    header, body = header_and_body(path, "system/legal-publications", versions, findings, None)
+    headers[where] = header
+    if has_secret(body):
+        findings.append(f"ERROR {where}: holds a credential-like value")
+    secs = parse_sections(body, 1)
+    if [heading for heading, _ in secs] != ["Releases", "Product Pages"]:
+        findings.append(f"ERROR {where}: # sections must be ['Releases', 'Product Pages'] in order")
+        return 1
+    content = dict(secs)
+    last_date = ""
+    for index, row in enumerate(parse_table(content["Releases"], RELEASE_COLUMNS, findings, f"{where} -> # Releases") or [], start=1):
+        number, published, url, commit = row
+        label = f"{where} -> # Releases: release {number}"
+        if number != str(index):
+            findings.append(f"ERROR {label}: releases must be numbered 1, 2, 3, ... in order (expected {index})")
+        if not valid_date(published):
+            findings.append(f"ERROR {label}: Published must be YYYY-MM-DD")
+        elif published < last_date:
+            findings.append(f"ERROR {label}: Published {published} is earlier than the release before it")
+        else:
+            last_date = published
+        match = re.fullmatch(r"https://([^/\s]+)/trust/v(\d+)/", url)
+        if not match or match.group(2) != number:
+            findings.append(f"ERROR {label}: Index URL must be https://<Public Domain>/trust/v{number}/")
+        elif domain and match.group(1) != domain:
+            findings.append(f"ERROR {label}: Index URL host {match.group(1)!r} is not the Public Domain {domain!r}")
+        if not COMMIT_RE.match(commit):
+            findings.append(f"ERROR {label}: Commit must be a 7 to 40 character lowercase hex hash")
+    products = {}
+    for folder in (SYSTEM_DIR / PRODUCTS_DIR_NAME, ARCHIVE_DIR / PRODUCTS_DIR_NAME):
+        for product in product_files(folder):
+            name = product_name(product)
+            if name:
+                products[name] = product.stem
+    for row in parse_table(content["Product Pages"], PRODUCT_PAGE_COLUMNS, findings, f"{where} -> # Product Pages") or []:
+        name, url, published = row
+        label = f"{where} -> # Product Pages: {name}"
+        if name not in products:
+            findings.append(f"ERROR {label}: is not a product in system/products/ or archive/products/")
+        elif not re.fullmatch(rf"https://[^/\s]+/trust/products/{re.escape(products[name])}/", url):
+            findings.append(f"ERROR {label}: URL must be https://<Public Domain>/trust/products/{products[name]}/")
+        if not valid_date(published):
+            findings.append(f"ERROR {label}: Published must be YYYY-MM-DD")
+    return 1
 
 
 def lint_organization(body: str, any_approved: bool, findings: list[str], where: str) -> None:
@@ -1795,6 +1853,11 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
     count += legal_count
     if "organization.md" in bodies:
         lint_organization(bodies["organization.md"], any_approved, findings, "system/organization.md")
+    domain = None
+    if "organization.md" in bodies:
+        found = re.search(r"^## Public Domain\n(.+)$", bodies["organization.md"], re.M)
+        domain = found.group(1).strip() if found and found.group(1).strip() != "None" else None
+    count += lint_publications(versions, domain, findings, headers)
     role_status = lint_roles(bodies.get("user-roles.md", "None"), findings, "system/user-roles.md")
     user_status = lint_users(bodies.get("users.md", "None"), role_status, findings, "system/users.md")
     lint_external(bodies.get("external-systems.md", "None"), set(user_status), findings, "system/external-systems.md", role_status)

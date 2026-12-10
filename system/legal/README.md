@@ -1,6 +1,6 @@
 # Legal — registry
 
-The organization's standard legal document set, each document governed by `formats/system/legal-document.md`. The Master Subscription Agreement governs every client's purchases, and each policy is incorporated into it by reference. The documents keep bracketed placeholders, such as `[Operating Entity Name]`, that publishing fills from `system/organization.md`. `update-legal-documents` changes a document, its row here, or its status. A document is never deleted. The documents are not legal advice.
+The organization's standard legal document set, each document governed by `formats/system/legal-document.md`. The Master Subscription Agreement governs every client's purchases, and each policy is incorporated into it by reference. The documents keep bracketed placeholders, such as `[Operating Entity Name]`, that publishing fills from `system/organization.md`. `update-legal-documents` changes a document, its row here, or its status. A document is never deleted. The documents are not legal advice. [`publications.md`](publications.md) (format `system/legal-publications`) logs every Trust Center release and product terms page; `update-legal-documents` `publish` mode writes it.
 
 | Document | Title | Role | Publish | Sort Order | Status |
 | --- | --- | --- | --- | --- | --- |

@@ -19,6 +19,7 @@ The format identifier is the contract path relative to `formats/` without `.md`.
 | [`system/product.md`](system/product.md) | `system/products/<slug>.md` (optional; retired products in `archive/products/`) | System header | product |
 | [`system/organization.md`](system/organization.md) | `system/organization.md` | System header | repository |
 | [`system/legal-document.md`](system/legal-document.md) | `system/legal/<slug>.md`, listed with its status in `system/legal/README.md` | System header | legal document |
+| [`system/legal-publications.md`](system/legal-publications.md) | `system/legal/publications.md` | System header | repository |
 | [`system/external-systems.md`](system/external-systems.md) | `system/external-systems.md` | System header | repository |
 | [`system/management-checklist.md`](system/management-checklist.md) | `system/management-checklist.md` | System header | repository |
 | [`system/work-layer.md`](system/work-layer.md) | `system/work-layer.md` | System header | repository |

@@ -2266,7 +2266,7 @@ class LegalDocumentTests(unittest.TestCase):
         self.assertIn("/trust/master-subscription-agreement-guide is not a published document", run_check(self.repo).stdout)
 
     def test_registry_and_disk_must_match(self) -> None:
-        write(self.legal / "extra-policy.md", system_header("Extra Policy", "system/legal-document") + "# Extra Policy\n")
+        write(self.legal / "extra-policy.md", system_header("Extra Policy", "system/legal-document", fmt_version("system/legal-document")) + "# Extra Policy\n")
         self.assertIn("registry is missing a row for 'extra-policy.md'", run_check(self.repo).stdout)
         (self.legal / "extra-policy.md").unlink()
         (self.legal / "refund-policy.md").unlink()
@@ -2301,7 +2301,8 @@ class LegalDocumentTests(unittest.TestCase):
 
     def test_document_header_format_and_keys(self) -> None:
         self.edit(self.legal / "refund-policy.md", "format: system/legal-document", "format: system/product")
-        self.edit(self.legal / "support-policy.md", "format_version: 1\n", "format_version: 1\nstatus: Draft\n")
+        version = fmt_version("system/legal-document")
+        self.edit(self.legal / "support-policy.md", f"format_version: {version}\n", f"format_version: {version}\nstatus: Draft\n")
         out = run_check(self.repo).stdout
         self.assertIn("ERROR system/legal/refund-policy.md: header format must be 'system/legal-document'", out)
         self.assertIn("ERROR system/legal/support-policy.md: header keys must be", out)
@@ -2347,6 +2348,26 @@ class LegalDocumentTests(unittest.TestCase):
         self.assertNotIn("None while a legal document is Approved", run_check(self.repo).stdout)
         self.approve("support-policy.md")
         self.assertIn("WARN  system/organization.md -> ## Support Email: None while a legal document is Approved", run_check(self.repo).stdout)
+
+    def test_publications_log_is_checked(self) -> None:
+        log = self.legal / "publications.md"
+        self.edit(log, "# Releases\nNone", "# Releases\n| Release | Published | Index URL | Commit |\n| --- | --- | --- | --- |\n| 1 | 2026-12-10 | https://example.com/trust/v1/ | abc1234 |\n| 3 | 2026-12-09 | https://example.com/trust/v2/ | XYZ |")
+        out = run_check(self.repo).stdout
+        self.assertIn("releases must be numbered 1, 2, 3, ... in order (expected 2)", out)
+        self.assertIn("is earlier than the release before it", out)
+        self.assertIn("Index URL must be https://<Public Domain>/trust/v3/", out)
+        self.assertIn("Commit must be a 7 to 40 character lowercase hex hash", out)
+
+    def test_publications_index_url_uses_the_public_domain(self) -> None:
+        self.edit(self.org, "## Public Domain\nNone", "## Public Domain\nexample.com")
+        self.edit(self.legal / "publications.md", "# Releases\nNone", "# Releases\n| Release | Published | Index URL | Commit |\n| --- | --- | --- | --- |\n| 1 | 2026-12-10 | https://other.org/trust/v1/ | abc1234 |")
+        self.assertIn("Index URL host 'other.org' is not the Public Domain 'example.com'", run_check(self.repo).stdout)
+
+    def test_publications_log_is_required_and_not_a_legal_document(self) -> None:
+        result = run_check(self.repo)
+        self.assertNotIn("registry is missing a row for 'publications.md'", result.stdout)
+        (self.legal / "publications.md").unlink()
+        self.assertIn("missing Trust Center publications log", run_check(self.repo).stdout)
 
     def test_organization_record_is_required(self) -> None:
         self.org.unlink()

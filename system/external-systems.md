@@ -4,7 +4,7 @@ format: system/external-systems
 format_version: 5
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-09
+updated: 2026-12-10
 updated_by: springer@1to100.com
 ---
 
@@ -261,6 +261,65 @@ None
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
 | Accept the organization invitation, confirm access to this repository and the Client Issues project, and watch issues labelled with the user's role. | All | The repository and project open, and notifications are on. | — |
+
+## Owner
+None
+
+# wordpress
+## Display Name
+WordPress
+
+## Category
+Other
+
+## Status
+Planned
+
+## Purpose
+The organization's public website and the home of its Trust Center at `https://<Public Domain>/trust/`. `update-legal-documents` publishes the standard legal documents there as numbered releases, so order forms can cite them by a simple URL.
+
+## Coordination Guidance
+- Publish legal documents: only `update-legal-documents` in `publish` mode, through `scripts/publish-trust-center.py`, after the operator's explicit yes for that run. Never edit a Trust Center page by hand or through any other tool.
+- The repository is the source of truth: the text lives in `system/legal/`, and the site shows a published copy. A change starts in the repository and reaches the site only as a new release.
+- A release page (`/trust/vN/` and the pages under it) is created once and never changed. The current pages (`/trust/`, `/trust/<slug>/`, and `/trust/releases/`) are updated on each release.
+- The rest of the website is out of scope for agents.
+
+## Data Mapping
+### Repository to WordPress
+| Repository source | WordPress page | Translation |
+| --- | --- | --- |
+| `system/legal-document` document with registry Publish `yes`, in release N | Page with slug `<slug>` under the page `vN`, which sits under the top-level page `trust` | Title: the document's first heading with placeholders filled. Content: the Trust Center menu, then the body converted from Markdown to HTML with placeholders filled from `system/organization` and links pointed at the current addresses, then a "Release N. Effective <date>." line. |
+| The same document, current release | Page with slug `<slug>` under `trust` | The same content; updated on each release. |
+| Release N (a `system/legal-publications` `# Releases` row) | Page with slug `vN` under `trust` | An index of the release's documents with the release number and effective date. |
+| All `# Releases` rows | Page with slug `releases` under `trust` | A list of every release, newest first, each linking its index. |
+| The current release | The top-level page `trust` | An index of the current version of every published document and a link to the releases page. |
+| `system/organization` field values | Text inside every page | Each bracketed placeholder is replaced by its value. |
+
+### WordPress to repository
+| WordPress concept | Repository destination | Translation |
+| --- | --- | --- |
+| A successful live publish of release N | A new `# Releases` row in `system/legal/publications.md` | Release N, the publish date, `https://<Public Domain>/trust/vN/`, and the repository commit it was built from. |
+
+### Identity and links
+A page is identified by its slug and its parent page. The release number in `system/legal/publications.md` ties a release to its `vN` page; the document slug ties a registry row to its pages.
+
+### Authority and timing
+The repository wins for every mapped concept. The mapping is applied only when `update-legal-documents` runs `publish` and the operator says yes.
+
+### Unmapped concepts
+The Guide (registry Publish `no`), registry statuses, and every other page, post, comment, menu, and theme setting on the site.
+
+## System Administration
+- Choose the WordPress site that serves the organization's Public Domain (`system/organization.md`); the Trust Center lives at its `/trust/` path.
+- Create a top-level page with the slug `trust`. The publish script updates its content and creates every Trust Center page beneath it.
+- Create a WordPress user for publishing with a role that can create and edit pages, and create an Application Password for it in that user's profile.
+- The System Administrator who publishes keeps the site address, that user name, and the Application Password in their own environment as `WORDPRESS_SITE`, `WORDPRESS_USER`, and `WORDPRESS_APP_PASSWORD`, for example in their shell profile or keychain. They are never written into this repository, a skill, a chat, or a log.
+
+## User Connection
+None
+
+## User Setup
+None
 
 ## Owner
 None

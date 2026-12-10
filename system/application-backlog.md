@@ -2105,7 +2105,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-10
 ## Request
@@ -2152,15 +2152,19 @@ Waits on APP-0030. It becomes urgent before the first order form is sent to a re
 ### Open Points
 None
 ## Refined Requirement
-None
+update-legal-documents gains a publish mode that publishes every Publish yes document as Trust Center release N on the organization's WordPress site through a new standard-library script, scripts/publish-trust-center.py. Release N is a full, never-edited snapshot at /trust/vN/<slug>/ with an index at /trust/vN/; /trust/<slug>/ and the /trust/ index always show the current release; /trust/releases/ lists every release; every page carries the Trust Center menu of its set and a link to its index. Placeholders are filled from system/organization.md, and Trust Center references and relative .md links point to the current URLs. The effective date shown is the publish date. The script refuses while a Publish yes document is Draft, while a placeholder value it needs is None, or when release N already exists. A --dry-run renders the release locally with no network for the playback and tests; the live run needs the operator's explicit yes and reads the site and credentials only from WORDPRESS_SITE, WORDPRESS_USER, and WORDPRESS_APP_PASSWORD. The release log is system/legal/publications.md (new format system/legal-publications: # Releases and # Product Pages). system/external-systems.md gains a # wordpress record (Category Other, Status Planned).
 ## Acceptance Criteria
-None
+- A dry run against the ported set, with organization values filled and every document Approved, writes /trust/, /trust/releases/, /trust/v1/, /trust/v1/<slug>/, and /trust/<slug>/ pages with placeholders filled, links to current URLs, and the menu on every page; the Guide is not published.
+- The script refuses with a Draft published document, a None placeholder value it needs, or an existing release.
+- Against a fake WordPress server, release 1 creates every page; a second publish creates release 2, leaves release 1's pages untouched, and updates the current pages; publications.md gains a row per release.
+- No credential is read from anywhere but the environment, and none is printed.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). New format system/legal-publications and system/legal/publications.md; system/legal-document to version 2 naming publications.md and the URL scheme, with the eight documents migrated; system/external-systems.md # wordpress record; system/AGENTS.md and system/legal/README.md; update-legal-documents publish mode and its README row; new scripts/publish-trust-center.py with a built-in Markdown converter, dry run, and WordPress REST client; check.py lints publications.md and skips it in the legal registry; scripts/README.md, tests (converter, refusals, dry run, fake WordPress server), and docs/build-any-ai-application.md.
 ## Dependencies
 - APP-0030
 ## Resolution
-None
+Done 2026-12-10. update-legal-documents gains a publish mode: a dry run builds every page locally, the operator gets a playback and gives an explicit yes, and the live run publishes through the new standard-library scripts/publish-trust-center.py. That script builds Trust Center release N at /trust/vN/<slug>/ with an index at /trust/vN/, updates /trust/, /trust/<slug>/, and /trust/releases/, puts the Trust Center menu on every page, fills placeholders from system/organization.md, and points references and links at the current URLs. It refuses a Draft published document, a needed None organization value, uncommitted legal changes, a non-https site, or an existing release; it reads credentials only from the environment and never prints them; and it appends the release row to the new system/legal/publications.md (format system/legal-publications). system/legal-document moves to version 2, and the eight documents are migrated. system/external-systems.md gains a # wordpress record (Category Other, Planned). Changed: formats/README.md, formats/system/legal-document.md, formats/system/legal-publications.md (new); system/legal/ (README.md, publications.md (new), eight document headers), system/external-systems.md, system/AGENTS.md; .agents/skills/update-legal-documents/SKILL.md, .agents/skills/setup-application/SKILL.md, .agents/skills/README.md; scripts/publish-trust-center.py (new), scripts/check.py, scripts/README.md, scripts/tests/test_check.py, scripts/tests/test_publish_trust_center.py (new, with a local fake WordPress server); docs/build-any-ai-application.md. The fresh-context review kept #anchors on rewritten links, required https except on localhost, reported network errors cleanly, listed the pages written on a partial failure, and added tests and skill entry checks. No live WordPress site was contacted.
 
 # APP-0032
 ## Title

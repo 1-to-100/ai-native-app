@@ -381,7 +381,7 @@ system/                     Application-wide shared records
   external-systems.md       External systems and how agents should coordinate with them
   products/                 The optional product catalog, one file per product (retired products move to archive/products/)
   organization.md           The operating organization's identity: legal name, entity type, domain, notice addresses (the legal documents' placeholders)
-  legal/                    The standard legal document set (Master Subscription Agreement, its policies, and a guide), with a status registry in README.md
+  legal/                    The standard legal document set (Master Subscription Agreement, its policies, and a guide), with a status registry in README.md and the Trust Center release log in publications.md
   application-backlog.md    Application changes held for later implementation
   source-backlog-reviews.md Reviews of another application's backlog and the verdict on each row
   management-checklist.md   Log of completed management reviews
@@ -408,7 +408,7 @@ archive/                    Retired client folders and retired catalog items (no
   review-question-journal/  Skill: turn journaled questions into process or prompting changes
   review-source-backlog/    Skill: review another application's backlog and adopt useful items
   upgrade-app/              Skill: bring this repository up to the current template paradigm
-  update-legal-documents/   Skill: set the organization's details and change or approve the standard legal documents
+  update-legal-documents/   Skill: set the organization's details, change or approve the standard legal documents, and publish them to the Trust Center
 scripts/                    Deterministic verification and environment setup programs
   README.md                 Inventory of scripts and when to run them
   AGENTS.md                 Rules for scripts/
@@ -416,6 +416,7 @@ scripts/                    Deterministic verification and environment setup pro
   setup-scripts.py          Configures and checks skill exposure for Claude, OpenAI, or Gemini
   sync-github.py            One-way sync of process runs and backlog rows to GitHub issues (run by .github/workflows/sync-github.yml)
   client-issues.py          The only way skills open, list, update, close, and remind on client issues in GitHub
+  publish-trust-center.py   Publishes the approved legal documents as a numbered Trust Center release on the organization's WordPress site
   reset-practice-clients.py Restores the fictional practice clients (clients/practice-*) and their local issue store
   practice-issues/          Issue seeds for the practice clients' local store (never GitHub)
   tests/                    Regression tests for the scripts; not an inventoried script
