@@ -2378,6 +2378,11 @@ class LegalDocumentTests(unittest.TestCase):
         self.org = self.repo / "system" / "organization.md"
         # Each test sets the statuses it needs, whatever the repository's own set has been approved to.
         self.readme.write_text(self.readme.read_text(encoding="utf-8").replace("| Approved |", "| Draft |"), encoding="utf-8")
+        # ...and starts from an empty organization record, whatever values the repository holds.
+        org = self.org.read_text(encoding="utf-8")
+        head, _, body = org.partition("# Operating Entity\n")
+        body = re.sub(r"(## [^\n]+\n)[^\n#][^\n]*\n", r"\1None\n", body)
+        self.org.write_text(head + "# Operating Entity\n" + body, encoding="utf-8")
 
     def tearDown(self) -> None:
         self.temp.cleanup()

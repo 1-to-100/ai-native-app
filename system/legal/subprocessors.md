@@ -21,7 +21,13 @@ The list that applies is always the current one published at the address above. 
 
 For each Subprocessor this list states its name, its purpose, its processing locations, the categories of data it Processes, and the transfer mechanism that applies where Customer Personal Data leaves the EEA, the UK, or Switzerland.
 
-None
+| Subprocessor | Purpose | Processing Location(s) | Categories of Data Processed | Transfer Mechanism |
+| :---- | :---- | :---- | :---- | :---- |
+| Google LLC | Email, calendar, video meetings and notes, file storage, and electronic signature (Google Workspace) | United States | Customer contact details, correspondence, meeting notes and recordings, documents, signed order forms | SCCs |
+| GitHub, Inc. | Source code control and work tracking | United States | Customer names and business details in work items | SCCs |
+| Slack Technologies, LLC | Internal coordination and channels shared with customers | United States | Customer contact details and message content | SCCs |
+| Anthropic, PBC | AI processing for the agents that do customer work | United States | Customer data the agents read or produce | SCCs |
+| Automattic Inc. | Hosting of the public website and Trust Center | United States | None (public pages only) | None |
 
 ## 3. Changes to this List
 

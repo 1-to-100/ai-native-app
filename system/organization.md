@@ -10,28 +10,28 @@ updated_by: springer@1to100.com
 
 # Operating Entity
 ## Operating Entity Name
-None
+Graviten, Inc.
 
 ## Operating Entity Type
-None
+corporation
 
 ## Formation Jurisdiction
-None
+Delaware
 
 ## Public Domain
-None
+graviten.ai
 
 ## Legal Email
-None
+legal@graviten.ai
 
 ## Support Email
-None
+support@graviten.ai
 
 ## Security Email
-None
+security@graviten.ai
 
 ## Billing Email
-None
+billing@graviten.ai
 
 ## Support Time Zone
-None
+America/Los_Angeles

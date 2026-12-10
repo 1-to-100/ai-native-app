@@ -11,5 +11,5 @@ The organization's standard legal document set, each document governed by `forma
 | [refund-policy.md](refund-policy.md) | Refund Policy | Policy | yes | 4 | Approved |
 | [support-policy.md](support-policy.md) | Support Policy | Policy | yes | 5 | Approved |
 | [api-and-usage-policy.md](api-and-usage-policy.md) | API and Usage Policy | Policy | yes | 6 | Approved |
-| [subprocessors.md](subprocessors.md) | Subprocessors | Policy | yes | 7 | Draft |
+| [subprocessors.md](subprocessors.md) | Subprocessors | Policy | yes | 7 | Approved |
 | [master-subscription-agreement-guide.md](master-subscription-agreement-guide.md) | Guide to the Master Subscription Agreement | Guide | no | 8 | Approved |

@@ -36,7 +36,7 @@ The default system for email. Agents send, reply to, and forward client and inte
 None
 
 ## System Administration
-None
+- Create the four role addresses as Google Groups in Google Workspace: legal@graviten.ai, support@graviten.ai, security@graviten.ai, and billing@graviten.ai. Each one delivers to the people who handle that work. These are the addresses the published legal documents give customers.
 
 ## User Connection
 None
