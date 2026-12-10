@@ -12,6 +12,7 @@ updated_by: springer@1to100.com
 | # | Date | Application | Rows Read | Rows Offered | Rows Unparsed |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 2026-12-09 | maintenance | 135 | 135 | 0 |
+| 2 | 2026-12-09 | maintenance | 135 | 107 | 0 |
 
 # Dispositions
 | Review | Application | Source Heading | Source Status | Fingerprint | Verdict | Reference |
@@ -151,3 +152,13 @@ updated_by: springer@1to100.com
 | 1 | maintenance | APP-0133 | Done | 630bba641925 | Not Applicable | — |
 | 1 | maintenance | APP-0134 | Proposed | cdb1f2bea0d6 | Not Applicable | — |
 | 1 | maintenance | APP-0135 | Proposed | 189d658252d8 | Defer | — |
+| 2 | maintenance | APP-0060 | Done | 86145aeccf2a | Adopt | APP-0029 |
+| 2 | maintenance | APP-0071 | Proposed | 47ec7dddce31 | Adopt | APP-0028 |
+| 2 | maintenance | APP-0101 | Done | bd80b1858cdb | Adopt | APP-0029 |
+| 2 | maintenance | APP-0105 | Done | c5a93e47de7f | Adopt | APP-0025 |
+| 2 | maintenance | APP-0108 | Ready | 7a7b2f9c444d | Defer | — |
+| 2 | maintenance | APP-0110 | Done | bd0dccf14ca3 | Adopt | APP-0023 |
+| 2 | maintenance | APP-0115 | Done | edf2611f1eb2 | Adopt | APP-0024 |
+| 2 | maintenance | APP-0127 | Done | 95ef7f4cc1b4 | Adopt | APP-0027 |
+| 2 | maintenance | APP-0128 | Done | 8d79686b832b | Adopt | APP-0024 |
+| 2 | maintenance | APP-0135 | Proposed | 189d658252d8 | Adopt | APP-0026 |

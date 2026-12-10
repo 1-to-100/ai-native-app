@@ -1622,3 +1622,405 @@ None
 
 ## Resolution
 Signed order forms are stored only as PDFs in clients/<slug>/order-forms/, as signed, with no Markdown copy and no redaction; contracted-products.md (new clients/contracted-products format, version 1) holds the current and ended product lines, each citing its PDF; the catalog is one file per product (new system/product format, version 1) under system/products/, with retired products moved to archive/products/. Retired: the clients/order-form and system/products-and-services formats. Changed: AGENTS.md (scope wording); formats/clients/decision-log.md (6, Area Contracted Products), client.md (6), formats/system/work-layer.md (4) with system/work-layer.md; formats/README.md; system/products/README.md (new), system/README.md, system/AGENTS.md, system/user-roles.md, system/external-systems.md (google-drive exception); archive/README.md; clients/AGENTS.md, clients/README.md; skills update-contracted-products (new), update-product, setup-client, setup-application, and .agents/skills/README.md; scripts/check.py (product catalog and contracted-products lints, PDF citation, --staged protection of stored PDFs, stale order-form references), scripts/tests/test_check.py, scripts/README.md; docs/build-any-ai-application.md. The overlap review renamed the skill from record-order-form to update-contracted-products (operator approved). The fresh-context review fixed seven wording gaps and added five tests.
+
+# APP-0023
+## Title
+Renewal notices from contracted products, with no amounts
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-09
+## Request
+### Statement
+Tell the client before any auto-renewal and before a line simply ends, from what `contracted-products.md` already records, without ever handling an amount. Source: maintenance's APP-0110.
+### Problem and Trigger
+`contracted-products.md` records each line's Ends, Renewal, and Notice Days. Nothing reads them, so a notice window can pass unseen: a line auto-renews without the client being told, or ends without anyone noticing. This affects every account owner.
+### Desired Outcome
+- `report-client-status` flags each `# Contracted Products` line whose notice deadline (Ends minus Notice Days) falls within the next 30 days or has passed, and each line whose Ends date is within 30 days and does not auto-renew.
+- A new `notice` mode of `update-contracted-products` drafts one Gmail notice to the client in the client's thread, never sent. The notice names the line, its Ends date, and what happens next (renews or ends). It records the draft with an open `Client Ask` whose Due is the notice deadline.
+- How to check: give a test client an Auto-Renew line inside its window and an expiring line. Run `report-client-status` and see both flagged. Run the `notice` mode and see the draft and the ask.
+### In Scope
+- The two flags in `report-client-status`.
+- The `notice` mode and its Client Ask.
+- A note in `formats/clients/contracted-products.md` that fees and terms change only through a newly signed order form.
+### Out of Scope
+- A billing calendar or any email to finance.
+- Prepaid balances.
+- Invoicing, collections, and amounts of any kind.
+- Approval of third-party costs.
+- Sending any notice.
+### Mechanisms and Records Affected
+- `.agents/skills/report-client-status/SKILL.md` and `.agents/skills/update-contracted-products/SKILL.md`, with the `.agents/skills/README.md` row.
+- `formats/clients/contracted-products.md` (a wording change with a version bump).
+- `docs/build-any-ai-application.md`.
+### Constraints
+- No amount appears in a draft, an issue, or a report flag.
+- Client isolation holds.
+- `update-contracted-products` stays the only writer of `contracted-products.md`, and the `notice` mode writes nothing to it.
+### Why Held
+No clients have signed order forms yet. It becomes urgent with the first renewal window.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+None
+## Resolution
+None
+
+# APP-0024
+## Title
+process-meeting-notes: a follow-up draft and routed outcomes after any call, for every role
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-09
+## Request
+### Statement
+After a client or external call, find the meeting, read its Meet transcript (or the Meet notes, or a pasted transcript), draft an organized follow-up in Gmail, and route what was decided or asked. Any role can use it. Source: maintenance's APP-0115 and APP-0128.
+### Problem and Trigger
+Calls end with no standard follow-up. Their decisions and asks reach the repository only if someone remembers to log them. Meet guidance says a decision that exists only in a transcript does not exist, but no skill carries one out of the call. This affects every role that talks to clients.
+### Desired Outcome
+- A new skill, `process-meeting-notes`, with roles `system-administrator`, `sales`, and `customer-success-manager` (every role the template ships).
+- It finds the completed meeting on the user's Google Calendar (the one the user names, or the latest call with an external attendee) and shows it in one line for confirmation.
+- It reads the Meet transcript Google Doc. If there is none, it reads the Meet (Gemini) notes, marked as notes rather than the client's words. If there is neither, it asks for a paste.
+- It drafts one follow-up in the existing Gmail thread, filed under the client's label, with these parts: an opener, What we heard, Where we landed, Next steps (each with an owner and a date), and the close. It is never sent.
+- For a call with an assigned client, it hands asks, gaps, and client issues to `review-open-issues` `log` mode, and proposes decision rows that pass the significance test. A call with no client gets only the follow-up draft.
+- Transcripts and notes are linked, never copied, into the repository.
+- How to check: after a recorded test call, the skill names the call, drafts the follow-up, and lists the routed items. With the transcript removed it uses the notes. With neither, it asks for a paste.
+### In Scope
+- The new skill (on demand), its fallbacks, the follow-up format, and the hand-off to `review-open-issues`.
+- Its `.agents/skills/README.md` row.
+### Out of Scope
+- A scheduled or watching mode.
+- Storing transcripts or recordings in the repository.
+- Calls recorded outside Google Meet.
+- Sending the draft.
+### Mechanisms and Records Affected
+- The new `.agents/skills/process-meeting-notes/SKILL.md`, `.agents/skills/README.md`, and a run of `scripts/setup-scripts.py`.
+- `docs/build-any-ai-application.md`.
+- No format change.
+### Constraints
+- It reads only the user's own calendar and only folders for the user's own assigned clients.
+- Every decision row passes the decision-log significance test.
+- Client isolation holds.
+- No contact detail goes into an issue.
+- The overlap review found that `review-open-issues` `log` covers the routing but not every role or non-client calls, so a new skill hands off to it rather than repeating it.
+### Why Held
+No users or clients yet. It becomes urgent with the first client call.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+None
+## Resolution
+None
+
+# APP-0025
+## Title
+Client deliverables as PDFs in the client's Drive, in YYYY-MM month folders
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-09
+## Request
+### Statement
+Anything built to deliver to a client is built natively, exported as a PDF to the client's own Drive folder, and sent from a Gmail draft as an attachment or a Drive share. Every month subfolder, in the repository and in Drive, is named `YYYY-MM`. Source: maintenance's APP-0105.
+### Problem and Trigger
+There is no rule for how a client deliverable leaves the system, so a Claude artifact or a chat answer can end up being the delivery, and month folders get named ad hoc. This affects everyone who sends a client a report or deck.
+### Desired Outcome
+- A client delivery rule in root `AGENTS.md`: a client deliverable is a PDF in the client's Drive folder, sent through a Gmail draft and never by the agent. A Claude artifact is a working view, never the delivery itself.
+- A month folder rule: every month subfolder is named `YYYY-MM`.
+- The `google-drive` guidance in `system/external-systems.md` gives the client folder layout: `Reports/YYYY-MM/`, `Presentations/YYYY-MM/`, and `Order Forms/`.
+- `report-client-status` offers to export its report as a PDF to `Reports/YYYY-MM/` with a Gmail draft.
+- How to check: read both rules in `AGENTS.md` and the Drive guidance. Run `report-client-status` for a test client and accept the export: the PDF lands in `Reports/YYYY-MM/` and the draft attaches or links it.
+### In Scope
+- The two rules.
+- The Drive layout.
+- The `report-client-status` export.
+### Out of Scope
+- Moving or renaming existing Drive files.
+- Sending anything.
+- Deliverables of processes an application adds later, which follow the rule when they are built.
+### Mechanisms and Records Affected
+- Root `AGENTS.md` (version bump).
+- `system/external-systems.md` (`google-drive`).
+- `.agents/skills/report-client-status/SKILL.md` with its README row.
+- `docs/build-any-ai-application.md`.
+### Constraints
+- The agent never sends.
+- One client's Drive folder never holds another client's file.
+- `report-client-status` still never changes a governed file.
+### Why Held
+No clients yet.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+None
+## Resolution
+None
+
+# APP-0026
+## Title
+report-product-catalog: the product catalog as a browsable internal page
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-09
+## Request
+### Statement
+Render the product catalog as an internal page people can browse: an overview plus one page per product, rebuilt from `system/products/` on each run and republished at one stable URL. Source: maintenance's APP-0135.
+### Problem and Trigger
+The catalog is one Markdown file per product. Nobody outside the repository can browse it, compare products, or link a colleague to one product's page. This affects Sales and anyone answering "what do we sell?".
+### Desired Outcome
+- A new read-only skill, `report-product-catalog` (roles `system-administrator`, `sales`, `customer-success-manager`), that builds a private Claude artifact from `system/products/*.md`. It has:
+  - a "How the catalog works" page;
+  - a Catalog At A Glance list linking every Active product;
+  - one page per product with every format field, internal notes marked internal;
+  - left navigation and breadcrumbs.
+- Each run republishes the same artifact, and its URL is recorded in `system/products/README.md`. `update-product` offers to republish after a change.
+- How to check: change a product through `update-product`, accept the republish, open its page, and see the change, with every figure matching the file.
+### In Scope
+- The skill, the page structure, the stable URL, and the `update-product` offer.
+### Out of Scope
+- Client-facing catalogs or proposals.
+- Editing products.
+- Client prices or facts.
+- A scheduled run.
+- A checked-in generator script.
+- A PDF export.
+### Mechanisms and Records Affected
+- The new `.agents/skills/report-product-catalog/SKILL.md`, `.agents/skills/README.md`, and `scripts/setup-scripts.py`.
+- `.agents/skills/update-product/SKILL.md`.
+- `system/products/README.md` (the URL line).
+- `docs/build-any-ai-application.md`.
+### Constraints
+- Read-only on the catalog.
+- The artifact stays private to the owner until a person shares it.
+- No client data.
+- Retired products in `archive/products/` are left out.
+### Why Held
+The catalog is empty in the template. It becomes urgent with the first products.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+None
+## Resolution
+None
+
+# APP-0027
+## Title
+Booking links in client email: the right length offered, and a Book time footer
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-09
+## Request
+### Statement
+Every skill that offers a meeting picks 15, 30, or 60 minutes for the moment and links that booking page. Every Gmail draft the system writes to someone outside the organization ends with "Book time: 15 | 30 | Hour", linked to the sender's booking pages. Source: maintenance's APP-0127. This reverses the email-footer exclusion in APP-0021's Out of Scope, as the operator decided on 2026-12-09.
+### Problem and Trigger
+APP-0021 records each user's three booking links, but no draft uses them, so clients still trade times by email. This affects every external email the system drafts.
+### Desired Outcome
+- The `gmail` guidance in `system/external-systems.md` holds the footer rule:
+  - the footer is the last line after the sign-off, each label linked to the sender's `## Booking Links`, with a plain-text alternative;
+  - a length with no link is left out, and there is no footer when the sender has none;
+  - internal email and drafts written for the client to send get no footer.
+- Each skill that drafts external email follows it: `update-client-owner`, `update-client-engagement`, `process-meeting-notes`, the order form skill, and the renewal `notice` mode. A skill that offers a meeting states the length it chose and why, and the user can switch it.
+- `system/external-systems.md` `gmail` gains a User Setup step (Roles `sales`, `customer-success-manager`): put the same line in the Gmail signature.
+- How to check: a draft from `update-client-engagement` ends with the footer, and `setup-my-account` lists the signature step.
+### In Scope
+- The footer rule, the length choice, the skills that draft external email, and the User Setup step.
+### Out of Scope
+- Creating or storing booking links (APP-0021).
+- Internal email.
+- Client calendars.
+- Sending any draft.
+### Mechanisms and Records Affected
+- `system/external-systems.md` (`gmail` guidance and User Setup).
+- The SKILL.md of each skill that drafts external email.
+- `docs/build-any-ai-application.md`.
+### Constraints
+- Only the sender's own links.
+- A booking link is never a credential.
+- No change to the users format.
+### Why Held
+No users have booking links yet.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+- APP-0021
+- APP-0023
+- APP-0024
+- APP-0029
+## Resolution
+None
+
+# APP-0028
+## Title
+Price options and a price floor on each product
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-09
+## Request
+### Statement
+Each product can carry a short menu of approved price options and one floor. A price below the floor needs written approval from a named role, recorded as a decision. Source: maintenance's APP-0071.
+### Problem and Trigger
+A product has one Standard Price. Some deals need a concession, and nothing says which prices are pre-approved or how low Sales may go, so concessions are improvised. This affects Sales and anyone drafting an order form.
+### Desired Outcome
+- `formats/system/product.md` (a version bump) adds three fields after `## Standard Price`:
+  - `## Price Options`: `None`, or a table `Label | Price` using the Standard Price syntax;
+  - `## Price Floor`: one price line, or `None`;
+  - `## Floor Approver`: an Active role slug, or `None`.
+- `update-product` interviews for these fields. `check.py` validates them: options at or above the floor, and an approver whenever there is a floor.
+- The order form skill (APP-0029) offers the options. It accepts a price at or above the floor with a decision row (Area `Contracted Products`). It refuses a price below the floor until the Floor Approver role approves it, recorded as a decision row naming that approval.
+- How to check: give a test product options and a floor. Draft an order form at an option and below the floor, and see the second refused until approved.
+### In Scope
+- The three fields, their checks and tests, the `update-product` interview, and the approval path.
+### Out of Scope
+- Changing signed order forms.
+- Discount schedules or term-based pricing.
+- Any client price in the catalog.
+### Mechanisms and Records Affected
+- `formats/system/product.md` (version bump).
+- `system/products/` (no products to migrate in the template).
+- `.agents/skills/update-product/SKILL.md`.
+- `scripts/check.py`, its tests, and `scripts/README.md`.
+- `docs/build-any-ai-application.md`.
+### Constraints
+- The catalog holds list prices only.
+- A concession is always a decision row.
+- No client fact goes into `system/`.
+### Why Held
+The catalog is empty in the template.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+None
+## Resolution
+None
+
+# APP-0029
+## Title
+setup-order-form: draft an order form, export it to Drive, and send it for Google eSignature, as the application standard
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-09
+## Request
+### Statement
+Make drafting an order form and sending it for signature an application-standard skill, for a new sale, a renewal, or a change order. It settles the lines with the operator from the catalog, builds the form from a governed template, exports a PDF to the client's Drive `Order Forms/` folder, walks the user through Google Docs eSignature, and tracks the signature until `update-contracted-products` records the signed PDF. Source: maintenance's APP-0060 and APP-0101.
+### Problem and Trigger
+The system records a signed order form (`update-contracted-products`) but has no standard way to produce one. Forms are built by hand, prices drift from the catalog, and a sent form is tracked by memory. This affects Sales and every account owner.
+### Desired Outcome
+- A new skill, `setup-order-form` (roles `sales`, `customer-success-manager`), for an existing client folder (a new client runs `setup-client` first).
+- It settles each line with the operator: a catalog product, quantity, frequency, start date, and unit price. Each price defaults to the Standard Price or an approved option (APP-0028). Every change is a `decision-log.md` row (Area `Contracted Products`), and a price below the floor waits for the Floor Approver.
+- It builds the form from a new governed layout contract, `formats/external/order-form.md`:
+  - the parties and signatory;
+  - the lines with totals worked out with the operator;
+  - an optional terms reference set at `setup-application`;
+  - each product's Specification and Deliverables as a Services Description appendix.
+  The form is a private Claude artifact and is never stored in the repository.
+- On the operator's word, it exports `Order Forms/<YYYY-MM-DD>-<name>.pdf` to the client's Drive. It walks the user through placing the eSignature fields and sending the request from Google (the agent never sends). It drafts the cover email in Gmail.
+- It tracks the signature as a `Client Ask` whose Due is the offer's expiry and whose Default is "the offer lapses".
+- When the signed PDF returns, `update-contracted-products` stores and translates it and closes the ask.
+- How to check: draft a form for a test client, change a price (see the decision row), export it (see the PDF path), and see the Client Ask. Then run `update-contracted-products` on a signed copy and see the ask closed.
+### In Scope
+- The skill, the external layout contract, and the price gate (with APP-0028).
+- The Drive export, the eSignature walkthrough, the cover email, and the Client Ask tracking.
+- `update-contracted-products` closing the ask.
+- `google-docs-esignature` and `google-drive` guidance naming this route as the standard.
+### Out of Scope
+- The MSA or master terms themselves, and their legal review.
+- Prospects without a client folder.
+- Connecting to billing or accounting systems.
+- Sending anything.
+- Storing unsigned drafts in the repository.
+### Mechanisms and Records Affected
+- New `formats/external/order-form.md` and `formats/README.md`.
+- New `.agents/skills/setup-order-form/SKILL.md`, `.agents/skills/README.md`, and `scripts/setup-scripts.py`.
+- `.agents/skills/update-contracted-products/SKILL.md`.
+- `system/external-systems.md` (`google-docs-esignature`, `google-drive`).
+- `scripts/check.py` and its tests if the external format needs checks.
+- `docs/build-any-ai-application.md`.
+### Constraints
+- The signed PDF stays the only stored form, and unsigned drafts are never stored (`formats/clients/contracted-products.md`).
+- The agent never sends a form, a request, or an email.
+- No payment detail appears.
+- Client isolation holds.
+- The overlap review found that `update-contracted-products` explicitly excludes drafting, so this is a new skill that hands off to it.
+### Why Held
+None. The operator made it the application standard on 2026-12-09.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+- APP-0028
+## Resolution
+None
