@@ -140,6 +140,15 @@ per month
 ## Standard Price
 1500.00 USD Monthly
 
+## Price Options
+None
+
+## Price Floor
+None
+
+## Floor Approver
+None
+
 ## Deliverables
 | Item | Frequency | Quantity | Definition |
 | --- | --- | --- | --- |
@@ -1470,6 +1479,90 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         path.write_text(path.read_text(encoding="utf-8").replace("| Weekly |", "| Fortnightly |"), encoding="utf-8")
         self.assertIn("'Fortnightly' is not a frequency", run_check(self.repo).stdout)
+
+    PRICE_GATE = (
+        "## Price Options\n| Label | Price |\n| --- | --- |\n| Annual prepay | 1350.00 USD Monthly |\n\n"
+        "## Price Floor\n1200.00 USD Monthly\n\n## Floor Approver\nsales"
+    )
+    NO_PRICE_GATE = "## Price Options\nNone\n\n## Price Floor\nNone\n\n## Floor Approver\nNone"
+
+    def _price_gate_errors(self, *changes: tuple[str, str]) -> str:
+        """Add a product with options and a floor, apply the changes to its body, and return check.py's output."""
+        populate(self.repo)
+        body = PRODUCT_BODY.replace(self.NO_PRICE_GATE, self.PRICE_GATE)
+        for old, new in changes:
+            self.assertIn(old, body)
+            body = body.replace(old, new)
+        self._add_product(body)
+        return run_check(self.repo).stdout
+
+    def test_price_options_and_floor_pass(self) -> None:
+        populate(self.repo)
+        self._add_product(PRODUCT_BODY.replace(self.NO_PRICE_GATE, self.PRICE_GATE))
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("## Price", result.stdout)
+        self.assertNotIn("## Floor Approver", result.stdout)
+
+    def test_price_option_below_the_floor_is_an_error(self) -> None:
+        out = self._price_gate_errors(("| Annual prepay | 1350.00 USD Monthly |", "| Annual prepay | 1199.99 USD Monthly |"))
+        self.assertIn("## Price Floor: option 'Annual prepay' (1199.99 USD Monthly) is below the floor '1200.00 USD Monthly'", out)
+
+    def test_price_option_at_the_floor_passes(self) -> None:
+        out = self._price_gate_errors(("| Annual prepay | 1350.00 USD Monthly |", "| Annual prepay | 1200.00 USD Monthly |"))
+        self.assertNotIn("below the floor", out)
+
+    def test_price_currency_mismatch_is_an_error(self) -> None:
+        out = self._price_gate_errors(("| Annual prepay | 1350.00 USD Monthly |", "| Annual prepay | 1350.00 EUR Monthly |"))
+        self.assertIn("## Price Floor: the options, the floor, and the Standard Price must share one currency and Frequency, got EUR Monthly, USD Monthly", out)
+
+    def test_price_frequency_mismatch_is_an_error(self) -> None:
+        out = self._price_gate_errors(("## Price Floor\n1200.00 USD Monthly", "## Price Floor\n1200.00 USD Annual"))
+        self.assertIn("must share one currency and Frequency, got USD Annual, USD Monthly", out)
+
+    def test_price_floor_without_an_approver_is_an_error(self) -> None:
+        out = self._price_gate_errors(("## Floor Approver\nsales", "## Floor Approver\nNone"))
+        self.assertIn("## Floor Approver: is required when there is a Price Floor", out)
+
+    def test_floor_approver_without_a_floor_is_an_error(self) -> None:
+        out = self._price_gate_errors(("## Price Floor\n1200.00 USD Monthly", "## Price Floor\nNone"))
+        self.assertIn("## Floor Approver: 'sales' must be None when there is no Price Floor", out)
+
+    def test_floor_approver_that_is_retired_is_an_error(self) -> None:
+        populate(self.repo)
+        roles = self.repo / "system" / "user-roles.md"
+        roles.write_text(roles.read_text(encoding="utf-8") + "\n# pricing-desk\n## Display Name\nPricing Desk\n## Purpose\nFixture role.\n## Core Tasks\nFixture work.\n## Processes\nNone\n## Status\nRetired\n", encoding="utf-8")
+        self._add_product(PRODUCT_BODY.replace(self.NO_PRICE_GATE, self.PRICE_GATE.replace("## Floor Approver\nsales", "## Floor Approver\npricing-desk")))
+        self.assertIn("## Floor Approver: 'pricing-desk' is not an Active role in system/user-roles.md", run_check(self.repo).stdout)
+
+    def test_floor_approver_that_is_unknown_is_an_error(self) -> None:
+        out = self._price_gate_errors(("## Floor Approver\nsales", "## Floor Approver\ncfo"))
+        self.assertIn("## Floor Approver: 'cfo' is not an Active role in system/user-roles.md", out)
+
+    def test_standard_price_below_the_floor_is_an_error(self) -> None:
+        out = self._price_gate_errors(("## Standard Price\n1500.00 USD Monthly", "## Standard Price\n1000.00 USD Monthly"))
+        self.assertIn("## Price Floor: Standard Price (1000.00 USD Monthly) is below the floor '1200.00 USD Monthly'", out)
+
+    def test_placeholder_standard_price_is_not_compared_to_the_floor(self) -> None:
+        out = self._price_gate_errors(("## Standard Price\n1500.00 USD Monthly", "## Standard Price\n1000.00 EUR Monthly (placeholder)"))
+        self.assertNotIn("below the floor", out)
+        self.assertNotIn("must share one currency", out)
+
+    def test_duplicate_price_option_label_is_an_error(self) -> None:
+        out = self._price_gate_errors(("| Annual prepay | 1350.00 USD Monthly |", "| Annual prepay | 1350.00 USD Monthly |\n| Annual prepay | 1400.00 USD Monthly |"))
+        self.assertIn("## Price Options: Label 'Annual prepay' must be present and unique", out)
+
+    def test_placeholder_on_a_price_option_or_floor_is_an_error(self) -> None:
+        out = self._price_gate_errors(
+            ("| Annual prepay | 1350.00 USD Monthly |", "| Annual prepay | 1350.00 USD Monthly (placeholder) |"),
+            ("## Price Floor\n1200.00 USD Monthly", "## Price Floor\n1200.00 USD Monthly (placeholder)"),
+        )
+        self.assertIn("## Price Options: Annual prepay: '1350.00 USD Monthly (placeholder)' must be '<amount> <CODE> <Frequency>' with no placeholder", out)
+        self.assertIn("## Price Floor: '1200.00 USD Monthly (placeholder)' must be '<amount> <CODE> <Frequency>' with no placeholder", out)
+
+    def test_malformed_price_option_is_an_error(self) -> None:
+        out = self._price_gate_errors(("| Annual prepay | 1350.00 USD Monthly |", "| Annual prepay | 1,350 USD Monthly |"))
+        self.assertIn("## Price Options: Annual prepay: '1,350 USD Monthly' must be", out)
 
     def test_product_slug_title_and_inventory_are_checked(self) -> None:
         populate(self.repo)

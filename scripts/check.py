@@ -130,6 +130,9 @@ PRODUCT_FIELDS = [
     "Pricing Model",
     "Pricing Unit",
     "Standard Price",
+    "Price Options",
+    "Price Floor",
+    "Floor Approver",
     "Deliverables",
     "Client Responsibilities",
     "Service Limits",
@@ -138,6 +141,7 @@ PRODUCT_FIELDS = [
     "Internal Notes",
 ]
 DELIVERABLE_COLUMNS = ["Item", "Frequency", "Quantity", "Definition"]
+PRICE_OPTION_COLUMNS = ["Label", "Price"]
 CONTRACTED_SECTIONS = ["Contracted Products", "Ended Products", "Notes"]
 CONTRACTED_COLUMNS = [
     "Product",
@@ -1381,6 +1385,51 @@ def catalog_names() -> tuple[set[str], set[str]]:
     return active, retired
 
 
+def lint_price_gate(got: dict[str, str], standard, roles: dict[str, str], findings: list[str], where: str) -> None:
+    """Price Options, Price Floor, and Floor Approver: syntax, one currency and Frequency, nothing below the floor."""
+
+    def parse(value: str, label: str):
+        match = STANDARD_PRICE_RE.match(value)
+        if not match or match.group("placeholder") or match.group("frequency") not in FREQUENCIES:
+            findings.append(f"ERROR {where} -> {label}: {value!r} must be '<amount> <CODE> <Frequency>' with no placeholder")
+            return None
+        amount, currency = value.split(" ")[:2]
+        return float(amount), currency, match.group("frequency")
+
+    prices: list[tuple[str, tuple]] = []
+    if got["Price Options"] != "None":
+        labels: set[str] = set()
+        for label, price in parse_table(got["Price Options"], PRICE_OPTION_COLUMNS, findings, f"{where} -> ## Price Options") or []:
+            if label in labels or not label or label == "None":
+                findings.append(f"ERROR {where} -> ## Price Options: Label {label!r} must be present and unique")
+            labels.add(label)
+            parsed = parse(price, f"## Price Options: {label}")
+            if parsed:
+                prices.append((f"option {label!r} ({price})", parsed))
+    floor = None if got["Price Floor"] == "None" else parse(got["Price Floor"], "## Price Floor")
+    if standard and not standard.group("placeholder") and standard.group("frequency") in FREQUENCIES:
+        amount, currency = got["Standard Price"].split(" ")[:2]
+        prices.append((f"Standard Price ({got['Standard Price']})", (float(amount), currency, standard.group("frequency"))))
+    terms = {(currency, frequency) for _, (_, currency, frequency) in prices}
+    if floor:
+        terms.add((floor[1], floor[2]))
+    if len(terms) > 1:
+        found = ", ".join(sorted(f"{currency} {frequency}" for currency, frequency in terms))
+        findings.append(f"ERROR {where} -> ## Price Floor: the options, the floor, and the Standard Price must share one currency and Frequency, got {found}")
+    elif floor:
+        for what, (amount, _, _) in prices:
+            if amount < floor[0]:
+                findings.append(f"ERROR {where} -> ## Price Floor: {what} is below the floor {got['Price Floor']!r}")
+    approver = got["Floor Approver"]
+    if got["Price Floor"] != "None":
+        if approver == "None":
+            findings.append(f"ERROR {where} -> ## Floor Approver: is required when there is a Price Floor")
+        elif roles.get(approver) != "Active":
+            findings.append(f"ERROR {where} -> ## Floor Approver: {approver!r} is not an Active role in system/user-roles.md")
+    elif approver != "None":
+        findings.append(f"ERROR {where} -> ## Floor Approver: {approver!r} must be None when there is no Price Floor")
+
+
 def lint_product_catalog(versions: dict[str, int], findings: list[str], headers: dict[str, dict[str, str]]) -> int:
     folder = SYSTEM_DIR / PRODUCTS_DIR_NAME
     files = product_files(folder)
@@ -1391,6 +1440,7 @@ def lint_product_catalog(versions: dict[str, int], findings: list[str], headers:
     elif readme.is_file():
         check_one_inventory(readme, {path.name for path in files}, findings)
     processes = process_map()
+    roles = role_statuses()
     all_slugs = {path.stem for path in files} | {path.stem for path in archived}
     seen_names: dict[str, str] = {}
     for path in archived:
@@ -1434,6 +1484,7 @@ def lint_product_catalog(versions: dict[str, int], findings: list[str], headers:
             findings.append(f"ERROR {where} -> ## Standard Price: must be '<amount> <CODE> <Frequency>' with an optional ' (placeholder)', or None")
         elif match.group("placeholder"):
             findings.append(f"WARN  {where} -> ## Standard Price: is a placeholder on an active product")
+        lint_price_gate(got, match, roles, findings, where)
         if got["Deliverables"] != "None":
             for row in parse_table(got["Deliverables"], DELIVERABLE_COLUMNS, findings, f"{where} -> ## Deliverables") or []:
                 item, frequency, quantity, _ = row

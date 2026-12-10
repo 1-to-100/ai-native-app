@@ -1910,7 +1910,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-09
 ## Request
@@ -1947,15 +1947,19 @@ The catalog is empty in the template.
 ### Open Points
 None
 ## Refined Requirement
-None
+formats/system/product.md moves to version 2 with three fields right after ## Standard Price: ## Price Options (None, or a Label | Price table whose Price uses the Standard Price syntax without the placeholder marker), ## Price Floor (one price line in that syntax, or None), and ## Floor Approver (the slug of an Active role in system/user-roles.md, or None). The catalog still holds list prices only. check.py validates the price syntax; that every option and the floor share one currency and Frequency, matching a set Standard Price; that every option and a set Standard Price are at or above the floor; that there is a Floor Approver exactly when there is a floor; and that labels are unique and pipe-free. The product format states the approval path: an order-form price at or above the floor is a decision row (Area Contracted Products) in the client's decision-log.md, and a price below it is refused until a user holding the Floor Approver role approves it in so many words, recorded as a decision row naming that approval. The order form skill that applies it is APP-0029. update-product interviews for the three fields, and they are never published to the Trust Center.
 ## Acceptance Criteria
-None
+- A test product with options and a floor passes check.py; an option below the floor, a floor without an approver, and an approver that is not an Active role each fail with a clear error.
+- The product format states the approval path for a price at or above the floor and below it.
+- update-product asks for the three fields.
+- The Trust Center never shows the three fields.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). formats/system/product.md version 2 (body, field rules, approval rule, checks; no active products to migrate); update-product interview and Never lines; update-legal-documents Never line; check.py fields, version, and validations with tests; a publish test that the three fields stay unpublished; scripts/README.md; docs where product fields are listed.
 ## Dependencies
 None
 ## Resolution
-None
+Done 2026-12-10. formats/system/product.md moves to version 2 with ## Price Options (a Label | Price table or None), ## Price Floor, and ## Floor Approver (an Active role slug, required exactly when there is a floor) after ## Standard Price. check.py checks the price syntax with no placeholder, that every option, the floor, and a set Standard Price share one currency and Frequency, that nothing is below the floor, that labels are unique and pipe-free, and the approver rule. The format's approval path: any order-form price other than the Standard Price, an option included, is a decision row with Area Contracted Products, and a price below the floor is refused until a user holding the Floor Approver role approves it in so many words, recorded as a decision row naming the approver. APP-0029's order form skill applies it. update-product interviews for the three fields and checks the gate, and none of the three fields is ever published to the Trust Center. No active products needed migrating. Changed: formats/system/product.md; system/external-systems.md; .agents/skills/update-product/SKILL.md and update-legal-documents/SKILL.md; scripts/check.py, scripts/README.md, scripts/tests/test_check.py, and scripts/tests/test_publish_trust_center.py. The fresh-context review split the gate tests into named cases, showed the offending values in error messages, and added the user-roles read.
 
 # APP-0029
 ## Title

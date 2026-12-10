@@ -311,7 +311,7 @@ A page is identified by its slug and its parent page. The release number in `sys
 The repository wins for every mapped concept. The mapping is applied only when `update-legal-documents` runs `publish` and the operator says yes.
 
 ### Unmapped concepts
-The Guide (registry Publish `no`), registry statuses, a product's Specification, Pricing Model, Pricing Unit, Standard Price, Onboarding, and Internal Notes, and every other page, post, comment, menu, and theme setting on the site.
+The Guide (registry Publish `no`), registry statuses, a product's Specification, Pricing Model, Pricing Unit, Standard Price, Price Options, Price Floor, Floor Approver, Onboarding, and Internal Notes, and every other page, post, comment, menu, and theme setting on the site.
 
 ## System Administration
 - Choose the WordPress site that serves the organization's Public Domain (`system/organization.md`); the Trust Center lives at its `/trust/` path.

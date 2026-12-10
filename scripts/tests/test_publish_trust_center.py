@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "publish-trust-center.py"
 OPERATOR = "operator@example.com"
+PRODUCT_VERSION = int(re.search(r"\(version (\d+)\)", (ROOT / "formats" / "system" / "product.md").read_text(encoding="utf-8").splitlines()[0]).group(1))
 PASSWORD = "abcd efgh ijkl mnop"
 ORGANIZATION = {
     "Operating Entity Name": "Example Software, Inc.",
@@ -162,10 +163,12 @@ class PublishTrustCenterTests(unittest.TestCase):
         path = self.repo / folder / f"{slug}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
-            f"---\ntitle: {name}\nformat: system/product\nformat_version: 1\ncreated: 2026-12-10\ncreated_by: {OPERATOR}\n"
+            f"---\ntitle: {name}\nformat: system/product\nformat_version: {PRODUCT_VERSION}\ncreated: 2026-12-10\ncreated_by: {OPERATOR}\n"
             f"updated: 2026-12-10\nupdated_by: {OPERATOR}\n---\n\n# {name}\n\n## Slug\n{slug}\n\n"
             f"## Description\nWhat {name} is.{extra}\n\n## Specification\nSPEC-LINE-{slug}\n\n## Pricing Model\nFixed Fee\n\n"
             "## Pricing Unit\nUNIT-SECRET\n\n## Standard Price\n9876 USD Monthly\n\n"
+            "## Price Options\n| Label | Price |\n| --- | --- |\n| OPTION-SECRET | 9000.00 USD Monthly |\n\n"
+            "## Price Floor\n8765.00 USD Monthly\n\n## Floor Approver\nAPPROVER-SECRET\n\n"
             "## Deliverables\n| Item | Frequency | Quantity | Definition |\n| --- | --- | --- | --- |\n"
             f"| Monthly review | Monthly | 1 | A review of {name}. |\n\n"
             "## Client Responsibilities\nProvide access.\n\n## Service Limits\nOne workspace.\n\n## Exclusions\nCustom code.\n\n"
@@ -370,7 +373,7 @@ class PublishTrustCenterTests(unittest.TestCase):
         self.assertIn("<title>Widget Plan</title>", page)
         for field in ("Description", "Deliverables", "Client Responsibilities", "Service Limits", "Exclusions"):
             self.assertIn(f"<h2>{field}</h2>", page)
-        for hidden in ("9876", "Fixed Fee", "UNIT-SECRET", "SPEC-LINE", "ONBOARDING-SECRET", "INTERNAL-SECRET", "Standard Price", "Pricing"):
+        for hidden in ("9876", "8765", "9000", "OPTION-SECRET", "APPROVER-SECRET", "Price Options", "Price Floor", "Floor Approver", "Fixed Fee", "UNIT-SECRET", "SPEC-LINE", "ONBOARDING-SECRET", "INTERNAL-SECRET", "Standard Price", "Pricing"):
             self.assertNotIn(hidden, page)
         self.assertIn("<td>A review of Widget Plan.</td>", page)
         self.assertNotIn("No longer sold", page)

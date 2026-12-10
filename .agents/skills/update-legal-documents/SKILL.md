@@ -83,5 +83,5 @@ In `edit`: the confirmed change is written, each changed document is `Draft`, ea
 - Never store a credential, password, or token, and never ask for, type, print, or log the WordPress Application Password.
 - Never publish without the operator's explicit yes to that run's playback, and never publish a `Draft` document.
 - Never change, delete, or republish a release that is already on the site, and never edit a Trust Center page by hand or by any route but `scripts/publish-trust-center.py`.
-- Never publish a product's price, pricing model, pricing unit, specification, onboarding, or internal notes, and never take down a retired product's page.
+- Never publish a product's price, price options, price floor, floor approver, pricing model, pricing unit, specification, onboarding, or internal notes, and never take down a retired product's page.
 - Never edit or remove a `# Releases` row of `system/legal/publications.md`, never remove a `# Product Pages` row, and never write that file except through the script.
