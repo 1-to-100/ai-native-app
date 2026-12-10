@@ -400,6 +400,7 @@ archive/                    Retired client folders and retired catalog items (no
   review-open-issues/       Skill: resolve one client's open issues into the decision log
   find-next-steps/               Skill: find and take on the in-flight process steps that match a user's role
   report-client-status/            Skill: report everything in flight and open for one client, including Renewal Notices (no amounts), and optionally export a client-facing PDF to the client's Drive Reports/YYYY-MM/
+  report-product-catalog/          Skill: render the product catalog as one private, browsable internal Claude artifact at a stable URL
   update-contracted-products/ Skill: record a signed order form PDF in the client's contracted products, or in `notice` mode draft an unsent renewal notice for one line, with no amount
   setup-user/               Skill: add or edit a user, their assigned clients, and validate their external accounts
   remove-user/              Skill: remove a user fully, including their external accounts

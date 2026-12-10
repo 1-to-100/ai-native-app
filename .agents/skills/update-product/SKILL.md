@@ -40,7 +40,7 @@ Use this skill when the operator wants to add a product to the catalog, change a
 4. **Warn about edits and retirements.** Editing a product never changes what a client contracted: the signed PDF and the client's `contracted-products.md` keep the signed wording. When a contracted line names a product being retired, say so; the line keeps it.
 5. **Play back the file.** Show the complete product file, or for a retirement the move and the inventory rows, and wait for the operator's confirmation.
 6. **Write.** For an add or edit, write `system/products/<slug>.md` with the system header (`title` equal to the Name, `format: system/product`, the format's current version) and the format's sections in order, and add or update its row in `system/products/README.md`. For an add or edit, set `updated` to today and `updated_by` to the operator email; on a new file also set `created` and `created_by`. For a retirement, move the file unchanged with `git mv` and update both inventories.
-7. **Verify.** Run `python3 scripts/check.py` and fix every error. When a published field changed or the product was added or retired, tell the operator the Trust Center shows the change only after the next `update-legal-documents` `publish` run, and offer it.
+7. **Verify.** Run `python3 scripts/check.py` and fix every error. When a published field changed or the product was added or retired, tell the operator the Trust Center shows the change only after the next `update-legal-documents` `publish` run, and offer it. Then offer to republish the internal browsable catalog with `report-product-catalog`, so its pages match the files.
 
 ## Writes
 

@@ -1805,7 +1805,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-09
 ## Request
@@ -1845,15 +1845,24 @@ The catalog is empty in the template. It becomes urgent with the first products.
 ### Open Points
 None
 ## Refined Requirement
-None
+A new read-only skill, report-product-catalog (roles system-administrator, sales, customer-success-manager), builds one private Claude artifact from system/products/*.md. It holds a "How the catalog works" page taken from formats/system/product.md; a Catalog At A Glance list, grouped by Contract Category, linking every current product; and one page per product with every format field in format order, with Price Options, Price Floor, Floor Approver, Onboarding, and Internal Notes marked Internal. Every page has left navigation and breadcrumbs. Each run republishes the same artifact, whose URL is on a "Browsable catalog:" line in system/products/README.md. update-product offers a republish after a change. Retired products and client data are left out; the skill stops on an empty catalog or a product with a check.py error, and asks before publishing a new artifact when the recorded one cannot be republished.
 ## Acceptance Criteria
-None
+- The skill exists with three roles, a README row, and a symlink.
+- It builds the four page types from the files with exact values, and the artifact stays private.
+- It republishes at the recorded URL and records a new URL on the README line; update-product offers the republish.
+- No product file or inventory row changes.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). New .agents/skills/report-product-catalog/SKILL.md, its README row and symlink, the update-product offer, the Browsable catalog line in system/products/README.md, and a docs tree line. No format or script change.
 ## Dependencies
 None
 ## Resolution
-None
+Done 2026-12-10. New read-only skill report-product-catalog (roles system-administrator, sales, customer-success-manager). It builds one private Product Catalog Claude artifact from system/products/*.md with:
+- a How the catalog works page from formats/system/product.md;
+- a Catalog At A Glance list grouped by Contract Category;
+- one page per product with every field in format order, with Price Options, Price Floor, Floor Approver, Onboarding, and Internal Notes marked Internal;
+- left navigation and breadcrumbs.
+Each run republishes the same artifact, whose URL is on the Browsable catalog line of system/products/README.md, and update-product offers the republish after a change. Retired products and client data are left out. A retired bundled item shows unlinked, and the skill asks before publishing a new artifact when the recorded one cannot be republished. Changed: .agents/skills/report-product-catalog/SKILL.md (new), .claude/skills/report-product-catalog, .agents/skills/README.md, .agents/skills/update-product/SKILL.md, system/products/README.md, docs/build-any-ai-application.md. The fresh-context review handled retired bundled items and the cannot-republish case.
 
 # APP-0027
 ## Title
