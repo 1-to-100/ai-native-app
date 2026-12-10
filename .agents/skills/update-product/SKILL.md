@@ -1,7 +1,7 @@
 ---
 name: update-product
 description: Add, edit, or retire one product in the optional product catalog by interviewing the operator for every field the format requires, then record it as system/products/<slug>.md.
-roles: system-administrator, sales
+roles: system-administrator
 summary: Add, edit, or retire one catalog product by interviewing for every required field.
 ---
 
@@ -9,13 +9,14 @@ summary: Add, edit, or retire one catalog product by interviewing for every requ
 
 ## When to use
 
-Use this skill when the operator wants to add a product to the catalog, change an existing one, or retire one. `setup-application` offers the catalog once and hands each product to this skill, and `update-contracted-products` hands over a product a signed order form names that the catalog does not hold. A price negotiated for one client belongs in that client's signed order form and `contracted-products.md`, never here.
+Use this skill when the operator wants to add a product to the catalog, change an existing one, or retire one. `setup-application` offers the catalog once and hands each product to this skill, and `update-contracted-products` hands over a product a signed order form names that the catalog does not hold. A price negotiated for one client belongs in that client's signed order form and `contracted-products.md`, never here. Only a System Administrator runs this skill: the catalog's client-facing fields are the product terms the organization publishes.
 
 ## Boundaries
 
 - **Entry.** The operator names the action (add, edit, or retire) and the product. The catalog is optional: adding the first product writes the first file in `system/products/`.
 - **Graduation.** The product file is complete, the operator confirmed the playback, `system/products/README.md` matches the files, and `python3 scripts/check.py` passes with zero errors.
 - **Retire.** Move `system/products/<slug>.md` unchanged to `archive/products/<slug>.md`, remove its row from `system/products/README.md`, and add a row to `archive/README.md` with today's date and the operator's reason. A retired product cannot be named on a new contracted line; an existing line naming it stays.
+- **Public terms.** The Name, Description, Deliverables, Client Responsibilities, Service Limits, and Exclusions are published at `https://<Public Domain>/trust/products/<slug>/` the next time `update-legal-documents` runs `publish`, and a retired product's page stays up, marked as no longer sold. Write them for a client to read. The price, pricing model and unit, specification, onboarding, and internal notes are never published.
 - **Client fact.** The operator supplies a client name or a price negotiated for one client. Refuse to record it and point to `update-contracted-products` for that client.
 - Never ask the operator for a fact the repository already holds.
 
@@ -37,7 +38,7 @@ Use this skill when the operator wants to add a product to the catalog, change a
 3. **Warn about edits and retirements.** Editing a product never changes what a client contracted: the signed PDF and the client's `contracted-products.md` keep the signed wording. When a contracted line names a product being retired, say so; the line keeps it.
 4. **Play back the file.** Show the complete product file, or for a retirement the move and the inventory rows, and wait for the operator's confirmation.
 5. **Write.** For an add or edit, write `system/products/<slug>.md` with the system header (`title` equal to the Name, `format: system/product`, the format's current version) and the format's sections in order, and add or update its row in `system/products/README.md`. For an add or edit, set `updated` to today and `updated_by` to the operator email; on a new file also set `created` and `created_by`. For a retirement, move the file unchanged with `git mv` and update both inventories.
-6. **Verify.** Run `python3 scripts/check.py` and fix every error.
+6. **Verify.** Run `python3 scripts/check.py` and fix every error. When a published field changed or the product was added or retired, tell the operator the Trust Center shows the change only after the next `update-legal-documents` `publish` run, and offer it.
 
 ## Writes
 

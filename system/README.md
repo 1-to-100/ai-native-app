@@ -15,7 +15,7 @@ Repository-wide records that are shared across the application live here. Client
 | [`proactive-runs.md`](proactive-runs.md) | `system/proactive-runs` | The log of skills that ran on a schedule or trigger, how a person judged each result, and which stages are eligible to run proactively. |
 | [`question-journal.md`](question-journal.md) | `system/question-journal` | Operator questions that a skill did not already require, and the change that absorbed each one. |
 
-[`products/`](products/README.md) (format `system/product`) is the optional product catalog: one file per product the organization sells, listed in `products/README.md`. Products are added, edited, and retired through `update-product`; a retired product moves to `archive/products/`.
+[`products/`](products/README.md) (format `system/product`) is the optional product catalog: one file per product the organization sells, listed in `products/README.md`. Products are added, edited, and retired by a System Administrator through `update-product`; a retired product moves to `archive/products/`. Each product's Name, Description, Deliverables, Client Responsibilities, Service Limits, and Exclusions are published as its Trust Center terms page by `update-legal-documents` `publish` mode.
 
 [`legal/`](legal/README.md) (format `system/legal-document`) is the organization's standard legal document set: the Master Subscription Agreement that governs every client's purchases, the policies it incorporates, and an internal guide, listed with each document's role and status in `legal/README.md`. `update-legal-documents` changes them; a document is never deleted.
 

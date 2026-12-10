@@ -2301,7 +2301,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-10
 ## Request
@@ -2344,12 +2344,17 @@ Waits on APP-0031. It becomes urgent before the first order form is sent to a re
 ### Open Points
 None
 ## Refined Requirement
-None
+Each publish run also publishes every product in system/products/ at /trust/products/<slug>/ showing exactly Name (as the title), Description, Deliverables, Client Responsibilities, Service Limits, and Exclusions, and every retired product in archive/products/ at the same kind of URL marked "No longer sold; governs existing orders." Product pages sit under a products page beneath trust, are not versioned, and belong to no release. A run creates release N+1 only when a published legal document, the legal registry, or system/organization.md changed since the last release's commit (the first run always makes release 1); a run that changes only products updates product pages without a new release. The /trust/ index and every menu list current products under "Product Terms" and retired ones under "Retired Products". system/legal/publications.md # Product Pages becomes a current-state table (Product, URL, Published, Commit): a row is added on first publish and its Published and Commit change only when the page content changes. The dry-run playback lists products added, changed, and retired. update-product becomes System Administrator only, and update-contracted-products hands a missing product to a System Administrator.
 ## Acceptance Criteria
-None
+- A test product publishes with exactly the six fields and no price, pricing model, specification, onboarding, or internal notes.
+- Changing only that product and publishing updates its page and its # Product Pages row, with no new release row and no new /trust/vN/ page.
+- A retired product's page stays at its URL, marked "No longer sold; governs existing orders", and is listed under "Retired Products".
+- /trust/ and the menus list "Product Terms".
+- Only system-administrator can run update-product.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). system/legal-publications to version 2 (# Product Pages gains Commit and becomes current-state) with publications.md migrated; # wordpress Data Mapping and guidance; system/AGENTS.md; update-legal-documents publish mode, update-product roles and publication note, update-contracted-products hand-off, formats/system/product.md public-fields note, skills README rows; publish-trust-center.py product pages, retired marking, index and menu sections, release-needed decision, product-only runs, Product Pages upsert, product playback; check.py, scripts/README.md, tests; docs.
 ## Dependencies
 - APP-0031
 ## Resolution
-None
+Done 2026-12-10. Each update-legal-documents publish run now also publishes every catalog product at /trust/products/<slug>/ (Name, Description, Deliverables, Client Responsibilities, Service Limits, Exclusions only), keeps a retired product's page up marked "No longer sold; governs existing orders.", and lists products under "Product Terms" and "Retired Products" on /trust/, /trust/products/, and every current page's menu (a release page links the product index instead, since it never changes). A run makes a new release only when a published legal document, the registry's Publish yes rows, or system/organization.md changed since the last release; a product-only run makes none. system/legal/publications.md # Product Pages is current state, one row per product matched by slug, refreshed only when its published content changes. update-product is System Administrator only, and update-contracted-products hands a missing product to that role. Changed: formats/system/legal-publications.md (version 2), formats/system/legal-document.md (version 3; the eight documents migrated), formats/system/product.md; system/legal/publications.md, system/legal/*.md headers, system/external-systems.md, system/README.md, system/AGENTS.md; .agents/skills/update-legal-documents/SKILL.md, update-product/SKILL.md, update-contracted-products/SKILL.md, .agents/skills/README.md; scripts/publish-trust-center.py, scripts/check.py, scripts/README.md, scripts/tests/test_check.py, scripts/tests/test_publish_trust_center.py; docs/build-any-ai-application.md. The fresh-context review judged a product change on its published content only (a price edit is not a change), ignored the Guide's status in the release decision, refused reserved slugs, and added tests.

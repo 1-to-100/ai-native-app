@@ -19,7 +19,7 @@ Use this skill when a client has signed an order form, whether a first sale, a r
 - **Not signed.** The PDF carries no signature or signed date. Stop and store nothing; unsigned drafts are never stored.
 - **Already stored.** A PDF with the same signed date and name, or the same bytes, is already in `order-forms/`. Stop and name it; never overwrite a stored PDF.
 - **Unreadable.** The PDF's text cannot be read. Stop and store nothing.
-- **Missing product.** A line names something the catalog does not hold. Write the line with Product `None` and the signed wording in Specification, open a `Gap` client issue, and offer `update-product` to add it to the catalog.
+- **Missing product.** A line names something the catalog does not hold. Write the line with Product `None` and the signed wording in Specification, open a `Gap` client issue, and hand the product to a System Administrator, who adds it to the catalog through `update-product`.
 - One client per run. Never read, cite, or compare another client's folder or issues.
 
 ## Inputs
@@ -45,7 +45,7 @@ Use this skill when a client has signed an order form, whether a first sale, a r
 4. **Reconcile with what is in force.** Compare the draft with `# Contracted Products`. A line this form replaces or cancels moves to `# Ended Products` with Ended set to the form's effective date (or signed date when it states none) and Ended By set to this PDF. Lines this form does not touch stay as they are. A line past its Ends date with Renewal `Does Not Renew` moves to `# Ended Products` with Ended By `Term End`.
 5. **Play back the changes.** Show a before and after table: each line added, changed (as an end plus an add), ended, and unchanged, with the PDF wording beside each value. Wait for the operator's confirmation. Revise on the operator's word, but never to a value the PDF does not state.
 6. **Write.** Create or update `clients/<slug>/contracted-products.md` with the client header (`format: clients/contracted-products`, the format's current version) and the three sections in order. Set `updated` to today and `updated_by` to the operator email; on a new file also set `created` and `created_by`.
-7. **Open gaps.** For each `None` that the format requires a value for in practice (a missing product, price, quantity, or term), open a `Gap` with `python3 scripts/client-issues.py open --client <slug> --kind Gap --area "Contracted Products" --role <owning role> --summary "<line and field>" --issue "<what the PDF does not state>" --next-step "<who does what>"`, unless an open issue already covers it. For a missing product, offer `update-product`.
+7. **Open gaps.** For each `None` that the format requires a value for in practice (a missing product, price, quantity, or term), open a `Gap` with `python3 scripts/client-issues.py open --client <slug> --kind Gap --area "Contracted Products" --role <owning role> --summary "<line and field>" --issue "<what the PDF does not state>" --next-step "<who does what>"`, unless an open issue already covers it. For a missing product, hand it to a System Administrator for `update-product`; only that role runs it.
 8. **Verify.** Run `python3 scripts/check.py <slug>` and fix every error. Report the stored file name, the lines added, changed, and ended, and the issue numbers opened.
 
 ## Writes

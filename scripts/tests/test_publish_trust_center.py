@@ -128,7 +128,7 @@ class PublishTrustCenterTests(unittest.TestCase):
         self.readme = self.repo / "system" / "legal" / "README.md"
         self.log = self.repo / "system" / "legal" / "publications.md"
         self.log.write_text(
-            "---\ntitle: Trust Center Publications\nformat: system/legal-publications\nformat_version: 1\n"
+            "---\ntitle: Trust Center Publications\nformat: system/legal-publications\nformat_version: 2\n"
             f"created: 2026-12-10\ncreated_by: {OPERATOR}\nupdated: 2026-12-10\nupdated_by: {OPERATOR}\n---\n\n"
             "# Releases\nNone\n\n# Product Pages\nNone\n",
             encoding="utf-8",
@@ -157,6 +157,22 @@ class PublishTrustCenterTests(unittest.TestCase):
 
     def approve_all(self) -> None:
         self.readme.write_text(self.readme.read_text(encoding="utf-8").replace("| Draft |", "| Approved |"), encoding="utf-8")
+
+    def write_product(self, slug: str, name: str, folder: str = "system/products", extra: str = "") -> Path:
+        path = self.repo / folder / f"{slug}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            f"---\ntitle: {name}\nformat: system/product\nformat_version: 1\ncreated: 2026-12-10\ncreated_by: {OPERATOR}\n"
+            f"updated: 2026-12-10\nupdated_by: {OPERATOR}\n---\n\n# {name}\n\n## Slug\n{slug}\n\n"
+            f"## Description\nWhat {name} is.{extra}\n\n## Specification\nSPEC-LINE-{slug}\n\n## Pricing Model\nFixed Fee\n\n"
+            "## Pricing Unit\nUNIT-SECRET\n\n## Standard Price\n9876 USD Monthly\n\n"
+            "## Deliverables\n| Item | Frequency | Quantity | Definition |\n| --- | --- | --- | --- |\n"
+            f"| Monthly review | Monthly | 1 | A review of {name}. |\n\n"
+            "## Client Responsibilities\nProvide access.\n\n## Service Limits\nOne workspace.\n\n## Exclusions\nCustom code.\n\n"
+            "## Onboarding\nONBOARDING-SECRET\n\n## Internal Notes\nINTERNAL-SECRET margin note.\n",
+            encoding="utf-8",
+        )
+        return path
 
     def run_script(self, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         full = {key: value for key, value in os.environ.items() if not key.startswith("WORDPRESS_")}
@@ -307,6 +323,8 @@ class PublishTrustCenterTests(unittest.TestCase):
 
         # The site already holds the release the log would create next: refuse and change nothing.
         self.commit("release 2")
+        policy.write_text(policy.read_text(encoding="utf-8").replace("Changed for release 2.", "Changed for release 3."), encoding="utf-8")
+        self.commit("change again")
         fake.pages.append({"id": 999, "slug": "v3", "parent": 1, "title": "stray", "content": "", "status": "publish", "updates": 0})
         before = json.dumps(fake.pages, sort_keys=True)
         third = self.run_script("--operator", OPERATOR, env=env)
@@ -339,6 +357,146 @@ class PublishTrustCenterTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("does not match the Public Domain", result.stdout)
         self.assertNotIn(PASSWORD, result.stdout)
+
+    # -- product terms pages ------------------------------------------------------------
+
+    def test_product_pages_show_only_the_public_fields(self) -> None:
+        self.write_product("widget-plan", "Widget Plan")
+        self.write_product("old-plan", "Old Plan", folder="archive/products")
+        result, out = self.dry_run()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("products added: Widget Plan, Old Plan", result.stdout)
+        page = (out / "trust" / "products" / "widget-plan" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("<title>Widget Plan</title>", page)
+        for field in ("Description", "Deliverables", "Client Responsibilities", "Service Limits", "Exclusions"):
+            self.assertIn(f"<h2>{field}</h2>", page)
+        for hidden in ("9876", "Fixed Fee", "UNIT-SECRET", "SPEC-LINE", "ONBOARDING-SECRET", "INTERNAL-SECRET", "Standard Price", "Pricing"):
+            self.assertNotIn(hidden, page)
+        self.assertIn("<td>A review of Widget Plan.</td>", page)
+        self.assertNotIn("No longer sold", page)
+        retired = (out / "trust" / "products" / "old-plan" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("No longer sold; governs existing orders.", retired)
+        index = (out / "trust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("<h2>Product Terms</h2>", index)
+        self.assertIn("<h2>Retired Products</h2>", index)
+        self.assertIn('href="https://example.com/trust/products/widget-plan/"', index)
+        current = (out / "trust" / "support-policy" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("<p>Product Terms</p>", current)
+        self.assertIn('href="https://example.com/trust/products/old-plan/"', current)
+        release = (out / "trust" / "v1" / "support-policy" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="https://example.com/trust/products/">Product Terms</a>', release)
+        self.assertNotIn("/trust/products/widget-plan/", release, "a release page never lists products, which change")
+        self.assertTrue((out / "trust" / "products" / "index.html").is_file())
+
+    def test_no_catalog_means_no_product_pages(self) -> None:
+        result, out = self.dry_run()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertFalse((out / "trust" / "products").exists())
+        self.assertNotIn("Product Terms", (out / "trust" / "index.html").read_text(encoding="utf-8"))
+
+    def test_a_product_only_change_publishes_no_release(self) -> None:
+        fake = FakeWordPress("publisher", PASSWORD)
+        self.addCleanup(fake.close)
+        fake.pages.append({"id": 1, "slug": "trust", "parent": 0, "title": "Trust", "content": "", "status": "publish", "updates": 0})
+        env = {"WORDPRESS_SITE": fake.url, "WORDPRESS_USER": "publisher", "WORDPRESS_APP_PASSWORD": PASSWORD}
+        product = self.write_product("widget-plan", "Widget Plan")
+        self.write_product("steady-plan", "Steady Plan")
+        self.commit("products")
+        first = self.run_script("--operator", OPERATOR, env=env)
+        self.assertEqual(first.returncode, 0, first.stdout)
+        self.assertIsNotNone(fake.page("trust/products/widget-plan"))
+        log = self.log.read_text(encoding="utf-8")
+        self.assertIn("| Product | URL | Published | Commit |", log)
+        steady_row = re.search(r"\| Steady Plan \|[^\n]*", log).group(0)
+        first_row = re.search(r"\| Widget Plan \| https://example.com/trust/products/widget-plan/ \| 2026-12-10 \| ([0-9a-f]{12}) \|", log)
+        self.assertIsNotNone(first_row, log)
+        self.commit("release 1")
+
+        product.write_text(product.read_text(encoding="utf-8").replace("Provide access.", "Provide access and a named contact."), encoding="utf-8")
+        self.commit("product change")
+        dry, _ = self.dry_run()
+        self.assertIn("no new release", dry.stdout)
+        self.assertIn("products changed: Widget Plan", dry.stdout)
+        self.assertNotIn("/trust/v1/", dry.stdout, "an unchanged release is not rebuilt")
+        v1 = json.dumps(fake.page("trust/v1/support-policy"), sort_keys=True)
+        second = self.run_script("--operator", OPERATOR, env={**env, "AINATIVE_TODAY": "2026-12-11"})
+        self.assertEqual(second.returncode, 0, second.stdout)
+        self.assertIsNone(fake.page("trust/v2"))
+        self.assertEqual(json.dumps(fake.page("trust/v1/support-policy"), sort_keys=True), v1)
+        self.assertIn("a named contact", fake.page("trust/products/widget-plan")["content"])
+        log = self.log.read_text(encoding="utf-8")
+        self.assertNotIn("| 2 |", log)
+        row = re.search(r"\| Widget Plan \| https://example.com/trust/products/widget-plan/ \| 2026-12-11 \| ([0-9a-f]{12}) \|", log)
+        self.assertIsNotNone(row, log)
+        self.assertNotEqual(row.group(1), first_row.group(1))
+        self.assertIn(steady_row, log, "an unchanged product keeps its row")
+        self.assertEqual(log.count("| Widget Plan |"), 1, "one current-state row per product")
+
+        self.commit("products 2")
+        retired = self.repo / "archive" / "products" / "widget-plan.md"
+        retired.parent.mkdir(parents=True, exist_ok=True)
+        product.rename(retired)
+        self.commit("retire")
+        third = self.run_script("--operator", OPERATOR, env={**env, "AINATIVE_TODAY": "2026-12-12"})
+        self.assertEqual(third.returncode, 0, third.stdout)
+        self.assertIn("products retired: Widget Plan", third.stdout)
+        self.assertIn("No longer sold; governs existing orders.", fake.page("trust/products/widget-plan")["content"])
+        self.assertIn("Retired Products", fake.page("trust")["content"])
+        self.assertIn("| Widget Plan | https://example.com/trust/products/widget-plan/ | 2026-12-12 |", self.log.read_text(encoding="utf-8"))
+        self.assertIsNone(fake.page("trust/v2"))
+
+    def test_only_published_content_makes_a_release_or_a_product_change(self) -> None:
+        product = self.write_product("widget-plan", "Widget Plan")
+        self.commit("product")
+        head = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=self.repo, text=True, capture_output=True, check=True).stdout.strip()
+        self.log.write_text(self.log.read_text(encoding="utf-8").replace(
+            "# Releases\nNone\n\n# Product Pages\nNone",
+            "# Releases\n| Release | Published | Index URL | Commit |\n| --- | --- | --- | --- |\n"
+            f"| 1 | 2026-12-10 | https://example.com/trust/v1/ | {head} |\n\n"
+            "# Product Pages\n| Product | URL | Published | Commit |\n| --- | --- | --- | --- |\n"
+            f"| Widget Plan | https://example.com/trust/products/widget-plan/ | 2026-12-10 | {head} |",
+        ), encoding="utf-8")
+        self.commit("log")
+        dry, _ = self.dry_run()
+        self.assertIn("no new release", dry.stdout, "publications.md alone makes no release")
+        # A private field and the Guide (edited, so Draft in the registry) change nothing published.
+        product.write_text(product.read_text(encoding="utf-8").replace("9876 USD", "5555 USD").replace("INTERNAL-SECRET", "INTERNAL-OTHER"), encoding="utf-8")
+        guide = self.repo / "system" / "legal" / "master-subscription-agreement-guide.md"
+        guide.write_text(guide.read_text(encoding="utf-8") + "\nA new note.\n", encoding="utf-8")
+        self.readme.write_text(self.readme.read_text(encoding="utf-8").replace("| Guide | no | 7 | Approved |", "| Guide | no | 7 | Draft |"), encoding="utf-8")
+        dry, _ = self.dry_run()
+        self.assertEqual(dry.returncode, 0, dry.stdout)
+        self.assertIn("no new release", dry.stdout)
+        self.assertIn("products unchanged: 1", dry.stdout)
+        self.assertNotIn("products changed", dry.stdout)
+        # The organization or a published document's registry row makes release 2, and says why.
+        self.org.write_text(self.org.read_text(encoding="utf-8").replace("legal@example.com", "law@example.com"), encoding="utf-8")
+        dry, _ = self.dry_run()
+        self.assertIn("release 2: new", dry.stdout)
+        self.assertIn("because of: system/organization.md", dry.stdout)
+        self.fill_organization()
+        self.readme.write_text(self.readme.read_text(encoding="utf-8").replace("| Policy | yes | 6 |", "| Policy | no | 6 |"), encoding="utf-8")
+        dry, _ = self.dry_run()
+        self.assertIn("release 2: new", dry.stdout)
+        self.assertIn("system/legal/README.md (published documents)", dry.stdout)
+
+    def test_refuses_a_document_slug_that_is_a_trust_center_address(self) -> None:
+        legal = self.repo / "system" / "legal"
+        (legal / "support-policy.md").rename(legal / "products.md")
+        self.readme.write_text(self.readme.read_text(encoding="utf-8").replace("support-policy.md", "products.md"), encoding="utf-8")
+        result, out = self.dry_run()
+        self.assert_refused(result, out, "Trust Center addresses and cannot be published: products")
+
+    def test_a_live_run_refuses_an_uncommitted_product(self) -> None:
+        fake = FakeWordPress("publisher", PASSWORD)
+        self.addCleanup(fake.close)
+        fake.pages.append({"id": 1, "slug": "trust", "parent": 0, "title": "Trust", "content": "", "status": "publish", "updates": 0})
+        env = {"WORDPRESS_SITE": fake.url, "WORDPRESS_USER": "publisher", "WORDPRESS_APP_PASSWORD": PASSWORD}
+        self.write_product("widget-plan", "Widget Plan")
+        result = self.run_script("--operator", OPERATOR, env=env)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("uncommitted changes", result.stdout)
+        self.assertEqual(len(fake.pages), 1)
 
 
 if __name__ == "__main__":

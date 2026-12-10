@@ -276,12 +276,13 @@ Other
 Planned
 
 ## Purpose
-The organization's public website and the home of its Trust Center at `https://<Public Domain>/trust/`. `update-legal-documents` publishes the standard legal documents there as numbered releases, so order forms can cite them by a simple URL.
+The organization's public website and the home of its Trust Center at `https://<Public Domain>/trust/`. `update-legal-documents` publishes the standard legal documents there as numbered releases, and every catalog product's terms as an unversioned page, so order forms can cite them by a simple URL.
 
 ## Coordination Guidance
 - Publish legal documents: only `update-legal-documents` in `publish` mode, through `scripts/publish-trust-center.py`, after the operator's explicit yes for that run. Never edit a Trust Center page by hand or through any other tool.
 - The repository is the source of truth: the text lives in `system/legal/`, and the site shows a published copy. A change starts in the repository and reaches the site only as a new release.
 - A release page (`/trust/vN/` and the pages under it) is created once and never changed. The current pages (`/trust/`, `/trust/<slug>/`, and `/trust/releases/`) are updated on each release.
+- Product terms pages (`/trust/products/` and `/trust/products/<slug>/`) are not versioned and belong to no release: they are updated on every publish run, a run that changes only products makes no release, and a retired product's page stays up, marked as no longer sold. Only the product's Name, Description, Deliverables, Client Responsibilities, Service Limits, and Exclusions are published.
 - The rest of the website is out of scope for agents.
 
 ## Data Mapping
@@ -292,13 +293,16 @@ The organization's public website and the home of its Trust Center at `https://<
 | The same document, current release | Page with slug `<slug>` under `trust` | The same content; updated on each release. |
 | Release N (a `system/legal-publications` `# Releases` row) | Page with slug `vN` under `trust` | An index of the release's documents with the release number and effective date. |
 | All `# Releases` rows | Page with slug `releases` under `trust` | A list of every release, newest first, each linking its index. |
-| The current release | The top-level page `trust` | An index of the current version of every published document and a link to the releases page. |
+| The current release | The top-level page `trust` | An index of the current version of every published document, the current products under "Product Terms", the retired ones under "Retired Products", and a link to the releases page. |
+| A `system/product` file in `system/products/` or `archive/products/` | Page with slug `<slug>` under the page `products`, which sits under `trust` | Title: the product Name. Content: the Trust Center menu, then the Description, Deliverables, Client Responsibilities, Service Limits, and Exclusions converted to HTML, preceded for a retired product by "No longer sold; governs existing orders.", then the date it was last updated. Updated on every publish run. |
+| The whole catalog | Page with slug `products` under `trust` | An index of current and retired products. A release page's menu links this index instead of listing products. |
 | `system/organization` field values | Text inside every page | Each bracketed placeholder is replaced by its value. |
 
 ### WordPress to repository
 | WordPress concept | Repository destination | Translation |
 | --- | --- | --- |
 | A successful live publish of release N | A new `# Releases` row in `system/legal/publications.md` | Release N, the publish date, `https://<Public Domain>/trust/vN/`, and the repository commit it was built from. |
+| A product page published for the first time, or republished after its published content changed | Its `# Product Pages` row in `system/legal/publications.md`, added or refreshed | The product Name, `https://<Public Domain>/trust/products/<slug>/`, the publish date, and the repository commit. |
 
 ### Identity and links
 A page is identified by its slug and its parent page. The release number in `system/legal/publications.md` ties a release to its `vN` page; the document slug ties a registry row to its pages.
@@ -307,7 +311,7 @@ A page is identified by its slug and its parent page. The release number in `sys
 The repository wins for every mapped concept. The mapping is applied only when `update-legal-documents` runs `publish` and the operator says yes.
 
 ### Unmapped concepts
-The Guide (registry Publish `no`), registry statuses, and every other page, post, comment, menu, and theme setting on the site.
+The Guide (registry Publish `no`), registry statuses, a product's Specification, Pricing Model, Pricing Unit, Standard Price, Onboarding, and Internal Notes, and every other page, post, comment, menu, and theme setting on the site.
 
 ## System Administration
 - Choose the WordPress site that serves the organization's Public Domain (`system/organization.md`); the Trust Center lives at its `/trust/` path.

@@ -1348,7 +1348,7 @@ ORGANIZATION_EMAIL_FIELDS = ["Legal Email", "Support Email", "Security Email", "
 DOMAIN_RE = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$")
 PUBLICATIONS_FILE = "publications.md"
 RELEASE_COLUMNS = ["Release", "Published", "Index URL", "Commit"]
-PRODUCT_PAGE_COLUMNS = ["Product", "URL", "Published"]
+PRODUCT_PAGE_COLUMNS = ["Product", "URL", "Published", "Commit"]
 COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
 LEGAL_REGISTRY_COLUMNS = ["Document", "Title", "Role", "Publish", "Sort Order", "Status"]
 LEGAL_ROLES = {"Agreement", "Policy", "Guide"}
@@ -1592,15 +1592,27 @@ def lint_publications(versions: dict[str, int], domain: str | None, findings: li
             name = product_name(product)
             if name:
                 products[name] = product.stem
+    seen_names: set[str] = set()
+    seen_urls: set[str] = set()
     for row in parse_table(content["Product Pages"], PRODUCT_PAGE_COLUMNS, findings, f"{where} -> # Product Pages") or []:
-        name, url, published = row
+        name, url, published, commit = row
         label = f"{where} -> # Product Pages: {name}"
+        if name in seen_names or url in seen_urls:
+            findings.append(f"ERROR {label}: a product has exactly one row, updated in place")
+        seen_names.add(name)
+        seen_urls.add(url)
         if name not in products:
             findings.append(f"ERROR {label}: is not a product in system/products/ or archive/products/")
-        elif not re.fullmatch(rf"https://[^/\s]+/trust/products/{re.escape(products[name])}/", url):
-            findings.append(f"ERROR {label}: URL must be https://<Public Domain>/trust/products/{products[name]}/")
+        else:
+            match = re.fullmatch(rf"https://([^/\s]+)/trust/products/{re.escape(products[name])}/", url)
+            if not match:
+                findings.append(f"ERROR {label}: URL must be https://<Public Domain>/trust/products/{products[name]}/")
+            elif domain and match.group(1) != domain:
+                findings.append(f"ERROR {label}: URL host {match.group(1)!r} is not the Public Domain {domain!r}")
         if not valid_date(published):
             findings.append(f"ERROR {label}: Published must be YYYY-MM-DD")
+        if not COMMIT_RE.match(commit):
+            findings.append(f"ERROR {label}: Commit must be a 7 to 40 character lowercase hex hash")
     return 1
 
 

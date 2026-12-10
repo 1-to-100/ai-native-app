@@ -1,4 +1,4 @@
-# Format: system/legal-document (version 2)
+# Format: system/legal-document (version 3)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ One document of the organization's standard legal set: the Master Subscription A
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/legal-document`, `format_version: 2`, and `title` equal to the document's title without placeholders, such as `Master Subscription Agreement`. No `client` key and no `status` key: status lives in the registry.
+The system header defined in `formats/README.md` with `format: system/legal-document`, `format_version: 3`, and `title` equal to the document's title without placeholders, such as `Master Subscription Agreement`. No `client` key and no `status` key: status lives in the registry.
 
 ## Body
 
@@ -50,7 +50,7 @@ The registry in `system/legal/README.md` is one table:
 - `update-legal-documents` is the only skill that changes a document, the registry, or `system/organization.md`'s values used by them. Any edit to a document's text sets it to `Draft`. Only the operator's explicit word sets a document to `Approved`.
 - A document is never deleted. A document that leaves the set is set to Publish `no` and kept.
 - No client name, client fact, contact, or negotiated term appears in a document. A document holds no credential and no card or bank number.
-- Publishing, through `update-legal-documents` `publish` mode, makes every Publish `yes` document part of a numbered release in the organization's Trust Center: release N at `https://[Public Domain]/trust/vN/<slug>/` with its index at `/trust/vN/`, the current release at `https://[Public Domain]/trust/<slug>/` with its index at `/trust/`, and every release listed at `/trust/releases/`. A Trust Center reference or relative link in a document is published pointing at the current address. Publishing refuses while any Publish `yes` document is `Draft`.
+- Publishing, through `update-legal-documents` `publish` mode, makes every Publish `yes` document part of a numbered release in the organization's Trust Center when a published document, the Publish `yes` rows of the registry, or `system/organization.md` changed since the last release (or there is none yet); otherwise a run makes no release and refreshes only the current pages and the product terms pages. Release N lives at `https://[Public Domain]/trust/vN/<slug>/` with its index at `/trust/vN/`, the current release at `https://[Public Domain]/trust/<slug>/` with its index at `/trust/`, and every release listed at `/trust/releases/`. A Trust Center reference or relative link in a document is published pointing at the current address. Publishing refuses while any Publish `yes` document is `Draft`.
 - The source templates a document was ported from are never edited by this application.
 - A change to these rules or to this format's version also updates `scripts/check.py`.
 - The documents are not legal advice. The Guide recommends counsel review before publication; `Approved` records the operator's approval only.
@@ -77,7 +77,7 @@ Legal Document Statuses:
 - `system/legal/README.md` exists when `system/legal/` exists, and its table has exactly the columns above.
 - Every `system/legal/*.md` file other than `README.md`, `AGENTS.md`, and `publications.md` has exactly one registry row, and every row's Document links an existing file.
 - Role, Publish, and Status match their vocabularies. Exactly one row is an `Agreement`. A `Guide` has Publish `no`. Sort Order is a whole number, unique in the table.
-- Each document has the system header with `format: system/legal-document` and `format_version: 2`; its `title` equals the registry Title; its first line is a `#` heading ending with the title, optionally preceded by `[Operating Entity Name] `.
+- Each document has the system header with `format: system/legal-document` and `format_version: 3`; its `title` equals the registry Title; its first line is a `#` heading ending with the title, optionally preceded by `[Operating Entity Name] `.
 - Every bracketed token not followed by `(` is one of the nine `system/organization` field names.
 - Every `https://[Public Domain]/trust/<slug>` names a registry document with Publish `yes`, and every relative `.md` link names a file in `system/legal/`. A miss is a warning while the document is `Draft` and an error once it is `Approved`.
 - No document holds a credential-like value or a card number.

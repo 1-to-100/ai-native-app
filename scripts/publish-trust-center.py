@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""Publish the standard legal documents as a Trust Center release on the organization's WordPress site.
+"""Publish the standard legal documents and the product terms pages to the Trust Center on the organization's WordPress site.
 
-Reads `system/legal/README.md` (the registry), the documents it lists, `system/organization.md`, and
-`system/legal/publications.md`. Every document with Publish `yes` becomes part of release N, published once at
-`/trust/vN/<slug>/` with an index at `/trust/vN/`; `/trust/<slug>/`, the `/trust/` index, and `/trust/releases/`
-are updated to the new release. A release page is never changed after it is created.
+Reads `system/legal/README.md` (the registry), the documents it lists, `system/organization.md`,
+`system/legal/publications.md`, and the product catalog (`system/products/` and `archive/products/`).
+
+When a published legal document, its registry row (other than Status), or `system/organization.md` changed since
+the last release's commit (or there is no release yet), every document with Publish `yes` becomes release N, published once at
+`/trust/vN/<slug>/` with an index at `/trust/vN/`. A release page is never changed after it is created.
+`/trust/<slug>/`, the `/trust/` index, and `/trust/releases/` always show the current release.
+
+Every product is published at `/trust/products/<slug>/` with its Name, Description, Deliverables, Client
+Responsibilities, Service Limits, and Exclusions, and nothing else; a retired product stays published and is marked
+as no longer sold. Product pages are not versioned and belong to no release, so a run that changes only products
+makes no new release.
 
 `--dry-run --out DIR` builds every page into DIR as HTML with no network access. A live run reads the WordPress
 site and credentials only from the environment variables WORDPRESS_SITE, WORDPRESS_USER, and
-WORDPRESS_APP_PASSWORD, never prints them, and appends the release to `system/legal/publications.md`.
-Standard library only.
+WORDPRESS_APP_PASSWORD, never prints them, and records the release and the product pages in
+`system/legal/publications.md`. Standard library only.
 """
 from __future__ import annotations
 
@@ -40,6 +48,9 @@ ORGANIZATION_FIELDS = [
 ]
 REGISTRY_COLUMNS = ["Document", "Title", "Role", "Publish", "Sort Order", "Status"]
 RELEASE_COLUMNS = ["Release", "Published", "Index URL", "Commit"]
+PRODUCT_PAGE_COLUMNS = ["Product", "URL", "Published", "Commit"]
+PRODUCT_PUBLIC_FIELDS = ["Description", "Deliverables", "Client Responsibilities", "Service Limits", "Exclusions"]
+RETIRED_NOTICE = "No longer sold; governs existing orders."
 FRONT_MATTER_RE = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
 PLACEHOLDER_RE = re.compile(r"\[([^\[\]\n]+)\](?!\()")
 RELATIVE_MD_LINK_RE = re.compile(r"\]\((?!https?://|mailto:|#)([a-z0-9-]+)\.md(#[^)]*)?\)")
@@ -112,17 +123,125 @@ def read_organization(root: Path) -> dict[str, str]:
     return {name: fields.get(name, "None") for name in ORGANIZATION_FIELDS}
 
 
-def read_releases(root: Path) -> list[dict[str, str]]:
+def read_log(root: Path) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """The `# Releases` and `# Product Pages` rows of system/legal/publications.md."""
     path = root / "system" / "legal" / "publications.md"
     if not path.is_file():
         raise PublishError("system/legal/publications.md is missing")
     _, body = split_front_matter(path.read_text(encoding="utf-8"))
-    text = sections(body, 1).get("Releases", "None")
-    rows = [] if text == "None" else table_rows(text, RELEASE_COLUMNS)
-    for index, row in enumerate(rows, start=1):
+    parts = sections(body, 1)
+    text = parts.get("Releases", "None")
+    releases = [] if text == "None" else table_rows(text, RELEASE_COLUMNS)
+    for index, row in enumerate(releases, start=1):
         if row["Release"] != str(index):
             raise PublishError("system/legal/publications.md releases must be numbered 1, 2, 3, ... in order")
-    return rows
+    text = parts.get("Product Pages", "None")
+    products = [] if text == "None" else table_rows(text, PRODUCT_PAGE_COLUMNS)
+    return releases, products
+
+
+def read_releases(root: Path) -> list[dict[str, str]]:
+    return read_log(root)[0]
+
+
+def parse_product(text: str, slug: str, retired: bool, where: str) -> dict[str, str]:
+    """A product's Name, slug, retirement, and public fields only (an allow-list: no other field is ever read)."""
+    _, body = split_front_matter(text)
+    heads = sections(body, 1)
+    if len(heads) != 1:
+        raise PublishError(f"{where} must hold exactly one # heading (the product Name)")
+    name, content = next(iter(heads.items()))
+    fields = sections(content, 2)
+    product = {"name": name, "slug": slug, "retired": retired}
+    for field in PRODUCT_PUBLIC_FIELDS:
+        product[field] = fields.get(field, "None")
+    return product
+
+
+def read_products(root: Path) -> list[dict[str, str]]:
+    """Every catalog product, current then retired, with its public fields only."""
+    found: list[dict[str, str]] = []
+    for folder, retired in ((root / "system" / "products", False), (root / "archive" / "products", True)):
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.glob("*.md")):
+            if path.name in {"README.md", "AGENTS.md"}:
+                continue
+            found.append(parse_product(path.read_text(encoding="utf-8"), path.stem, retired, str(path.relative_to(root))))
+    return found
+
+
+def git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+
+
+def file_at(root: Path, commit: str, path: str) -> str | None:
+    """The text of a repository file at a commit, or None when the commit does not hold it."""
+    if git(root, "cat-file", "-e", commit).returncode != 0:
+        raise PublishError(f"git could not find commit {commit}; is it in this repository's history?")
+    result = git(root, "show", f"{commit}:{path}")
+    return result.stdout if result.returncode == 0 else None
+
+
+def changed_since(root: Path, commit: str, paths: list[str]) -> list[str]:
+    """The paths that differ between the commit and the working tree."""
+    result = git(root, "diff", "--name-only", commit, "--", *paths)
+    if result.returncode != 0:
+        raise PublishError(f"git could not compare with commit {commit}; is it in this repository's history?")
+    return [line for line in result.stdout.splitlines() if line.strip()]
+
+
+def published_rows(rows: list[dict[str, str]]) -> list[tuple[str, ...]]:
+    """The registry rows that shape a release: documents with Publish yes, without Status (a status is never published)."""
+    return [tuple(row[column] for column in REGISTRY_COLUMNS if column != "Status") for row in rows if row["Publish"] == "yes"]
+
+
+def release_reasons(root: Path, releases: list[dict[str, str]]) -> list[str]:
+    """Why a new release is needed: no release yet, or the published documents, their registry rows, or the
+    organization changed since the last release's commit. Empty when no release is needed. The Guide (Publish no),
+    any registry Status, publications.md, and the product files never make a release."""
+    if not releases:
+        return ["no release yet"]
+    commit = releases[-1]["Commit"]
+    registry = read_registry(root)
+    paths = ["system/organization.md"] + [f"system/legal/{row['file']}" for row in registry if row["Publish"] == "yes"]
+    reasons = changed_since(root, commit, paths)
+    before = file_at(root, commit, "system/legal/README.md")
+    if before is None or published_rows(table_rows(before, REGISTRY_COLUMNS)) != published_rows(registry):
+        reasons.append("system/legal/README.md (published documents)")
+    return reasons
+
+
+def row_slug(row: dict[str, str]) -> str:
+    """The product slug a `# Product Pages` row's URL names: rows are matched by slug, so a renamed product keeps its row."""
+    match = re.search(r"/trust/products/([a-z0-9-]+)/$", row["URL"])
+    return match.group(1) if match else ""
+
+
+def product_changes(root: Path, products: list[dict[str, str]], logged: list[dict[str, str]]) -> dict[str, str]:
+    """For each product Name: Added (never published), Retired or Changed (its published content differs from the
+    row's Commit), or Unchanged. Only the published content counts, so a change to a private field such as the price
+    leaves the product Unchanged. The dry run and the live run compute this the same way, from git alone."""
+    rows = {row_slug(row): row for row in logged}
+    out: dict[str, str] = {}
+    for product in products:
+        row = rows.get(product["slug"])
+        if row is None:
+            out[product["name"]] = "Added"
+            continue
+        before = None
+        for folder, retired in (("system/products", False), ("archive/products", True)):
+            text = file_at(root, row["Commit"], f"{folder}/{product['slug']}.md")
+            if text is not None:
+                before = parse_product(text, product["slug"], retired, f"{folder}/{product['slug']}.md at {row['Commit']}")
+                break
+        if before == product:
+            out[product["name"]] = "Unchanged"
+        elif product["retired"] and before is not None and not before["retired"]:
+            out[product["name"]] = "Retired"
+        else:
+            out[product["name"]] = "Changed"
+    return out
 
 
 def today() -> dt.date:
@@ -208,15 +327,28 @@ def markdown_to_html(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Building the release
+# Building the pages
 
 
 def fill(text: str, organization: dict[str, str]) -> str:
     return PLACEHOLDER_RE.sub(lambda m: organization.get(m.group(1), m.group(0)), text)
 
 
-def build_site(root: Path, release: int, published: str, earlier: list[dict[str, str]]) -> dict[str, dict[str, str]]:
-    """Every page of the Trust Center after release N, keyed by its path under the site (`trust/v1/<slug>`)."""
+def build_site(
+    root: Path,
+    release: int,
+    published: str,
+    history: list[dict[str, str]],
+    products: list[dict[str, str]] | None = None,
+    product_dates: dict[str, str] | None = None,
+) -> dict[str, dict[str, str]]:
+    """Every page of the Trust Center, keyed by its path under the site (`trust/v1/<slug>`).
+
+    `release` and `published` name the current release; `history` lists every release, the current one included.
+    The release pages (`trust/v<release>` and below) are built too; the caller publishes them only for a new release.
+    `product_dates` maps a product slug to the date its page shows as last updated."""
+    products = products or []
+    product_dates = product_dates or {}
     registry = read_registry(root)
     organization = read_organization(root)
     documents = sorted((row for row in registry if row["Publish"] == "yes"), key=lambda row: int(row["Sort Order"]))
@@ -226,6 +358,9 @@ def build_site(root: Path, release: int, published: str, earlier: list[dict[str,
     if drafts:
         raise PublishError("these documents are Draft and cannot be published: " + ", ".join(drafts))
     slugs = {row["slug"] for row in documents}
+    reserved = sorted(slug for slug in slugs if slug in {"products", "releases"} or re.fullmatch(r"v\d+", slug))
+    if reserved:
+        raise PublishError("these document slugs are Trust Center addresses and cannot be published: " + ", ".join(reserved))
     texts: dict[str, str] = {}
     needed: set[str] = set()
     for row in documents:
@@ -245,13 +380,30 @@ def build_site(root: Path, release: int, published: str, earlier: list[dict[str,
         raise PublishError("system/organization.md has no value for: " + ", ".join(missing))
     domain = organization["Public Domain"]
     base = f"https://{domain}/trust"
+    current_products = [product for product in products if not product["retired"]]
+    retired_products = [product for product in products if product["retired"]]
 
     def page(title: str, menu: str, content: str) -> dict[str, str]:
         return {"title": title, "content": f'<nav class="trust-center-menu">{menu}</nav>\n{content}'}
 
+    def product_list(items: list[dict[str, str]]) -> str:
+        return "".join(f'<li><a href="{base}/products/{item["slug"]}/">{html.escape(item["name"])}</a></li>' for item in items)
+
+    def product_sections(tag: str) -> str:
+        out = ""
+        if current_products:
+            out += f"<{tag}>Product Terms</{tag}><ul>{product_list(current_products)}</ul>"
+        if retired_products:
+            out += f"<{tag}>Retired Products</{tag}><ul>{product_list(retired_products)}</ul>"
+        return out
+
     def menu(prefix: str, index_label: str) -> str:
         items = "".join(f'<li><a href="{base}/{prefix}{row["slug"]}/">{html.escape(fill_title(row))}</a></li>' for row in documents)
-        return f'<p><a href="{base}/{prefix}">{html.escape(index_label)}</a></p><ul>{items}</ul>'
+        legal = f'<p><a href="{base}/{prefix}">{html.escape(index_label)}</a></p><ul>{items}</ul>'
+        if prefix:
+            # A release page never changes, so it links to the product index rather than listing products that change.
+            return legal + (f'<p><a href="{base}/products/">Product Terms</a></p>' if products else "")
+        return legal + product_sections("p")
 
     def fill_title(row: dict[str, str]) -> str:
         first = next((line for line in texts[row["slug"]].splitlines() if line.strip()), f"# {row['Title']}")
@@ -284,14 +436,39 @@ def build_site(root: Path, release: int, published: str, earlier: list[dict[str,
         f"{name} Trust Center",
         menu("", "Trust Center"),
         f"<p>The current version of every legal, policy, and product terms document.</p><ul>{listing.replace('{prefix}', '')}</ul>"
-        f'<p><a href="{base}/releases/">All releases</a></p>',
+        + product_sections("h2")
+        + f'<p><a href="{base}/releases/">All releases</a></p>',
     )
-    history = earlier + [{"Release": str(release), "Published": published, "Index URL": f"{base}/v{release}/"}]
     rows = "".join(
         f'<li><a href="{item["Index URL"]}">Release {item["Release"]}</a>, effective {item["Published"]}</li>'
         for item in reversed(history)
     )
     pages["trust/releases"] = page(f"{name} Trust Center: Releases", menu("", "Trust Center"), f"<ul>{rows}</ul>")
+    if products:
+        pages["trust/products"] = page(
+            f"{name} Trust Center: Product Terms",
+            menu("", "Trust Center"),
+            "<p>The terms of every product, which may be updated at any time and are not part of a numbered release.</p>"
+            + product_sections("h2"),
+        )
+    by_slug = {product["slug"]: product for product in products}
+
+    def link_item(match: re.Match[str]) -> str:
+        item = by_slug.get(match.group(1))
+        return f"[{item['name']}]({base}/products/{item['slug']}/)" if item else match.group(0)
+
+    for product in products:
+        parts: list[str] = []
+        if product["retired"]:
+            parts.append(f"<p><strong>{html.escape(RETIRED_NOTICE)}</strong></p>")
+        for field in PRODUCT_PUBLIC_FIELDS:
+            value = fill(product[field], organization)
+            if field == "Deliverables":
+                value = re.sub(r"`([a-z0-9-]+)`", link_item, value)
+            parts.append(f"<h2>{field}</h2>\n{markdown_to_html(value)}")
+        updated = product_dates.get(product["slug"], published)
+        parts.append(f"<p><em>Updated {updated}. Product terms are not part of a numbered release and may be updated at any time.</em></p>")
+        pages[f"trust/products/{product['slug']}"] = page(product["name"], menu("", "Trust Center"), "\n".join(parts))
     return pages
 
 
@@ -336,70 +513,85 @@ class WordPress:
     def update(self, page_id: int, page: dict[str, str]) -> None:
         self.call("POST", f"pages/{page_id}", data=page)
 
+    def upsert(self, slug: str, parent: int, page: dict[str, str]) -> int:
+        existing = self.find(slug, parent)
+        if existing:
+            self.update(int(existing["id"]), page)
+            return int(existing["id"])
+        return self.create(slug, parent, page)
 
-def publish_live(wordpress: WordPress, pages: dict[str, dict[str, str]], release: int) -> list[str]:
-    """Create release N's pages once and update the current pages. Returns the paths written."""
+
+def publish_live(wordpress: WordPress, pages: dict[str, dict[str, str]], release: int, new_release: bool) -> list[str]:
+    """Create a new release's pages once, then update the current pages and the product pages. Returns the paths written."""
     root = wordpress.find("trust", 0)
     if root is None:
         raise PublishError("the WordPress site has no top-level 'trust' page; create it first (System Administration)")
     root_id = int(root["id"])
-    if wordpress.find(f"v{release}", root_id) is not None:
+    if new_release and wordpress.find(f"v{release}", root_id) is not None:
         raise PublishError(f"release {release} already exists on the site; a published release is never changed")
     written: list[str] = []
     try:
-        release_id = wordpress.create(f"v{release}", root_id, pages[f"trust/v{release}"])
-        written.append(f"trust/v{release}")
-        for path, page in pages.items():
-            if path.startswith(f"trust/v{release}/"):
-                wordpress.create(path.rsplit("/", 1)[1], release_id, page)
-                written.append(path)
+        if new_release:
+            release_id = wordpress.create(f"v{release}", root_id, pages[f"trust/v{release}"])
+            written.append(f"trust/v{release}")
+            for path, page in pages.items():
+                if path.startswith(f"trust/v{release}/"):
+                    wordpress.create(path.rsplit("/", 1)[1], release_id, page)
+                    written.append(path)
+        products_id = None
         for path, page in pages.items():
             parts = path.split("/")
             if len(parts) == 2 and not re.fullmatch(r"v\d+", parts[1]):
-                existing = wordpress.find(parts[1], root_id)
-                if existing:
-                    wordpress.update(int(existing["id"]), page)
-                else:
-                    wordpress.create(parts[1], root_id, page)
+                page_id = wordpress.upsert(parts[1], root_id, page)
+                if parts[1] == "products":
+                    products_id = page_id
+                written.append(path)
+        for path, page in pages.items():
+            if path.startswith("trust/products/") and products_id is not None:
+                wordpress.upsert(path.rsplit("/", 1)[1], products_id, page)
                 written.append(path)
         wordpress.update(root_id, pages["trust"])
         written.append("trust")
     except PublishError as exc:
         done = ", ".join(written) if written else "none"
-        raise PublishError(f"{exc}; release {release} is incomplete and not logged; pages written before the failure: {done}") from None
+        what = f"release {release} is incomplete and not logged" if new_release else "the run is incomplete and not logged"
+        raise PublishError(f"{exc}; {what}; pages written before the failure: {done}") from None
     return written
 
 
-def append_release(root: Path, release: int, published: str, index_url: str, commit: str, operator: str) -> None:
+# ---------------------------------------------------------------------------
+# The log
+
+
+def render_table(columns: list[str], rows: list[dict[str, str]]) -> str:
+    if not rows:
+        return "None"
+    lines = ["| " + " | ".join(columns) + " |", "| " + " | ".join("---" for _ in columns) + " |"]
+    lines += ["| " + " | ".join(row[column] for column in columns) + " |" for row in rows]
+    return "\n".join(lines)
+
+
+def write_log(root: Path, releases: list[dict[str, str]], product_rows: list[dict[str, str]], published: str, operator: str) -> None:
+    """Rewrite system/legal/publications.md with the given rows; earlier release rows are passed through unchanged."""
     path = root / "system" / "legal" / "publications.md"
-    text = path.read_text(encoding="utf-8")
-    header, body = split_front_matter(text)
-    row = f"| {release} | {published} | {index_url} | {commit} |"
-    parts = re.split(r"(?m)^(# Releases\n)", body, maxsplit=1)
-    head, marker, rest = parts[0], parts[1], parts[2]
-    section, sep, after = rest.partition("\n# ")
-    if section.strip() == "None":
-        section = "| " + " | ".join(RELEASE_COLUMNS) + " |\n| " + " | ".join("---" for _ in RELEASE_COLUMNS) + " |\n" + row + "\n"
-    else:
-        section = section.rstrip("\n") + "\n" + row + "\n"
-    if sep:
-        section += "\n"
+    header, body = split_front_matter(path.read_text(encoding="utf-8"))
+    head = body[: body.index("# Releases")] if "# Releases" in body else "\n"
     header["updated"] = published
     header["updated_by"] = operator
     front = "---\n" + "\n".join(f"{key}: {value}" for key, value in header.items()) + "\n---\n"
-    path.write_text(front + head + marker + section + (sep + after if sep else ""), encoding="utf-8")
+    text = f"{head}# Releases\n{render_table(RELEASE_COLUMNS, releases)}\n\n# Product Pages\n{render_table(PRODUCT_PAGE_COLUMNS, product_rows)}\n"
+    path.write_text(front + text, encoding="utf-8")
 
 
 def git_commit(root: Path) -> str:
-    dirty = subprocess.run(
-        ["git", "status", "--porcelain", "--", "system/legal", "system/organization.md"],
-        cwd=root, capture_output=True, text=True, check=False,
-    )
+    dirty = git(root, "status", "--porcelain", "--", "system/legal", "system/organization.md", "system/products", "archive/products")
     if dirty.returncode != 0:
         raise PublishError("git could not report the state of system/legal/")
     if dirty.stdout.strip():
-        raise PublishError("system/legal/ or system/organization.md has uncommitted changes; commit them before publishing")
-    head = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=root, capture_output=True, text=True, check=False)
+        raise PublishError(
+            "system/legal/, system/organization.md, or the product catalog has uncommitted changes; commit them before publishing"
+        )
+    head = git(root, "rev-parse", "--short=12", "HEAD")
     if head.returncode != 0:
         raise PublishError("git could not name the current commit")
     return head.stdout.strip()
@@ -416,6 +608,74 @@ def write_dry_run(out: Path, pages: dict[str, dict[str, str]]) -> None:
         )
 
 
+def plan_run(root: Path) -> dict:
+    """Decide what a run publishes: whether there is a new release, every page, and each product's change."""
+    releases, logged = read_log(root)
+    published_today = today().isoformat()
+    domain = read_organization(root)["Public Domain"]
+    reasons = release_reasons(root, releases)
+    new_release = bool(reasons)
+    if new_release:
+        release = len(releases) + 1
+        published = published_today
+        history = releases + [{"Release": str(release), "Published": published, "Index URL": f"https://{domain}/trust/v{release}/", "Commit": ""}]
+    else:
+        release = len(releases)
+        published = releases[-1]["Published"]
+        history = releases
+    products = read_products(root)
+    changes = product_changes(root, products, logged)
+    by_slug = {row_slug(row): row for row in logged}
+    dates = {
+        product["slug"]: by_slug[product["slug"]]["Published"] if changes[product["name"]] == "Unchanged" else published_today
+        for product in products
+    }
+    pages = build_site(root, release, published, history, products, dates)
+    if not new_release:
+        pages = {path: page for path, page in pages.items() if not path.startswith(f"trust/v{release}")}
+    return {
+        "releases": releases, "logged": logged, "new_release": new_release, "release": release, "published": published,
+        "today": published_today, "products": products, "changes": changes, "pages": pages, "domain": domain,
+        "reasons": reasons,
+    }
+
+
+def product_rows_after(plan: dict, commit: str) -> list[dict[str, str]]:
+    """The `# Product Pages` rows after a live run: a row per published product, refreshed only when its page changed."""
+    rows = [dict(row) for row in plan["logged"]]
+    index = {row_slug(row): row for row in rows}
+    for product in plan["products"]:
+        change = plan["changes"][product["name"]]
+        if change == "Unchanged":
+            continue
+        values = {
+            "Product": product["name"],
+            "URL": f"https://{plan['domain']}/trust/products/{product['slug']}/",
+            "Published": plan["today"],
+            "Commit": commit,
+        }
+        if product["slug"] in index:
+            index[product["slug"]].update(values)
+        else:
+            rows.append(values)
+    return rows
+
+
+def describe(plan: dict) -> list[str]:
+    if plan["new_release"]:
+        lines = [f"release {plan['release']}: new, effective {plan['published']}; because of: " + ", ".join(plan["reasons"])]
+    else:
+        lines = [f"release {plan['release']}: unchanged (effective {plan['published']}); no new release"]
+    for change in ("Added", "Changed", "Retired"):
+        names = [name for name, value in plan["changes"].items() if value == change]
+        if names:
+            lines.append(f"products {change.lower()}: " + ", ".join(names))
+    unchanged = sum(1 for value in plan["changes"].values() if value == "Unchanged")
+    if unchanged:
+        lines.append(f"products unchanged: {unchanged}")
+    return lines
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", default=str(Path(__file__).resolve().parent.parent), help=argparse.SUPPRESS)
@@ -425,16 +685,15 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     root = Path(args.root)
     try:
-        earlier = read_releases(root)
-        release = len(earlier) + 1
-        published = today().isoformat()
-        pages = build_site(root, release, published, earlier)
-        domain = read_organization(root)["Public Domain"]
+        plan = plan_run(root)
+        pages, domain, release = plan["pages"], plan["domain"], plan["release"]
         if args.dry_run:
             if not args.out:
                 raise PublishError("--dry-run needs --out <folder>")
             write_dry_run(Path(args.out), pages)
-            print(f"dry run: release {release}, effective {published}, {len(pages)} page(s) written to {args.out}")
+            print(f"dry run: {len(pages)} page(s) written to {args.out}")
+            for line in describe(plan):
+                print(f"  {line}")
             for path in sorted(pages):
                 print(f"  https://{domain}/{path}/  {pages[path]['title']}")
             return 0
@@ -453,9 +712,19 @@ def main(argv: list[str]) -> int:
         if host.removeprefix("www.") != domain.removeprefix("www.") and not local:
             raise PublishError(f"WORDPRESS_SITE host {host!r} does not match the Public Domain {domain!r}")
         commit = git_commit(root)
-        written = publish_live(WordPress(site, user, password), pages, release)
-        append_release(root, release, published, f"https://{domain}/trust/v{release}/", commit, args.operator)
-        print(f"published release {release}, effective {published}, commit {commit}: {len(written)} page(s)")
+        written = publish_live(WordPress(site, user, password), pages, release, plan["new_release"])
+        releases = plan["releases"]
+        if plan["new_release"]:
+            releases = releases + [{
+                "Release": str(release), "Published": plan["published"],
+                "Index URL": f"https://{domain}/trust/v{release}/", "Commit": commit,
+            }]
+        product_rows = product_rows_after(plan, commit)
+        if plan["new_release"] or product_rows != plan["logged"]:
+            write_log(root, releases, product_rows, plan["today"], args.operator)
+        print(f"published from commit {commit}: {len(written)} page(s)")
+        for line in describe(plan):
+            print(f"  {line}")
         for path in written:
             print(f"  https://{domain}/{path}/")
         return 0

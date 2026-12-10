@@ -1,7 +1,7 @@
 ---
 title: AI Usage Policy
 format: system/legal-document
-format_version: 2
+format_version: 3
 created: 2026-12-10
 created_by: springer@1to100.com
 updated: 2026-12-10

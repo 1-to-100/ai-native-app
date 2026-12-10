@@ -2358,6 +2358,14 @@ class LegalDocumentTests(unittest.TestCase):
         self.assertIn("Index URL must be https://<Public Domain>/trust/v3/", out)
         self.assertIn("Commit must be a 7 to 40 character lowercase hex hash", out)
 
+    def test_publications_product_pages_are_checked(self) -> None:
+        self.edit(self.legal / "publications.md", "# Product Pages\nNone", "# Product Pages\n| Product | URL | Published | Commit |\n| --- | --- | --- | --- |\n| Ghost Plan | https://example.com/trust/products/ghost-plan/ | 2026-12-10 | NOTHEX |\n| Ghost Plan | https://example.com/trust/products/ghost-plan/ | 12/10/2026 | abc1234 |")
+        out = run_check(self.repo).stdout
+        self.assertIn("Ghost Plan: is not a product in system/products/ or archive/products/", out)
+        self.assertIn("Ghost Plan: Commit must be a 7 to 40 character lowercase hex hash", out)
+        self.assertIn("Ghost Plan: a product has exactly one row, updated in place", out)
+        self.assertIn("Ghost Plan: Published must be YYYY-MM-DD", out)
+
     def test_publications_index_url_uses_the_public_domain(self) -> None:
         self.edit(self.org, "## Public Domain\nNone", "## Public Domain\nexample.com")
         self.edit(self.legal / "publications.md", "# Releases\nNone", "# Releases\n| Release | Published | Index URL | Commit |\n| --- | --- | --- | --- |\n| 1 | 2026-12-10 | https://other.org/trust/v1/ | abc1234 |")

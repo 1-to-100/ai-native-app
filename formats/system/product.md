@@ -72,7 +72,8 @@ Text never shown to a client, or None.
 - A product file holds no client name, no price negotiated for one client, and no other client fact.
 - Editing a product's Description, Specification, or Standard Price never changes what a client contracted: the client's signed order form PDF and its `contracted-products.md` keep the wording that was signed.
 - Retiring a product moves its file unchanged to `archive/products/<slug>.md`, removes its row from `system/products/README.md`, and adds a row to `archive/README.md`. A retired product cannot be added to a new contracted line, and an existing line naming it stays.
-- Never delete a product file. `update-product` adds, edits, and retires products.
+- Never delete a product file. `update-product`, run by a System Administrator, adds, edits, and retires products.
+- The Name, Description, Deliverables, Client Responsibilities, Service Limits, and Exclusions are the product's public terms: `update-legal-documents` `publish` mode publishes them at `https://<Public Domain>/trust/products/<slug>/`, for a retired product too, marked as no longer sold. The other fields are never published.
 
 ## Vocabularies
 
