@@ -1687,7 +1687,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-09
 ## Request
@@ -1726,15 +1726,19 @@ No users or clients yet. It becomes urgent with the first client call.
 ### Open Points
 None
 ## Refined Requirement
-None
+A new on-demand skill, process-meeting-notes (roles system-administrator, sales, customer-success-manager). It finds the completed meeting on the user's own Google Calendar (the one named, or the latest call with an external attendee) and confirms it in one line. It matches attendees only against the user's assigned clients. It reads the Meet transcript; failing that, the Meet notes, marked as notes; failing that, a paste. Each is linked, never copied. It drafts one unsent follow-up in the existing Gmail thread under the client's label, in the parts opener, What we heard, Where we landed, Next steps (owner and date), and close. For an assigned client it hands asks, gaps, and issues to review-open-issues log mode, and proposes decision rows that pass the significance test, written on confirmation. Any other call gets the draft only. The google-meet guidance names the skill as the route out of a transcript.
 ## Acceptance Criteria
-None
+- The skill exists with the three roles, a README row, and a symlink.
+- It confirms the call, falls back from transcript to notes to paste, and drafts the five-part follow-up unsent in the thread.
+- For an assigned client it routes through review-open-issues log and proposes significance-tested decision rows. A non-client call gets only the draft.
+- Transcripts are linked, not copied.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). New .agents/skills/process-meeting-notes/SKILL.md, a skills README row, setup-scripts.py, google-meet guidance in system/external-systems.md, and a docs tree line. No format change.
 ## Dependencies
 None
 ## Resolution
-None
+Done 2026-12-10. New on-demand skill process-meeting-notes (roles system-administrator, sales, customer-success-manager). It confirms the call from the user's own Google Calendar, and matches attendees only against the user's assigned clients, letting the user pick when several match. It reads the Meet transcript, then the Meet notes (marked as notes), then a paste, linking and never copying them. It drafts one unsent five-part follow-up (opener, What we heard, Where we landed, Next steps with owner and date, close) in the existing Gmail thread, saved only after the user confirms it. For an assigned client it hands asks, gaps, and issues by slug and link to review-open-issues log; a user without the customer-success-manager role passes them to the client's assigned Customer Success Manager instead. It writes the significance-tested decision rows the user confirms. Other calls get the draft only. Changed: .agents/skills/process-meeting-notes/SKILL.md (new), .claude/skills/process-meeting-notes, .agents/skills/README.md, system/external-systems.md (google-meet), docs/build-any-ai-application.md. The fresh-context review wrote its plan from the row alone, then fixed the decision-row Source, client matching, draft timing, and the hand-off content.
 
 # APP-0025
 ## Title

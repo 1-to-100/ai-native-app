@@ -394,6 +394,7 @@ archive/                    Retired client folders and retired catalog items (no
   setup-application/        Skill: configure the application, or set it up from scratch when files are missing
   improve-process/          Skill: refine, plan, implement, and independently review a mechanism change
   setup-client/             Skill: onboard a client from whatever the operator provides, interviewing for the rest
+  process-meeting-notes/    Skill: after any external call, draft the follow-up in Gmail and route its decisions and asks
   review-open-issues/       Skill: resolve one client's open issues into the decision log
   find-next-steps/               Skill: find and take on the in-flight process steps that match a user's role
   report-client-status/            Skill: report everything in flight and open for one client, including Renewal Notices (no amounts)

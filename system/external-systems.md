@@ -100,6 +100,7 @@ The default system for video meetings and meeting notes.
 - Notetaking: Google Meet is the one default. Use Gemini "Take notes for me", with the meeting's recording and transcript.
 - Summaries, decisions, and action items from the meeting notes are recorded back in the repository record they belong to. A decision that exists only in a transcript does not exist.
 - Notes, recordings, and transcripts are linked, not copied, from the repository.
+- After a call: `process-meeting-notes` is the route that carries a call's outcomes out of its transcript. It drafts the follow-up in Gmail and hands asks, gaps, and issues to `review-open-issues` `log`, with decision rows for what passes the significance test.
 
 ## Data Mapping
 None
