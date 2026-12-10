@@ -1605,6 +1605,17 @@ class CheckTests(unittest.TestCase):
         result = run_check(self.repo)
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    def test_contracted_products_old_version_is_a_mismatch(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        path = self._contracted()
+        current = fmt_version("clients/contracted-products")
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace(f"format_version: {current}\n", f"format_version: {current - 1}\n", 1), encoding="utf-8")
+        result = run_check(self.repo)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"header format_version must be {current}, got '{current - 1}'", result.stdout)
+
     def test_contracted_products_agreement_column(self) -> None:
         populate(self.repo)
         self._add_product()

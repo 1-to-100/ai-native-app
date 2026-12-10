@@ -1,7 +1,7 @@
 ---
 title: Practice Established Client (fictional) — Contracted Products
 format: clients/contracted-products
-format_version: 2
+format_version: 3
 client: practice-established-client
 created: 2026-12-09
 created_by: springer@1to100.com

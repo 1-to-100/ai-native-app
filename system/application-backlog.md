@@ -1631,7 +1631,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-09
 ## Request
@@ -1666,15 +1666,18 @@ No clients have signed order forms yet. It becomes urgent with the first renewal
 ### Open Points
 None
 ## Refined Requirement
-None
+report-client-status adds a Renewal Notices part that flags, with no amount, each # Contracted Products line whose notice deadline (Ends minus Notice Days) falls within the next 30 days or has passed while Ends is still ahead, and each line whose Ends is within 30 days and whose Renewal is not Auto-Renew; a line with None in Ends, Renewal, or Notice Days is listed as unknown. update-contracted-products gains modes: record (the default, today's work from a signed PDF) and notice. For one flagged line, notice drafts one Gmail notice in the client's existing thread, under the client's label and never sent. The notice names the line by product and Specification, its Ends date, and what happens next, and carries no amount. It then opens a Client Ask (Area Contracted Products) unless one already covers the line. The ask's Due is the notice deadline, or today when that has passed, and its Default is what the contract does without action. The mode writes nothing to contracted-products.md. formats/clients/contracted-products.md version 3 states that fees and terms change only through a newly signed order form; the practice client migrates.
 ## Acceptance Criteria
-None
+- report-client-status flags an Auto-Renew line inside its notice window and a non-renewing line ending within 30 days, with no amount.
+- The notice mode drafts an unsent Gmail notice with no amount, opens a Client Ask whose Due is the notice deadline, and writes nothing to contracted-products.md.
+- The format states that fees and terms change only through a newly signed order form, and the practice file is migrated.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). formats/clients/contracted-products.md version 3 with the practice client migrated; report-client-status Renewal Notices; update-contracted-products record and notice modes; skills README rows; docs.
 ## Dependencies
 None
 ## Resolution
-None
+Done 2026-12-10. report-client-status gains a Renewal Notices part. It flags each contracted line whose notice deadline (Ends minus Notice Days) is within 30 days or has passed while Ends is ahead, and each non-Auto-Renew line ending within 30 days; lines with None in Ends, Renewal, or Notice Days are listed as unknown. No amount is shown, and the skill stays read-only. update-contracted-products gains modes record (the default) and notice. Notice drafts one unsent Gmail notice in the client's thread and label, with no amount, and opens a Client Ask (Area Contracted Products) unless one covers the line. The ask's Due is the notice deadline, or today once it has passed, and its Default is what the contract does at Ends. Notice writes nothing to contracted-products.md. formats/clients/contracted-products.md moves to version 3, stating that fees and terms change only through a newly signed order form, and the practice client is migrated. Changed: formats/clients/contracted-products.md; clients/practice-established-client/contracted-products.md; .agents/skills/report-client-status/SKILL.md, .agents/skills/update-contracted-products/SKILL.md, .agents/skills/README.md; scripts/tests/test_check.py; docs/build-any-ai-application.md. The fresh-context review made the flag edges explicit, added notice-mode stops and graduation, separated the notice ask from the signature ask, and added a version-mismatch test.
 
 # APP-0024
 ## Title

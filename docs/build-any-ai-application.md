@@ -341,7 +341,7 @@ These skills operate the shared records in `system/` and the client decision pat
 * `find-next-steps` reads a user's role and assigned clients, lists the in-flight process steps whose current stage that role owns or backs up, assigns the ones the user takes on, and walks each to its graduation criteria.
 * `update-client-owner` is run by a client's incoming account owner and forces the whole handover in seven steps that each must graduate: one owner assigned, the outgoing owner's in-flight rows taken over, a handover brief in `tmp/`, every open client issue given a Next Step, a client notice drafted in Gmail and never sent, external access confirmed, and an optional Owner Role change. A re-run resumes from its step ledger.
 * `update-client-engagement` puts pauses and exits on the record: `pause` writes the terms into `client.md` `# Pause` with a decision row and a forced decision at the resume date, `resume` resumes, extends, or exits, and `exit` records who initiated it, the client's stated reason from a fixed list, and the real last day of service, then completes in-flight runs, closes open client issues, and archives the folder. Every save concession is a decision row, and every notice is a Gmail draft.
-* `report-client-status` reports everything in flight, open, waiting on the client, and recently completed for one client from its `process-runs.md` and its client issues.
+* `report-client-status` reports everything in flight, open, waiting on the client, and recently completed for one client from its `process-runs.md` and its client issues, with a Renewal Notices part that flags contracted lines near their notice deadline or ending, never with an amount.
 * `upgrade-app` compares this repository with the template at `https://github.com/1-to-100/ai-native-app`, writes a step-by-step upgrade plan under `docs/upgrades/`, and reviews the result in a fresh context.
 
 ---
@@ -396,7 +396,8 @@ archive/                    Retired client folders and retired catalog items (no
   setup-client/             Skill: onboard a client from whatever the operator provides, interviewing for the rest
   review-open-issues/       Skill: resolve one client's open issues into the decision log
   find-next-steps/               Skill: find and take on the in-flight process steps that match a user's role
-  report-client-status/            Skill: report everything in flight and open for one client
+  report-client-status/            Skill: report everything in flight and open for one client, including Renewal Notices (no amounts)
+  update-contracted-products/ Skill: record a signed order form PDF in the client's contracted products, or in `notice` mode draft an unsent renewal notice for one line, with no amount
   setup-user/               Skill: add or edit a user, their assigned clients, and validate their external accounts
   remove-user/              Skill: remove a user fully, including their external accounts
   update-client-owner/      Skill: hand a client account to its new account owner, end to end

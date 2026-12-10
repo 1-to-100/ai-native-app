@@ -1,4 +1,4 @@
-# Format: clients/contracted-products (version 2)
+# Format: clients/contracted-products (version 3)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The client's contracted products: every product line in force under the client's
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/contracted-products`, `format_version: 2`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/contracted-products`, `format_version: 3`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -43,6 +43,7 @@ Anything the signed order forms state about the client's products that fits no c
 ## Rules
 
 - A signed order form is stored only as its PDF, at `clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf`, where the date is the signed date and `<name>` is lowercase kebab-case. It is stored exactly as signed, and it is never edited, renamed, or deleted. Unsigned drafts are not stored.
+- Fees and terms change only through a newly signed order form, recorded by `update-contracted-products`. A renewal notice, an email, a report, or a conversation never changes a line; `update-contracted-products` `notice` mode drafts a notice from these columns and writes nothing here.
 - The signed PDF wins over any other source. `update-contracted-products` is the only skill that changes this file, and only from a signed PDF the operator gave it.
 - When a later signed form changes or cancels a line, the line moves to `# Ended Products` with `Ended` set and `Ended By` naming that PDF, and any replacing line is added to `# Contracted Products` with that PDF as its Source and that PDF's Agreement. The moved line keeps its own Agreement. When a line lapses at its Ends date without renewal, it moves with `Ended By` set to `Term End`. A row in `# Ended Products` is never edited or removed.
 - Never invent a product, price, term, or quantity. A value the PDF does not state, or a product the catalog does not hold, is `None`, and `update-contracted-products` opens a client issue in GitHub through `scripts/client-issues.py` with Kind `Gap` and Area `Contracted Products`. A missing product becomes a catalog product through `update-product`.
@@ -64,7 +65,7 @@ Frequencies are defined in `formats/system/product.md`.
 
 ## Checks
 
-- Client header with `format: clients/contracted-products`, `format_version: 2`, and `client` matching the folder name.
+- Client header with `format: clients/contracted-products`, `format_version: 3`, and `client` matching the folder name.
 - The `#` sections are exactly `# Contracted Products`, `# Ended Products`, and `# Notes`, in that order, each once.
 - Each table is `None` or has exactly the columns above.
 - Product is `None` or the Name of a product in `system/products/` or `archive/products/`. A product in `archive/products/` is allowed only on a row whose Source is not newer than the product's retirement, which `check.py` cannot see; `update-contracted-products` refuses a retired product on a new line.

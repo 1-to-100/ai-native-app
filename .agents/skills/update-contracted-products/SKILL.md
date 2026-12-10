@@ -1,8 +1,8 @@
 ---
 name: update-contracted-products
-description: Store one client's signed order form PDF as signed, read it, and update clients/<slug>/contracted-products.md with the product lines it adds, changes, or ends, after the operator confirms.
+description: Store one client's signed order form PDF as signed, read it, and update clients/<slug>/contracted-products.md with the product lines it adds, changes, or ends, after the operator confirms; or, in notice mode, draft an unsent renewal or ending notice for one contracted line and track it as a Client Ask.
 roles: sales, customer-success-manager
-summary: Store a signed order form PDF and translate it into the client's contracted products.
+summary: Record a signed order form PDF in the client's contracted products, or draft a renewal notice for one line.
 ---
 
 # update-contracted-products
@@ -11,10 +11,17 @@ summary: Store a signed order form PDF and translate it into the client's contra
 
 Use this skill when a client has signed an order form, whether a first sale, a renewal, or a change order, and the operator has the signed PDF. `setup-client` hands each signed PDF it is given to this skill. A signed order form exists in the repository only as its PDF; this skill stores it and translates it into the client's `contracted-products.md`. Drafting an order form is `setup-order-form`'s work, and sending or negotiating one is out of scope; when the signed PDF of a form that skill drafted comes back, this skill closes the `Client Ask` that tracked its signature.
 
+It has two modes. `record` (the default) stores and translates a signed PDF. `notice` drafts the notice for one line that `report-client-status` flags under Renewal Notices: a line whose notice deadline is near or passed, or a line about to end without renewing.
+
 ## Boundaries
 
-- **Entry.** The operator names the client and gives the path of one signed order form PDF. `clients/<slug>/` exists and `system/work-layer.md` is `Enabled`.
-- **Graduation.** The PDF is stored at `clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf` exactly as signed, the operator confirmed the changes, `contracted-products.md` holds them with that PDF as Source or Ended By, every gap is an open `Gap` client issue, and `python3 scripts/check.py <slug>` passes with zero errors.
+- **Modes.** `record` follows steps 1 to 9 of the Procedure; `notice` follows steps N1 to N5. A `notice` run writes nothing to `contracted-products.md`: fees and terms change only through a newly signed order form.
+- **Entry (`notice`).** The operator names the client and one line of its `# Contracted Products`, by Product and Specification (and Ends when that is not enough). `clients/<slug>/` exists and `system/work-layer.md` is `Enabled`. The line's Ends, Renewal, and Notice Days are not `None`; when one is, stop and point to a `Gap` for it. The line meets a Renewal Notices flag of `report-client-status` by the same arithmetic (notice deadline within today through today plus 30, or passed while Ends is today or later; or Ends within today through today plus 30 with Renewal `Manual Renewal` or `Does Not Renew`); when it meets neither, stop.
+- **Graduation (`notice`).** The operator confirmed the draft, one unsent draft is in the client's Gmail thread under its label, and one open `Client Ask` tracks the notice. Nothing in the repository changed.
+- **Notice already tracked (`notice`).** An open `Client Ask` with Area `Contracted Products` whose title begins `Renewal notice:` and names this line already covers it. Show it and stop; never open a second one. The signature ask `setup-order-form` opens (`Sign order form ...`) is not a notice ask.
+- **No thread or label (`notice`).** The client has no Gmail label, or no existing thread under it. Stop and ask the operator where the client's thread is; never start a thread under another client's label or guess an address.
+- **Entry.** In `record`, the operator names the client and gives the path of one signed order form PDF. `clients/<slug>/` exists and `system/work-layer.md` is `Enabled`.
+- **Graduation (`record`).** The PDF is stored at `clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf` exactly as signed, the operator confirmed the changes, `contracted-products.md` holds them with that PDF as Source or Ended By, every gap is an open `Gap` client issue, and `python3 scripts/check.py <slug>` passes with zero errors.
 - **Work layer disabled.** `system/work-layer.md` is `Disabled`. Stop before storing anything and point the operator to `setup-application`: gaps are GitHub client issues.
 - **Not signed.** The PDF carries no signature or signed date. Stop and store nothing; unsigned drafts are never stored.
 - **Already stored.** A PDF with the same signed date and name, or the same bytes, is already in `order-forms/`. Stop and name it; never overwrite a stored PDF.
@@ -24,9 +31,10 @@ Use this skill when a client has signed an order form, whether a first sale, a r
 
 ## Inputs
 
-- The client slug and the path of the signed PDF.
-- A short kebab-case name for the file, proposed from the form (such as its order number or `renewal`) and confirmed.
-- The operator's confirmation of the proposed changes, line by line.
+- The mode: `record` (the default) or `notice`.
+- In `record`: the client slug and the path of the signed PDF.
+- In `notice`: the client slug, the line (Product and Specification), and the operator's confirmation of the draft.
+- In `record`: a short kebab-case name for the file, proposed from the form (such as its order number or `renewal`) and confirmed, and the operator's confirmation of the proposed changes, line by line.
 - Operator email address, asked once if it is not known.
 
 ## Reads
@@ -36,6 +44,7 @@ Use this skill when a client has signed an order form, whether a first sale, a r
 - `clients/<slug>/contracted-products.md` when it exists, `clients/<slug>/order-forms/`, `clients/<slug>/client.md`, and `clients/<slug>/decision-log.md`.
 - `system/products/` and the names in `archive/products/`, and the releases in `system/legal/publications.md`.
 - This client's open issues, through `python3 scripts/client-issues.py list --client <slug>`.
+- In `notice`: the `gmail` record in `system/external-systems.md`, and this client's Gmail label and existing thread only.
 
 ## Procedure
 
@@ -51,15 +60,24 @@ Use this skill when a client has signed an order form, whether a first sale, a r
 8. **Close the signature ask.** List the client's open asks with `python3 scripts/client-issues.py list --client <slug> --kind "Client Ask"`. When one with Area `Contracted Products` tracks the signature of this form (its title names the form `setup-order-form` exported), show it and, on the operator's word, close it with `python3 scripts/client-issues.py close --client <slug> --number <n> --no-decision --resolution "Signed; stored as order-forms/<file> and recorded in contracted-products.md"`. The signature is recorded in `contracted-products.md`, not as a decision row. When no open ask tracks this form, as for a form made by hand, skip this step.
 9. **Verify.** Run `python3 scripts/check.py <slug>` and fix every error. Report the stored file name, the lines added, changed, and ended, the issue numbers opened, and the ask closed.
 
+In `notice` mode:
+
+N1. **Read the line.** Read the named row of `# Contracted Products`. Compute the notice deadline as Ends minus Notice Days, and what happens at Ends: `Auto-Renew` renews automatically for a further term, `Manual Renewal` ends unless a new order form is signed, and `Does Not Renew` ends. Stop unless the line meets a Renewal Notices flag (see **Entry (`notice`)**). Read `clients/<slug>/client.md` for the client's contact to address; the recipient comes from it only. List the client's open asks with `python3 scripts/client-issues.py list --client <slug> --kind "Client Ask" --state open` and stop as **Notice already tracked** when one covers the line.
+N2. **Draft the notice.** Draft one email in the client's existing Gmail thread, filed under the client's own label (`gmail` record), as a draft and never sent. It names the line by Product and Specification, its Ends date, the notice deadline, and what happens next, and asks the client to say by the deadline if they want to change or end it (for `Auto-Renew`) or to renew (otherwise). It holds no price, no quantity times a price, no total, and no other client's data.
+N3. **Play back.** Show the draft and the ask to be opened, and wait for the operator's confirmation. Revise on the operator's word.
+N4. **Track it.** Open a Client Ask: `python3 scripts/client-issues.py open --client <slug> --kind "Client Ask" --area "Contracted Products" --role <operator's role> --summary "Renewal notice: <Product, or a short form of the Specification when Product is None>, ends <Ends>" --issue "<what happens at Ends>; notice deadline <deadline>" --next-step "Client confirms, changes, or ends the line before the deadline" --due <notice deadline, or today when it has passed> --default "<the line renews automatically on <Ends>, for Auto-Renew | the line ends on <Ends>, for Manual Renewal or Does Not Renew>"`. The issue holds no amount, no email address or phone number, no quoted client message, and no draft body. When the script refuses a value as a contact detail (a digit run in the Specification can look like one), summarize the line in words instead.
+N5. **Report.** Give the draft's location in Gmail and the ask's issue number. The user reviews and sends the draft; the agent never sends it. Nothing in `contracted-products.md` changes.
+
 ## Writes
 
 - `clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf`, once, exactly as signed.
 - `clients/<slug>/contracted-products.md`.
 - `Gap` client issues in GitHub, and the closing of the order form's signature `Client Ask`, only through `scripts/client-issues.py`.
+- In `notice`: one Gmail draft, never sent, and one `Client Ask`; nothing in the repository.
 
 ## Stops when
 
-The PDF is stored, the confirmed changes are written, every gap is an open client issue, the order form's signature `Client Ask` is closed when one tracked it, and `python3 scripts/check.py <slug>` passes with zero errors. Or entry fails (work layer disabled, unsigned, unreadable, or already stored) with nothing written.
+The PDF is stored, the confirmed changes are written, every gap is an open client issue, the order form's signature `Client Ask` is closed when one tracked it, and `python3 scripts/check.py <slug>` passes with zero errors. Or entry fails (work layer disabled, unsigned, unreadable, or already stored) with nothing written. In `notice`: the draft is in the client's Gmail thread and the ask is open, or the line is already tracked, has a `None` date or term, or the operator stops, with nothing drafted or opened.
 
 ## Never
 
@@ -69,4 +87,6 @@ The PDF is stored, the confirmed changes are written, every gap is an open clien
 - Never invent a product, price, quantity, or term. Write `None` and open a `Gap` client issue.
 - Never edit or remove a row of `# Ended Products`.
 - Never write a contact detail or a staff member's name into `contracted-products.md`, or a card or bank number into any Markdown file.
+- Never send a notice, and never put an amount, price, or total in a notice or its client issue.
+- Never change `contracted-products.md` in `notice` mode; fees and terms change only through a newly signed order form.
 - Never read, cite, or compare another client's folder or issues.
