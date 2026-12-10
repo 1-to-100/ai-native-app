@@ -4,7 +4,7 @@ format: system/application-backlog
 format_version: 5
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-09
+updated: 2026-12-10
 updated_by: springer@1to100.com
 ---
 
@@ -2022,5 +2022,324 @@ None
 None
 ## Dependencies
 - APP-0028
+## Resolution
+None
+
+# APP-0030
+## Title
+Legal document set in system/legal: the standard MSA and its policies, an organization record, and update-legal-documents edit mode
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-10
+## Request
+### Statement
+Create a default legal agreement between clients and the organization operating an application in this repository. Port every document in the 0120-contracts templates directory into `system/legal/`. The goal is a standard MSA that any B2B SaaS company running an application on this repository can lightly tweak, publish to its website, and cite by a simple URL in the order form the customer signs. It covers Subscription Software, Subscription Services, and One-Time Services.
+### Problem and Trigger
+No agreement governs the relationship between the operating organization and its clients. Signed order forms name no governing terms. The standard MSA and its six policies exist only outside this repository (`baseplate-kernel-modules/0120-contracts/templates`), and no record holds the operating entity's identity (legal name, entity type, formation jurisdiction, domain, notice emails), which every document needs. This affects every System Administrator, every Sales and Customer Success user who issues an order form, and every client.
+### Desired Outcome
+- `system/legal/` holds the eight documents ported from the templates, with the text copied as-is and each document marked `Draft`: Master Subscription Agreement, Master Subscription Agreement Guide, Security Requirements Document, Data Processing Addendum, AI Usage Policy, Refund Policy, Support Policy, and API and Usage Policy. Only each template's preamble (Template Title, Version Label, Requires Acceptance, Sort Order) becomes the system header and registry data.
+- A new format governs a legal document (system header plus `status`, body the document text with its bracketed placeholders kept). `system/legal/README.md` is a registry listing each document's Slug, Title, Role (Agreement, Policy, or Guide), Publish (Yes or No; the Guide is No), Sort Order, and Status (Draft or Approved).
+- A new `system/organization.md` record holds the nine placeholder values: Operating Entity Name, Operating Entity Type, Formation Jurisdiction, Public Domain, Legal Email, Support Email, Security Email, Billing Email, and Support Time Zone. `setup-application` interviews the operator for them. The documents keep the placeholders; publishing substitutes them.
+- A new skill `update-legal-documents` (role `system-administrator`) in `edit` mode fills or changes `system/organization.md` and makes an operator-approved change to one or more legal documents. An edit sets the document to `Draft`; the operator's word sets it to `Approved`.
+- `scripts/check.py` checks the legal documents and registry: headers, statuses, every bracketed placeholder is one of the nine, and every cross-document reference resolves to a registry slug.
+- How to check: run `python3 scripts/check.py` and see it pass with eight `Draft` documents in the registry and an `organization.md` record; change a placeholder to an unknown one and see it fail.
+### In Scope
+- The port of all eight documents, as-is, as `Draft`.
+- The legal-document and registry formats, `system/organization.md` and its format, and the `setup-application` interview for it.
+- `update-legal-documents` with its `edit` mode, its row in `.agents/skills/README.md`, and `scripts/setup-scripts.py`.
+- `check.py` checks and tests.
+### Out of Scope
+- Changing any document's wording (APP-0033).
+- Publishing, WordPress, and the Trust Center (APP-0031).
+- Product terms pages (APP-0034).
+- Order form changes (APP-0032).
+- Legal advice or counsel review.
+### Mechanisms and Records Affected
+- New `formats/system/` contracts for a legal document, the legal registry, and the organization record; `formats/README.md`.
+- New `system/legal/` (eight documents and `README.md`) and `system/organization.md`; `system/AGENTS.md` and `system/README.md` list them.
+- `AGENTS.md` In Scope.
+- New `.agents/skills/update-legal-documents/SKILL.md`; `.agents/skills/README.md`; `scripts/setup-scripts.py`.
+- `.agents/skills/setup-application/SKILL.md`.
+- `scripts/check.py`, its tests, and `scripts/README.md`.
+- `docs/build-any-ai-application.md`.
+- No active documents need migrating.
+### Constraints
+- The overlap review found no skill covering this work; the name follows the verb list in `.agents/skills/AGENTS.md`, and publishing is a mode of this skill, not a new skill (APP-0031).
+- No client fact, client name, or client term is written into `system/`. Placeholders describe only the operating entity.
+- No credential, password, or token is stored.
+- A legal document is never deleted.
+- The skills never present the documents as legal advice. `Approved` means the operator approved it; counsel review is recommended in the Guide, not enforced.
+- The source templates are read, never changed.
+- Implemented with Opus.
+### Why Held
+Sequenced after APP-0029 (`setup-order-form`). It becomes urgent before the first order form is sent to a real client.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+None
+## Resolution
+None
+
+# APP-0031
+## Title
+Trust Center on WordPress: update-legal-documents publish mode, numbered releases at /trust/vN/, and the current set at /trust/
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-10
+## Request
+### Statement
+Create a skill to publish the current MSA and appendix documents to a WordPress site associated with the system. Add WordPress as an external system that System Administrators configure with an endpoint for publishing legal documents. The published MSA links to the secondary documents and appendices at their published URLs. Create a Trust Center on the WordPress site that holds all the legal documents of a given version as a navigable group, with the current versions of all of them at `/trust/`.
+### Problem and Trigger
+The legal documents (APP-0030) have no public address, so an order form cannot cite them and a client cannot read them. Nothing records which version of the terms was public on a given date. This affects every System Administrator and every client.
+### Desired Outcome
+- `system/external-systems.md` gains a `# wordpress` record (Category `Other`, Status `Planned`) whose System Administration covers the site URL, a WordPress Application Password the System Administrator keeps outside the repository (an environment variable or the OS keychain), and the `/trust/` parent page, and whose Data Mapping maps legal documents and releases to WordPress pages.
+- `update-legal-documents` gains a `publish` mode (role `system-administrator`). It refuses while any document with Publish `Yes` is `Draft`. It plays back exactly what will go live (the release number, each document, and each URL) and publishes only after the operator's explicit yes for that run.
+- A deterministic script converts each document from Markdown to HTML, fills in the placeholders from `system/organization.md`, rewrites links between documents, and creates or updates the pages through the WordPress REST API.
+- Every legal publish is release N, a full snapshot of every Publish `Yes` document at `/trust/vN/<slug>/`, with an index at `/trust/vN/`. A change to one document makes a new release that carries the unchanged documents forward. A published release is never changed.
+- `/trust/` always links the current version of every legal, policy, and product terms document, and `/trust/<slug>/` shows the current version of each legal document. `/trust/releases/` lists every release with a link to its index. Every Trust Center page carries the same menu of the documents in its set and a link back to its index. The `/trust/` index lists each document's title, release number, and effective date.
+- Links in the MSA text to its policies point to the current URLs (`/trust/<slug>/`).
+- New terms take effect on release.
+- `system/legal/publications.md` records each release: Release, Published date, Index URL, and Commit. Its `# Product Pages` section stays `None` until APP-0034.
+- How to check: publish to a test WordPress site; see `/trust/v1/` and `/trust/`; change one policy, publish, and see `/trust/v2/` with all documents, `/trust/v1/` unchanged, `/trust/` pointing to v2, and two rows in the log.
+### In Scope
+- The `# wordpress` external system record.
+- The `publish` mode, the publish script, and the release log and its format.
+- The release URL scheme, the `/trust/` and `/trust/releases/` indexes, and the Trust Center menu.
+- `check.py` checks and tests.
+### Out of Scope
+- Product terms pages (APP-0034).
+- The wording of the documents, including §2.2 (APP-0033).
+- Notifying clients of a new release.
+- WordPress theme or design work beyond the Trust Center menu.
+- Hosting WordPress itself.
+### Mechanisms and Records Affected
+- `system/external-systems.md` (`# wordpress`).
+- `.agents/skills/update-legal-documents/SKILL.md` (`publish` mode); `.agents/skills/README.md`.
+- A new publish script under `scripts/`, plus `scripts/README.md` and tests.
+- New format for `system/legal/publications.md`; `formats/README.md`; `system/AGENTS.md`.
+- `scripts/check.py`.
+- `docs/build-any-ai-application.md`.
+### Constraints
+- The agent never types, stores, or logs the WordPress Application Password; no credential appears in the repository.
+- Publishing is public: one explicit yes from the operator per run, after the playback.
+- A published release is never edited or deleted.
+- Only `Approved` documents are published.
+- Implemented with Opus.
+### Why Held
+Waits on APP-0030. It becomes urgent before the first order form is sent to a real client.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+- APP-0030
+## Resolution
+None
+
+# APP-0032
+## Title
+Order forms governed by the published MSA: the agreement URL and acceptance clause, the Agreement Version override, product terms links, Contract Category, and the Agreement column
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-10
+## Request
+### Statement
+Integrate our current concept of order forms with the legal agreement in `system/legal/`. Each order form names the Master Subscription Agreement as the governing legal agreement, and accepting an order form constitutes acceptance of the MSA. The order forms we create reference the published URL for the MSA. Any product or service listed on an order form falls under the MSA.
+### Problem and Trigger
+An order form here names no governing terms, so a signed form commits the client to prices and quantities without the legal terms that govern them. APP-0029's order form has only an optional terms reference and leaves the MSA out of scope. Nothing records which version of the terms a client signed under. This affects Sales, every account owner, and every client.
+### Desired Outcome
+- `formats/external/order-form.md` (from APP-0029) requires the MSA's title, release number, and URL, and the clause: "By signing this Order Form, Customer accepts the Master Subscription Agreement at <URL>, which governs this Order Form."
+- By default the form links the current URL (`/trust/master-subscription-agreement/`), and the current published MSA and appendices govern. With the Agreement Version override, the form links the release URL (`/trust/vN/master-subscription-agreement/`), and release N's MSA and appendices govern that form's services while its lines are in force, including automatic renewals. A later order form decides again.
+- The form's overrides section is limited to the Permitted Overrides in MSA §3.4, Agreement Version included.
+- Each line links its product's terms page at `/trust/products/<slug>/`. That page is never pinned.
+- `formats/system/product.md` gains `## Contract Category` (Subscription Software, Subscription Services, or One-Time Services); `update-product` asks for it; the form groups its lines by category.
+- `formats/clients/contracted-products.md` adds an `Agreement` column to `# Contracted Products` and `# Ended Products`: `Release N`, the release the line's Source form was signed under, followed by ` Pinned` when that form carries the Agreement Version override; `None` for forms signed before this change. `update-contracted-products` takes the value from the PDF and opens a `Gap` client issue when a form signed after this change names no agreement.
+- `setup-order-form` refuses to draft while no release is published.
+- How to check: draft a form for a test client with and without the override and see the current and release URLs, the clause, and the product links; record a signed copy and see `Release N` and `Release N Pinned` in the Agreement column; record a signed form with no agreement and see the Gap.
+### In Scope
+- The order form contract, `setup-order-form`, and the Agreement Version override.
+- `## Contract Category` in the product format and `update-product`.
+- The `Agreement` column, `update-contracted-products`, and the migration of existing `contracted-products.md` files (the practice client) to `None`.
+- `check.py` checks and tests.
+### Out of Scope
+- The MSA wording, including §2.2 and §3.4 (APP-0033).
+- Publishing (APP-0031) and product terms pages (APP-0034).
+- Changing order forms already signed.
+- Sending anything.
+### Mechanisms and Records Affected
+- `formats/external/order-form.md` and `.agents/skills/setup-order-form/SKILL.md` (from APP-0029).
+- `formats/system/product.md` and `.agents/skills/update-product/SKILL.md`.
+- `formats/clients/contracted-products.md` (a format version change) and `.agents/skills/update-contracted-products/SKILL.md`.
+- `clients/practice-established-client/contracted-products.md` (migration).
+- `scripts/check.py`, its tests, and `scripts/README.md`.
+- `docs/build-any-ai-application.md`.
+### Constraints
+- The signed PDF stays the only stored form; unsigned drafts are never stored.
+- Forms signed before this change are not flagged.
+- The agent never sends a form, a request, or an email.
+- Client isolation holds.
+- Implemented with Opus.
+### Why Held
+Waits on APP-0029, APP-0031, and APP-0034. It becomes urgent before the first order form is sent to a real client.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+- APP-0029
+- APP-0031
+- APP-0034
+## Resolution
+None
+
+# APP-0033
+## Title
+Corpus review of the MSA and its policies: one review of all legal documents together, on Fable, to a generic B2B SaaS standard
+## Kind
+Docs
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-10
+## Request
+### Statement
+Run a review and update of the MSA and related appendices to make sure they align with the system we have and our requirements. Review the legal documents and setup as a single corpus rather than one at a time. Run the review with Fable as the model. The MSA and its appendices cover every product and service the operating company sells. As part of this update, change §2.2 so that we can update the MSA and its appendices unilaterally by publishing a new version to the website. That is the default, and an order form can override it: if it does, the specific version linked in the order form governs; if not, the current version at the Trust Center URL governs.
+### Problem and Trigger
+The ported documents (APP-0030) were written for the Baseplate product. They assume Trust Center generation and in-product acceptance, Online Orders and the Subscriptions module, Customer Administrators signing inside the product, an Order Forms module, AI Credits, and Vercel hosting. None of that exists here. §2.2 limits policy changes during a term and does not let the provider update the MSA itself. Published as they stand, the documents would misdescribe how clients contract and are served. This affects every client and every operator who adopts the standard.
+### Desired Outcome
+- All eight documents are reviewed together as one corpus, and the Baseplate assumptions are removed or replaced.
+- A signed order form is the only way to accept the MSA.
+- The scope is every product and service the operating company sells, and each of Subscription Software, Subscription Services, and One-Time Services is fully covered.
+- §2.2 lets the provider update the MSA and its appendices by publishing a new release. New terms take effect on release. By default the current version at the Trust Center URL governs; with the Agreement Version override, a new Permitted Override in §3.4, the linked release's MSA and appendices govern that form's services while its lines are in force.
+- The Specification terms (§1.24 and §3.5) include each product's terms page at `/trust/products/<slug>/`, and the provider may update product terms at any time, even under the Agreement Version override.
+- Each default in the Guide's defaults table is walked with the operator and kept or changed.
+- Every cross-reference resolves.
+- The review decides which deployment-specific facts (such as the hosting provider and subprocessors) become `system/organization.md` fields and which stay fixed text, and whether a subprocessor list becomes its own Trust Center document (the DPA cites `/trust/subprocessors`).
+- The Guide is rewritten to match.
+- Every document ends `Approved`, ready for release 1.
+- How to check: search the corpus for Online Order, Trust Center generation, Customer Administrator, module, Credit, and Vercel and find none left unintended; read §2.2, §3.4, and the Specification terms; see `python3 scripts/check.py` pass with every document `Approved`.
+### In Scope
+- The wording of all eight documents in `system/legal/`.
+- Any `system/organization.md` fields and placeholders the review adds, with their format and checks.
+- A subprocessor document, if the review decides on one.
+### Out of Scope
+- Company-specific tailoring; that is `update-legal-documents` edit mode after release 1.
+- Legal advice and counsel review.
+- Publishing (APP-0031), product pages (APP-0034), and order form mechanics (APP-0032).
+- Notifying clients of a new release.
+### Mechanisms and Records Affected
+- `system/legal/` (all eight documents and `README.md`).
+- `system/organization.md`, its format, `update-legal-documents`, and `setup-application`, if fields are added.
+- `scripts/check.py` and its tests, if the placeholder vocabulary changes.
+### Constraints
+- The review runs on Fable (`claude-fable-5-2`); the other items in this set run on Opus.
+- The result is a generic standard for any B2B SaaS operator using this repository, not one organization's terms.
+- One review of all eight documents together.
+- The skills never present the documents as legal advice.
+- No client fact is written into `system/`.
+### Why Held
+Waits on APP-0030. It becomes urgent before the first order form is sent to a real client.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+- APP-0030
+## Resolution
+None
+
+# APP-0034
+## Title
+Product terms pages in the Trust Center: every catalog product at /trust/products/<slug>/, maintained and published by the System Administrator
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-10
+## Request
+### Statement
+Pushing the updated Trust Center documents also publishes a terms page for every product in the product catalog, with the product's description, customer obligations, and other relevant fields. These product terms and conditions pages are part of the Trust Center and are maintained and published by the System Administrator. They live at discrete URLs under `/trust/products/<slug>/` and are not part of the versioned document set; we always keep the right to update and modify them at any time, unlike the MSA and appendices, whose automatic updates an order form can override.
+### Problem and Trigger
+A product's terms (what the client receives, must do, and cannot expect) live only in `system/products/`, so a client cannot read them and an order form cannot link to them. `update-product` can be run by Sales as well as the System Administrator, although these fields are about to become public contract terms. This affects every client and every System Administrator.
+### Desired Outcome
+- Each publish run of `update-legal-documents` also publishes every product in `system/products/` at `/trust/products/<slug>/`, showing Name, Description, Deliverables, Client Responsibilities, Service Limits, and Exclusions, and nothing else.
+- Product pages are not versioned and not part of any release. A run that changes only products updates their pages without making a new release.
+- The playback lists every product added, changed, or retired since the last publish, and nothing goes live without the operator's explicit yes.
+- A retired product's page stays at its URL, marked "No longer sold; governs existing orders", and is listed under "Retired Products".
+- The `/trust/` index and the Trust Center menu list the products under "Product Terms".
+- `system/legal/publications.md` `# Product Pages` records each product's URL and last published date.
+- Only the System Administrator can run `update-product`.
+- How to check: add a test product, publish, and see its page with exactly the six fields; change it and publish, and see the page updated with no new release; retire it and see it marked and listed under "Retired Products".
+### In Scope
+- Product page publishing in the `publish` mode and its script.
+- The `# Product Pages` log, the index and menu entries, and the retired-product page.
+- `update-product` roles.
+### Out of Scope
+- Prices, Pricing Model and Unit, Specification, Contract Category, Onboarding, and Internal Notes on the page.
+- Versioning product pages.
+- Order form links to product pages (APP-0032).
+- The MSA wording that makes product terms updatable at any time (APP-0033).
+### Mechanisms and Records Affected
+- `.agents/skills/update-legal-documents/SKILL.md` (`publish` mode) and the publish script.
+- `system/legal/publications.md` and its format.
+- `.agents/skills/update-product/SKILL.md` (roles) and `.agents/skills/README.md`.
+- `system/external-systems.md` (`# wordpress` Data Mapping).
+- `scripts/check.py`, its tests, and `scripts/README.md`.
+- `docs/build-any-ai-application.md`.
+### Constraints
+- A product page never shows a price or a client fact.
+- Retired products stay published; a product file is never deleted.
+- Publishing is public: one explicit yes from the operator per run.
+- Implemented with Opus.
+### Why Held
+Waits on APP-0031. It becomes urgent before the first order form is sent to a real client.
+### Open Points
+None
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+- APP-0031
 ## Resolution
 None
