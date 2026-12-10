@@ -18,6 +18,7 @@ The client's account owner runs this skill when a client agrees a pause, when a 
 - **Wrong state.** The client's `## Engagement Status` does not allow the mode. Stop and say which mode fits.
 - **Exit waiting.** An exit step waits on the operator (users not yet unassigned through `setup-user`, or an external access item `pending`). Stop before archiving, record where it stands in `tmp/update-client-engagement-<slug>.md`, and resume there on the next run.
 - One client per run. Never read, cite, or compare another client's folder or issues.
+- **Drafts.** Every Gmail draft this skill writes to the client ends with the booking footer from the `gmail` record, with the sender's own links. A draft that offers a meeting follows that record's meeting-length rule and tells the user the length chosen.
 
 ## Inputs
 

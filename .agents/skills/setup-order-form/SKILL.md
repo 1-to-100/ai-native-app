@@ -75,7 +75,7 @@ Use this skill when a user wants to send an existing client an order form for si
    - place a signature, name, and date field for each signatory;
    - add the customer signatory's email and send the request.
    The user sends; the agent never does.
-10. **Draft the cover email.** Draft a short cover email in the user's Gmail as a draft, addressed to the customer signatory, naming the form, its total, and the offer expiry. It holds no payment card or bank number and no other client's data. The user reviews and sends it; the agent never sends.
+10. **Draft the cover email.** Draft a short cover email in the user's Gmail as a draft, addressed to the customer signatory, naming the form, its total, and the offer expiry. It holds no payment card or bank number and no other client's data. The user reviews and sends it; the agent never sends. It ends with the booking footer from the `gmail` record, with the sender's own links; when it offers a meeting, it follows that record's meeting-length rule and tells the user the length chosen.
 11. **Track the signature.** List the client's open asks with `python3 scripts/client-issues.py list --client <slug> --kind "Client Ask" --state open`. Unless one already tracks this form, open a Client Ask:
     `python3 scripts/client-issues.py open --client <slug> --kind "Client Ask" --area "Contracted Products" --role <operator's role> --summary "Sign order form <YYYY-MM-DD>-<name>" --issue "<form kind> sent for eSignature" --next-step "Customer signs; then run update-contracted-products with the signed PDF" --due <offer expiry> --default "the offer lapses"`
     Report the issue number.

@@ -1863,7 +1863,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-09
 ## Request
@@ -1899,18 +1899,21 @@ No users have booking links yet.
 ### Open Points
 None
 ## Refined Requirement
-None
+The gmail Coordination Guidance in system/external-systems.md holds the booking footer rule. Every Gmail draft the system writes to someone outside the organization ends, as its last line after the sign-off, with "Book time: 15 | 30 | Hour", each label linked to the sender's own ## Booking Links, with a plain-text alternative. A length with no link is left out, and there is no footer when the sender has none. Internal email and drafts written for the client to send get no footer. The guidance also holds the meeting-length rule: a draft that offers a meeting picks 15, 30, or 60 minutes for the moment, links that page, and tells the user the length chosen and why, so they can switch it. Each skill that drafts external email names the rule: update-client-owner, update-client-engagement, process-meeting-notes, setup-order-form, the update-contracted-products notice mode, review-open-issues, and the report-client-status client export. The gmail record gains a User Setup step for sales and customer-success-manager to put the footer in the Gmail signature, which setup-my-account walks like any User Setup step. This reverses APP-0021's out-of-scope footer, as the operator decided on 2026-12-09; the users format does not change.
 ## Acceptance Criteria
-None
+- The gmail guidance holds the footer rule and the meeting-length rule.
+- Every skill that drafts external email names the footer rule, and a draft that offers a meeting states its length.
+- The gmail User Setup lists the signature step for sales and customer-success-manager.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). gmail guidance and User Setup step in system/external-systems.md; one footer line in each external-drafting skill; docs line. No format change.
 ## Dependencies
 - APP-0021
 - APP-0023
 - APP-0024
 - APP-0029
 ## Resolution
-None
+Done 2026-12-10. The gmail Coordination Guidance in system/external-systems.md holds the booking footer rule: "Book time: 15 | 30 | Hour" as the last line after the sign-off, linked to the sender's own Booking Links, with a plain-text form; missing lengths are dropped, there is no footer without links, and internal or client-sent drafts get none. It also holds the meeting-length rule: pick 15, 30, or 60 minutes, link that page, and tell the user why. update-client-owner, update-client-engagement, process-meeting-notes, setup-order-form, the update-contracted-products notice mode, review-open-issues, and the report-client-status client export each name the rule. The gmail record gains a User Setup step for sales and customer-success-manager to put the footer in the Gmail signature, which setup-my-account walks after the booking-page step. This reverses APP-0021's out-of-scope footer as the operator decided on 2026-12-09; no format changed. Changed: system/external-systems.md; the seven skills above and .agents/skills/setup-my-account/SKILL.md; docs/build-any-ai-application.md. The fresh-context review moved the signature step after the booking pages exist.
 
 # APP-0028
 ## Title

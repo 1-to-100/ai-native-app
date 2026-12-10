@@ -29,6 +29,7 @@ It does not touch process runs: `report-client-status` reports them and `find-ne
 - Closing an issue writes the target document, and the decision log when the answer is significant, in the same change.
 - Client work reads only this client's slug in the users' `## Assigned Clients` in `system/users.md`, and lists issues only by `client:<slug>`. It never reads, cites, or copies another client's issues, though the `Client Issues` project shows them.
 - Messages to the client (an ask and its one reminder) are Gmail drafts under the client's label, never sent by this skill.
+- **Drafts.** Every Gmail draft to the client (an ask or its reminder) ends with the booking footer from the `gmail` record, with the sender's own links. A draft that offers a meeting follows that record's meeting-length rule and tells the user the length chosen.
 
 ## Inputs
 

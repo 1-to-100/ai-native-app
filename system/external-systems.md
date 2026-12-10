@@ -28,6 +28,8 @@ The default system for email. Agents send, reply to, and forward client and inte
 - Use Google Groups for role-based mailing lists and shared inboxes.
 - A decision, commitment, or fact that arrives by email is recorded back in the repository record it belongs to. The email is not the record.
 - Meeting invitations go through Google Calendar, and signature requests through Google Docs eSignature, not as email text.
+- Booking footer: every Gmail draft the system writes to someone outside the organization ends, as its last line after the sign-off, with `Book time: 15 | 30 | Hour`. Each label links to the sender's own `## Booking Links` in `system/users.md` (`15`, `30`, and `Hour` for `60`). In plain text the line reads `Book time: 15 min <url> | 30 min <url> | 1 hour <url>`. A length with no link is left out; when the sender has no link at all, there is no footer. Internal email, and a draft written for the client to send, get no footer. The links are always the sender's own, and a booking link is never a credential.
+- Meeting length: when a draft offers a meeting, pick 15, 30, or 60 minutes for the moment (15 for a quick confirmation, 30 for a working session or review, 60 for planning or a handover), link that one booking page in the body, and tell the user the length chosen and why, so they can switch it before sending.
 - Order forms: `setup-order-form` drafts the cover email for a form sent for eSignature as a Gmail draft. The user reviews and sends it; the agent never sends it.
 
 ## Data Mapping
@@ -43,6 +45,7 @@ None
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
 | Create a Gmail label for each assigned client and file that client's existing threads under it. | All | Each assigned client has its own label. | — |
+| Add the booking footer to the Gmail signature: the last line is the booking footer from Coordination Guidance (Book time, then the labels 15, 30, and Hour), each label linked to your own booking page from `## Booking Links`, leaving out a length you have no page for. | sales, customer-success-manager | A new message's signature ends with the footer and each label opens your booking page. | — |
 
 ## Owner
 None

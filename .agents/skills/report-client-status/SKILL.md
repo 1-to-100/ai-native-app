@@ -53,7 +53,7 @@ Use this skill before a client meeting, a handoff, or a check-in to see the whol
    - what is waiting on the client, with each due date;
    - the renewal notices, with no amount;
    - what was recently completed.
-   It leaves out every `Gap` and `Client Issue`, every finding, issue numbers, the account-owner resolution, internal notes, and anything about another client. Play it back and wait for confirmation. Then export it as a PDF to the client's own Drive folder at `Reports/<YYYY-MM>/<YYYY-MM-DD>-status-report.pdf` (`YYYY-MM` the current month; the `google-drive` record), or give the user the PDF and that exact path when the agent cannot write there. Draft one Gmail message to the client's contact in the client's thread, under the client's label, attaching or linking the PDF. Never send it; the user reviews and sends it. Report the PDF path and the draft.
+   It leaves out every `Gap` and `Client Issue`, every finding, issue numbers, the account-owner resolution, internal notes, and anything about another client. Play it back and wait for confirmation. Then export it as a PDF to the client's own Drive folder at `Reports/<YYYY-MM>/<YYYY-MM-DD>-status-report.pdf` (`YYYY-MM` the current month; the `google-drive` record), or give the user the PDF and that exact path when the agent cannot write there. Draft one Gmail message to the client's contact in the client's thread, under the client's label, attaching or linking the PDF. The draft ends with the booking footer from the `gmail` record, with the user's own links. Never send it; the user reviews and sends it. Report the PDF path and the draft.
 
 ## Writes
 
