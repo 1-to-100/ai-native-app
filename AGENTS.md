@@ -42,6 +42,8 @@ Optimized for Claude Code slash commands, fresh-context subagents for verificati
 - `updated` and `updated_by` change in every commit that touches a governed file. `created_by` and `updated_by` always hold the human operator's email address—never a name, handle, or agent identifier.
 - A required section with nothing to say holds the single line `None`. An empty multi-record registry is the single line `None`. Never delete a section the format lists.
 - References use namespaced format identifiers, exact heading text for records inside a multi-record file, and exact Display Names for vocabulary values. Every reference must resolve.
+- A client deliverable (a report, deck, or any document built to deliver to a client) is built natively, exported as a PDF to that client's own Google Drive folder, and sent from a Gmail draft, as an attachment or a Drive share, by a person; never by the agent. A Claude artifact or a chat answer is a working view, never the delivery itself.
+- Every month subfolder, in this repository and in Google Drive, is named `YYYY-MM`.
 - Interstitial working files, drafts, proposals, and setup reports go in `tmp/` (which is git-ignored) and are never committed. Upgrade plans written for `upgrade-app` go in `docs/upgrades/`.
 - When a skill and a format disagree, the format wins; fix the skill. When a process and a skill disagree, the process states the business intent and the skill is brought to it—unless the format forbids it, in which case the format changes first or the process yields.
 

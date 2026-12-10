@@ -135,6 +135,7 @@ The default store for files and client-facing documents that live outside this r
 ## Coordination Guidance
 - Store files in Google Drive: one shared drive or folder per client, never shared across clients.
 - Repository records link to a Drive file and never copy its content into the repository. One exception: a client's signed order form PDF is stored as signed in `clients/<slug>/order-forms/`; the client's own Drive folder may keep the same file under `Order Forms/`.
+- Client folder layout: each client's own folder holds `Reports/YYYY-MM/` and `Presentations/YYYY-MM/`, one subfolder per month named `YYYY-MM`, and `Order Forms/`. A client deliverable is exported there as a PDF and sent from a Gmail draft by a person. The folder never holds another client's file.
 - Order forms: `setup-order-form` is the standard route. It exports each confirmed form, unsigned, to the client's own folder as `Order Forms/<YYYY-MM-DD>-<name>.pdf` (`formats/external/order-form.md`); the unsigned PDF lives only in Drive, never in the repository.
 - Client-facing documents, models, and decks are Google Docs, Sheets, and Slides. Where a `formats/external/` contract governs a document, follow that contract.
 - Intake and questionnaires sent to clients or staff use Google Forms.

@@ -1748,7 +1748,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-09
 ## Request
@@ -1784,15 +1784,18 @@ No clients yet.
 ### Open Points
 None
 ## Refined Requirement
-None
+Root AGENTS.md # Every File gains two rules. A client deliverable is a PDF exported to the client's own Google Drive folder and sent through a Gmail draft (attachment or Drive share) that a person sends, never the agent; a Claude artifact or chat answer is a working view, never the delivery. Every month subfolder, in the repository and in Drive, is named YYYY-MM. formats/system/global-context.md allows the root version line to change only with that format's version, and the rules fit # Every File, so the version stays 3. The google-drive guidance sets the client folder layout Reports/YYYY-MM/, Presentations/YYYY-MM/, and Order Forms/, inside the client's own folder. report-client-status offers a client-facing subset of its internal overview: work in flight by process and stage, what is waiting on the client with due dates, renewal notices, and recent completions, with no Gaps, Client Issues, findings, issue numbers, or internal notes. The subset is played back, then exported on the operator's word as a PDF to Reports/YYYY-MM/ with an unsent Gmail draft. The skill still changes no governed file.
 ## Acceptance Criteria
-None
+- AGENTS.md holds the client delivery rule and the YYYY-MM month folder rule, and check.py passes.
+- The google-drive guidance gives the Reports/YYYY-MM/, Presentations/YYYY-MM/, and Order Forms/ layout.
+- report-client-status offers the client-facing PDF export to Reports/YYYY-MM/ with an unsent Gmail draft, and changes no governed file.
+- check.py --all, setup-scripts.py --check, and run-tests.py --full exit 0.
 ## Plan
-None
+Finalized 2026-12-10 (operator accepted all plans as proposed). AGENTS.md # Every File rules, with no version change because the format did not change; google-drive guidance; report-client-status export with its README row; docs.
 ## Dependencies
 None
 ## Resolution
-None
+Done 2026-12-10. Root AGENTS.md # Every File gains two rules. A client deliverable is a PDF in the client's own Drive folder, sent from a Gmail draft by a person and never by the agent, and a Claude artifact is a working view, never the delivery. Every month subfolder, in the repository and in Drive, is named YYYY-MM. The version line stays 3, because formats/system/global-context.md changes it only with that format's version and the rules fit an existing section. The google-drive guidance sets the client folder layout Reports/YYYY-MM/, Presentations/YYYY-MM/, and Order Forms/. report-client-status offers a client-facing subset of its internal overview (work in flight, what waits on the client, renewal notices, completions; no Gaps, Client Issues, findings, or issue numbers). The subset is played back and exported on the operator's word as a PDF to Reports/YYYY-MM/ with an unsent Gmail draft; practice clients are never exported, and no governed file changes. Changed: AGENTS.md; system/external-systems.md (google-drive); .agents/skills/report-client-status/SKILL.md, .agents/skills/README.md; docs/build-any-ai-application.md. The fresh-context review added the Reads entries and the practice-client skip in the procedure.
 
 # APP-0026
 ## Title
