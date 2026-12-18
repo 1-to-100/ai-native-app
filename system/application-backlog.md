@@ -2838,7 +2838,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -2862,7 +2862,7 @@ Each already says to give the user the PDF and the exact path when the agent can
 - Checked by running a Drive upload and a Gmail draft with an attachment in a cloud session, through each of the two skills, and finding either success or a saved draft with no "attached" wording and the hand-off message.
 
 ### In Scope
-- The fallback in the `gmail` and `google-drive` records, including the size limit for an inline retry.
+- The fallback in the `gmail` and `google-drive` records, including the size limit for an inline retry: a refused file is retried inline once when it is at most 20 MB (the operator's choice at triage).
 - The rule that a draft never says a file is attached when nothing is attached.
 - Pointing `report-client-status` and `setup-order-form` to the records at their export and draft steps.
 
@@ -2887,22 +2887,27 @@ Each already says to give the user the PDF and the exact path when the agent can
 A hand workaround exists: the operator uploads or attaches the file by hand. It becomes urgent when a client delivery or an order form is delayed because of it.
 
 ### Open Points
-- The size limit under which a refused file is retried inline is not set; the operator chooses it when `process-backlog` refines the item.
+None
 
 ## Refined Requirement
-None
+When the app running a session refuses a Drive upload or a Gmail attachment given as a file reference, the agent retries once with the file inline when it is at most 20 MB. When that retry is refused too, or the file is larger, the agent still saves the Gmail draft where the skill drafts one, with whatever Drive file or folder link exists and no wording that a file is attached, and hands the operator the exact file not sent or uploaded, its local path, and the Drive folder and file name it belongs in. A Gmail draft never says a file is attached when nothing is attached. The rule lives once, in the Coordination Guidance of the `gmail` and `google-drive` records in `system/external-systems.md`; `report-client-status` step 6 and `setup-order-form` steps 8 and 10 point to those records instead of carrying their own fallback. The retry happens once and is not repeated by another route, the hand-off holds no credential, price, or payment detail, and the file goes only to its own client's folder and thread. No process, format, script, or `AGENTS.md` changes.
 
 ## Acceptance Criteria
-None
+1. The `gmail` and `google-drive` records' Coordination Guidance state the fallback once: one inline retry for a refused file of at most 20 MB; otherwise a saved draft with the existing links and no attached wording, and a hand-off naming the file, its local path, and the Drive folder and file name.
+2. The `gmail` record says a draft never says a file is attached when nothing is attached.
+3. `report-client-status` and `setup-order-form` point to the records at their export and draft steps and carry no fallback of their own.
+4. Each run of either skill ends with the file uploaded and attached or linked, or with a saved draft (where the skill drafts one) and the exact hand-off; nothing fails silently.
+5. A Drive upload and a Gmail draft with an attachment in a cloud session, through each skill, end in success or in a saved draft with no attached wording and the hand-off (checked at use, outside the repository).
+6. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+`system/external-systems.md`: the `gmail` record gains a Refused attachment bullet (one inline retry at most 20 MB, else a saved draft with links and no attached wording, and the hand-off) and the never-say-attached rule; the `google-drive` record gains a Refused upload bullet (one inline retry at most 20 MB, else the hand-off naming the file, local path, Drive folder, and file name, with any draft following the `gmail` record); header updated. `report-client-status` step 6 and `setup-order-form` steps 8 and 10 replace their own fallback wording with a pointer to those records and report either the upload or the saved draft and hand-off. No process, format, data migration, subtree `AGENTS.md`, or script change. Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0040.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. The `gmail` record in `system/external-systems.md` gains Attached wording (a draft says a file is attached only when it is) and Refused attachment (one inline retry for a file of at most 20 MB, the operator's choice at triage; otherwise the draft is saved with any links and no attached wording, and the operator gets the file, its local path, and the Drive folder and file name); the `google-drive` record gains Refused upload with the same retry and hand-off and no retry by another route. `report-client-status` and `setup-order-form` follow the records instead of carrying their own fallback. The fresh-context review found no miss. A real refused upload or attachment is checked when the skills are next used.
 
 # APP-0041
 ## Title

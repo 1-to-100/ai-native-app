@@ -68,14 +68,14 @@ Use this skill when a user wants to send an existing client an order form for si
    - For each below-floor price the Floor Approver approved, one further row recording that approval and naming the approver, the product, the price, and the floor.
    - When the form carries the Agreement Version override, one row naming the pinned release N and that release N's agreement and appendices govern the form's services while its lines are in force; and one row per other Permitted Override, naming the section it varies.
    A row never holds a customer contact detail. Set `updated` to today and `updated_by` to the operator email. Run `python3 scripts/check.py <slug>`.
-8. **Export.** On the operator's word, save the form as `Order Forms/<YYYY-MM-DD>-<name>.pdf` in the client's own Drive folder (`google-drive` record), or, where the agent cannot write there, give the user the PDF and the exact folder and file name to save it under. Confirm the path.
+8. **Export.** On the operator's word, save the form as `Order Forms/<YYYY-MM-DD>-<name>.pdf` in the client's own Drive folder, following the `google-drive` record, including its Refused upload rule: when the upload is refused, give the user the hand-off it names (the PDF, its local path, and that exact folder and file name) and have them save it there before step 9. Confirm the path.
 9. **Walk through eSignature.** Tell the user, step by step, how to:
    - open the PDF in Google Docs;
    - request eSignature;
    - place a signature, name, and date field for each signatory;
    - add the customer signatory's email and send the request.
    The user sends; the agent never does.
-10. **Draft the cover email.** Draft a short cover email in the user's Gmail as a draft, addressed to the customer signatory, naming the form, its total, and the offer expiry. It holds no payment card or bank number and no other client's data. The user reviews and sends it; the agent never sends. It ends with the booking footer from the `gmail` record, with the sender's own links; when it offers a meeting, it follows that record's meeting-length rule and tells the user the length chosen.
+10. **Draft the cover email.** Draft a short cover email in the user's Gmail as a draft, addressed to the customer signatory, naming the form, its total, and the offer expiry. It holds no payment card or bank number and no other client's data. It follows the `gmail` record's Attached wording and Refused attachment rules, so it never says the form is attached unless it is. The user reviews and sends it; the agent never sends. It ends with the booking footer from the `gmail` record, with the sender's own links; when it offers a meeting, it follows that record's meeting-length rule and tells the user the length chosen.
 11. **Track the signature.** List the client's open asks with `python3 scripts/client-issues.py list --client <slug> --kind "Client Ask" --state open`. Unless one already tracks this form, open a Client Ask:
     `python3 scripts/client-issues.py open --client <slug> --kind "Client Ask" --area "Contracted Products" --role <operator's role> --summary "Sign order form <YYYY-MM-DD>-<name>" --issue "<form kind> sent for eSignature" --next-step "Customer signs; then run update-contracted-products with the signed PDF" --due <offer expiry> --default "the offer lapses"`
     Report the issue number.
@@ -91,7 +91,7 @@ Use this skill when a user wants to send an existing client an order form for si
 
 ## Stops when
 
-The form is confirmed and exported, the user has the eSignature steps and the cover-email draft, the Client Ask is open, and `python3 scripts/check.py <slug>` passes with zero errors. Or the run stops at an Entry condition, a missing product, an unapproved below-floor price, or the operator's refusal, with no form exported.
+The form is confirmed and exported (by the agent, or by the user from the `google-drive` record's hand-off), the user has the eSignature steps and the cover-email draft, the Client Ask is open, and `python3 scripts/check.py <slug>` passes with zero errors. Or the run stops at an Entry condition, a missing product, an unapproved below-floor price, or the operator's refusal, with no form exported.
 
 ## Never
 

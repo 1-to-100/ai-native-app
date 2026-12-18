@@ -53,16 +53,16 @@ Use this skill before a client meeting, a handoff, or a check-in to see the whol
    - what is waiting on the client, with each due date;
    - the renewal notices, with no amount;
    - what was recently completed.
-   It leaves out every `Gap` and `Client Issue`, every finding, issue numbers, the account-owner resolution, internal notes, and anything about another client. Play it back and wait for confirmation. Then export it as a PDF to the client's own Drive folder at `Reports/<YYYY-MM>/<YYYY-MM-DD>-status-report.pdf` (`YYYY-MM` the current month; the `google-drive` record), or give the user the PDF and that exact path when the agent cannot write there. Draft one Gmail message to the client's contact in the client's thread, under the client's label, attaching or linking the PDF. The draft ends with the booking footer from the `gmail` record, with the user's own links. Never send it; the user reviews and sends it. Report the PDF path and the draft.
+   It leaves out every `Gap` and `Client Issue`, every finding, issue numbers, the account-owner resolution, internal notes, and anything about another client. Play it back and wait for confirmation. Then export it as a PDF to the client's own Drive folder at `Reports/<YYYY-MM>/<YYYY-MM-DD>-status-report.pdf` (`YYYY-MM` the current month), following the `google-drive` record, including its Refused upload rule. Draft one Gmail message to the client's contact in the client's thread, under the client's label, attaching or linking the PDF and following the `gmail` record's Attached wording and Refused attachment rules: a refused or failed file never stops the draft from being saved. The draft ends with the booking footer from the `gmail` record, with the user's own links. Never send it; the user reviews and sends it. Report the PDF's Drive path and the draft, or the saved draft and the records' hand-off (the file, its local path, and the Drive folder and file name).
 
 ## Writes
 
 - `tmp/report-client-status-<slug>.md`. No governed file.
-- On the operator's word only: the client-facing PDF in the client's Drive `Reports/YYYY-MM/` and one unsent Gmail draft.
+- On the operator's word only: the client-facing PDF in the client's Drive `Reports/YYYY-MM/` (or, when the upload is refused, the hand-off from the `google-drive` record) and one unsent Gmail draft.
 
 ## Stops when
 
-The overview has been presented and the temporary report written, and the client export is done or declined, or the slug is unknown.
+The overview has been presented and the temporary report written, and the client export is done (the PDF uploaded and the draft saved, or the draft saved with the hand-off the `google-drive` and `gmail` records name) or declined, or the slug is unknown.
 
 ## Never
 

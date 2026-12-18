@@ -4,7 +4,7 @@ format: system/external-systems
 format_version: 5
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-10
+updated: 2026-12-18
 updated_by: springer@1to100.com
 ---
 
@@ -31,6 +31,8 @@ The default system for email. Agents send, reply to, and forward client and inte
 - Booking footer: every Gmail draft the system writes to someone outside the organization ends, as its last line after the sign-off, with `Book time: 15 | 30 | Hour`. Each label links to the sender's own `## Booking Links` in `system/users.md` (`15`, `30`, and `Hour` for `60`). In plain text the line reads `Book time: 15 min <url> | 30 min <url> | 1 hour <url>`. A length with no link is left out; when the sender has no link at all, there is no footer. Internal email, and a draft written for the client to send, get no footer. The links are always the sender's own, and a booking link is never a credential.
 - Meeting length: when a draft offers a meeting, pick 15, 30, or 60 minutes for the moment (15 for a quick confirmation, 30 for a working session or review, 60 for planning or a handover), link that one booking page in the body, and tell the user the length chosen and why, so they can switch it before sending.
 - Order forms: `setup-order-form` drafts the cover email for a form sent for eSignature as a Gmail draft. The user reviews and sends it; the agent never sends it.
+- Attached wording: a draft says a file is attached only when the file is attached to that draft. With no attachment, it links the Drive file, or the client's Drive folder, where a link exists, and otherwise names no file as enclosed.
+- Refused attachment: when attaching a file to a draft is refused because the file was given as a file reference (the app running the session refuses it before it reaches Gmail), retry once with the file inline if it is at most 20 MB. When that retry is refused, or the file is larger, do not retry by another route and do not stop: save the draft anyway, with whatever Drive file or folder link exists and no wording that a file is attached, and tell the user the file not attached, its local path, and the Drive folder and file name it belongs in (the `google-drive` record), so they attach or upload it by hand before sending. The hand-off holds no credential, price, or payment detail, and names only the client the draft is for.
 
 ## Data Mapping
 None
@@ -140,6 +142,7 @@ The default store for files and client-facing documents that live outside this r
 - Repository records link to a Drive file and never copy its content into the repository. One exception: a client's signed order form PDF is stored as signed in `clients/<slug>/order-forms/`; the client's own Drive folder may keep the same file under `Order Forms/`.
 - Client folder layout: each client's own folder holds `Reports/YYYY-MM/` and `Presentations/YYYY-MM/`, one subfolder per month named `YYYY-MM`, and `Order Forms/`. A client deliverable is exported there as a PDF and sent from a Gmail draft by a person. The folder never holds another client's file.
 - Order forms: `setup-order-form` is the standard route. It exports each confirmed form, unsigned, to the client's own folder as `Order Forms/<YYYY-MM-DD>-<name>.pdf` (`formats/external/order-form.md`); the unsigned PDF lives only in Drive, never in the repository.
+- Refused upload: when an upload is refused because the file was given as a file reference (the app running the session refuses it before it reaches Drive), retry once with the file inline if it is at most 20 MB. When that retry is refused, the file is larger, or the agent cannot write to the folder at all, do not retry by another route (no copy, no access request) and do not stop silently: tell the user the file not uploaded, its local path, and the exact client folder and file name to save it under, then carry on; a skill that drafts an email still saves the draft under the `gmail` record's Attached wording and Refused attachment rules. A skill that uploads or attaches a file follows this record and the `gmail` record rather than carrying its own fallback.
 - Client-facing documents, models, and decks are Google Docs, Sheets, and Slides. Where a `formats/external/` contract governs a document, follow that contract.
 - Intake and questionnaires sent to clients or staff use Google Forms.
 - `setup-client` never searches Drive to fill a gap in a client record.
