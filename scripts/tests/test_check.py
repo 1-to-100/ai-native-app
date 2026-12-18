@@ -638,6 +638,10 @@ class CheckTests(unittest.TestCase):
         shutil.copytree(self.repo / "clients" / "practice-new-client", unseeded)
         self.assertIn("has no issue seed", issues("list", "--client", "practice-unseeded").stdout)
         self.assertFalse((self.repo / "tmp" / "practice-issues" / "practice-unseeded.json").exists())
+        risk = issues("open", "--client", "practice-new-client", "--kind", "Risk", "--area", "Client", "--signal", "Missed Meeting",
+                      "--summary", "Missed kickoff", "--issue", "The kickoff was missed and not rebooked.", "--next-step", "Owner rebooks.")
+        self.assertEqual(risk.returncode, 0, risk.stdout)
+        self.assertIn("| Risk | Client | Open | — | Missed Meeting |", issues("list", "--client", "practice-new-client", "--kind", "Risk").stdout)
 
     def test_sync_skips_practice_clients(self) -> None:
         populate(self.repo)
@@ -2412,6 +2416,62 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("a Client Issue has no Due or Default", result.stdout)
         self.assertFalse(any(call[:2] == ["issue", "create"] for call in self._calls(log)))
+
+    OPEN_RISK = ["open", "--client", "acme", "--kind", "Risk", "--area", "Client", "--role", "operator",
+                 "--summary", "Gone quiet", "--issue", "No reply to the last three check-ins.", "--next-step", "Owner calls them."]
+
+    def _risk(self, number: int, signal: str, client: str = "acme") -> dict:
+        return {
+            "number": number, "title": f"[{client}] Risk: Client - Risk {number}", "state": "OPEN",
+            "url": f"https://github.com/acme-org/work/issues/{number}",
+            "body": f"Issue: Quiet.\nNext Step: Call.\nSignal: {signal}",
+            "labels": [{"name": f"client:{client}"}, {"name": "kind:risk"}, {"name": "area:client"}, {"name": "role:operator"}],
+        }
+
+    def test_risk_opens_with_each_signal_and_no_due(self) -> None:
+        log = self._issues_env()
+        for signal in ("Silence", "Missed Meeting", "Cost Remark", "Contract or Export Request", "Staffing Change", "Other"):
+            result = self._issues(*self.OPEN_RISK, "--signal", signal)
+            self.assertEqual(result.returncode, 0, result.stdout)
+        creates = [call for call in self._calls(log) if call[:2] == ["issue", "create"]]
+        self.assertEqual(len(creates), 6)
+        self.assertIn("kind:risk", creates[0])
+        self.assertIn("[acme] Risk: Client - Gone quiet", creates[0])
+        self.assertIn("Signal: Contract or Export Request", creates[3][creates[3].index("--body") + 1])
+        self.assertIn("O-Open", sum(self._calls(log), []))
+
+    def test_risk_signal_is_required_on_a_risk_and_refused_elsewhere(self) -> None:
+        log = self._issues_env()
+        missing = self._issues(*self.OPEN_RISK)
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn("a Risk needs --signal", missing.stdout)
+        self.assertIn("--signal must be one of", self._issues(*self.OPEN_RISK, "--signal", "Unhappy").stdout)
+        self.assertIn("a Risk has no Due or Default", self._issues(*self.OPEN_RISK, "--signal", "Silence", "--due", "2026-12-20").stdout)
+        gap = [arg if arg != "Risk" else "Gap" for arg in self.OPEN_RISK]
+        refused = self._issues(*gap, "--signal", "Silence")
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("a Gap has no Signal", refused.stdout)
+        self.assertIn("a Risk has no Due or Default", self._issues(*self.OPEN_RISK, "--signal", "Silence", "--default", "Proceed").stdout)
+        client_issue = [arg if arg != "Risk" else "Client Issue" for arg in self.OPEN_RISK]
+        self.assertIn("a Client Issue has no Signal", self._issues(*client_issue, "--signal", "Silence").stdout)
+        self.assertFalse(any(call[:2] == ["issue", "create"] for call in self._calls(log)))
+
+    def test_risk_lists_by_kind_updates_its_signal_and_closes(self) -> None:
+        log = self._issues_env([self._ask(1, "2026-12-20"), self._risk(2, "Silence")])
+        listed = self._issues("list", "--client", "acme", "--kind", "Risk")
+        self.assertEqual(listed.returncode, 0, listed.stdout)
+        self.assertIn("| Number | Kind | Area | Status | Due | Signal | Title |", listed.stdout)
+        self.assertIn("| 2 | Risk | Client | Open | — | Silence |", listed.stdout)
+        self.assertNotIn("| 1 |", listed.stdout)
+        updated = self._issues("update", "--client", "acme", "--number", "2", "--signal", "Cost Remark")
+        self.assertEqual(updated.returncode, 0, updated.stdout)
+        edit = next(call for call in self._calls(log) if call[:2] == ["issue", "edit"])
+        self.assertIn("Signal: Cost Remark", edit[edit.index("--body") + 1])
+        self.assertIn("a Client Ask has no Signal", self._issues("update", "--client", "acme", "--number", "1", "--signal", "Silence").stdout)
+        self.assertIn("--signal must be one of", self._issues("update", "--client", "acme", "--number", "2", "--signal", "Unhappy").stdout)
+        closed = self._issues("close", "--client", "acme", "--number", "2", "--resolution", "Owner called; they stay.", "--no-decision")
+        self.assertEqual(closed.returncode, 0, closed.stdout)
+        self.assertIn(["issue", "close", "2", "--repo", "acme-org/work"], self._calls(log))
 
     def test_client_issue_list_filters_by_the_client_label(self) -> None:
         log = self._issues_env([self._ask(1, "2026-12-20")])

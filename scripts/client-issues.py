@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Open, list, update, close, and remind on client issues, which live only in GitHub.
 
-Client issues (Gap, Client Issue, Client Ask) are native GitHub issues in the repository that
+Client issues (Gap, Client Issue, Client Ask, Risk) are native GitHub issues in the repository that
 system/work-layer.md names, and every one is added to its Client Issues project. Skills touch them only
 through this script, which keeps their shape (system/work-layer.md -> Client Issue Shape):
 
   list   --client SLUG [--kind KIND] [--state open|closed|all]
   open   --client SLUG --kind KIND --area AREA [--role ROLE] --summary TEXT --issue TEXT --next-step TEXT
          [--due YYYY-MM-DD --default TEXT]                 (Due and Default only, and always, on a Client Ask)
+         [--signal SIGNAL]                                 (only, and always, on a Risk: a Risk Signals Display Name)
   update --client SLUG --number N [--issue TEXT] [--next-step TEXT] [--due YYYY-MM-DD] [--default TEXT]
          [--reminded YYYY-MM-DD]                           (records the one reminder of a Client Ask)
          [--role ROLE]                                     (relabels the owning role, an Active role slug)
+         [--signal SIGNAL]                                 (changes a Risk's Signal)
   close  --client SLUG --number N --resolution TEXT [--no-decision | --default-applied]
   remind --client SLUG [--today YYYY-MM-DD]                (open asks due within two business days and not yet
                                                            reminded, due today or earlier, or more than ten
@@ -40,13 +42,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check  # noqa: E402
 
-KINDS = {"Gap": "gap", "Client Issue": "client-issue", "Client Ask": "client-ask"}
+KINDS = {"Gap": "gap", "Client Issue": "client-issue", "Client Ask": "client-ask", "Risk": "risk"}
+RISK_SIGNALS = ["Silence", "Missed Meeting", "Cost Remark", "Contract or Export Request", "Staffing Change", "Other"]
 STATES = {"open", "closed", "all"}
 PROJECT_RE = re.compile(r"^([A-Za-z0-9_.-]+)/(\d+)$")
 CONTACT_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+|\+?\d[\d\s().-]{8,}\d")
 DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 URL_NUMBER_RE = re.compile(r"/issues/(\d+)\s*$")
-BODY_FIELDS = ["Issue", "Next Step", "Due", "Default", "Reminded"]
+BODY_FIELDS = ["Issue", "Next Step", "Signal", "Due", "Default", "Reminded"]
 
 
 class Refused(Exception):
@@ -126,6 +129,16 @@ def check_due(kind: str, due: str, default: str) -> None:
             raise Refused("--due must be YYYY-MM-DD") from None
     elif due or default:
         raise Refused(f"a {kind} has no Due or Default")
+
+
+def check_signal(kind: str, signal: str) -> None:
+    if kind == "Risk":
+        if not signal:
+            raise Refused(f"a Risk needs --signal, one of {RISK_SIGNALS}")
+        if signal not in RISK_SIGNALS:
+            raise Refused(f"--signal must be one of {RISK_SIGNALS} (formats/system/work-layer.md -> Risk Signals), got {signal!r}")
+    elif signal:
+        raise Refused(f"a {kind} has no Signal; only a Risk does")
 
 
 def parse_body(body: str) -> dict[str, str]:
@@ -326,10 +339,11 @@ def cmd_list(gh: Gh, values: dict[str, str]) -> int:
         if kind_filter and kind != kind_filter:
             continue
         status = "Closed" if issue.get("state", "").upper() == "CLOSED" else ("Waiting on Client" if kind == "Client Ask" else "Open")
-        due = parse_body(issue.get("body", "")).get("Due", "—")
-        rows.append(f"| {issue['number']} | {kind or '—'} | {area_of(issue) or '—'} | {status} | {due} | {issue['title']} |")
-    print("| Number | Kind | Area | Status | Due | Title |")
-    print("| --- | --- | --- | --- | --- | --- |")
+        body = parse_body(issue.get("body", ""))
+        due, signal = body.get("Due", "—"), body.get("Signal", "—")
+        rows.append(f"| {issue['number']} | {kind or '—'} | {area_of(issue) or '—'} | {status} | {due} | {signal} | {issue['title']} |")
+    print("| Number | Kind | Area | Status | Due | Signal | Title |")
+    print("| --- | --- | --- | --- | --- | --- | --- |")
     for row in rows:
         print(row)
     print(f"{len(rows)} client issue(s) for {slug}")
@@ -365,8 +379,10 @@ def cmd_open(gh: Gh, values: dict[str, str]) -> int:
         raise Refused(f"--role must be an Active role slug in system/user-roles.md, got {role!r}")
     due, default = values.get("due", ""), values.get("default", "")
     check_due(kind, due, default)
+    signal = values.get("signal", "")
+    check_signal(kind, signal)
     check_text(values)
-    fields = {"Issue": values["issue"], "Next Step": values["next-step"], "Due": due, "Default": default}
+    fields = {"Issue": values["issue"], "Next Step": values["next-step"], "Signal": signal, "Due": due, "Default": default}
     labels = [f"client:{slug}", f"kind:{KINDS[kind]}", f"area:{slug_of(area)}", f"role:{role}"]
     gh.ensure_labels(labels)
     args = ["issue", "create", "--repo", gh.repo, "--title", f"[{slug}] {kind}: {area} - {values['summary']}",
@@ -395,7 +411,8 @@ def cmd_update(gh: Gh, values: dict[str, str]) -> int:
         raise Refused(f"issue #{values['number']} is closed; a closed issue is history")
     kind = kind_of(issue)
     fields = parse_body(issue.get("body", ""))
-    for name, option in (("Issue", "issue"), ("Next Step", "next-step"), ("Due", "due"), ("Default", "default"), ("Reminded", "reminded")):
+    for name, option in (("Issue", "issue"), ("Next Step", "next-step"), ("Due", "due"), ("Default", "default"), ("Reminded", "reminded"),
+                         ("Signal", "signal")):
         if option in values:
             fields[name] = values[option]
     if "reminded" in values:
@@ -408,6 +425,8 @@ def cmd_update(gh: Gh, values: dict[str, str]) -> int:
         except ValueError:
             raise Refused("--reminded must be YYYY-MM-DD") from None
     check_due(kind, fields.get("Due", ""), fields.get("Default", ""))
+    if "signal" in values or kind == "Risk":
+        check_signal(kind, fields.get("Signal", ""))
     check_text(values)
     role_args: list[str] = []
     if "role" in values:

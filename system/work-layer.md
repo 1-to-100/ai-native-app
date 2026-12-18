@@ -1,10 +1,10 @@
 ---
 title: Work Layer
 format: system/work-layer
-format_version: 4
+format_version: 5
 created: 2026-12-02
 created_by: springer@1to100.com
-updated: 2026-12-09
+updated: 2026-12-18
 updated_by: springer@1to100.com
 ---
 
@@ -34,13 +34,13 @@ Every client issue in full, native to GitHub and added to the `Client Issues` pr
 | Backlog Item | `system/application-backlog.md` | `[APP-NNNN] <Title>` | The status is `Done` or `Cancelled`. |
 
 ## Client Issue Shape
-- Labels: `client:<slug>`, `kind:<kind>` (`kind:gap`, `kind:client-issue`, or `kind:client-ask`), `area:<area>` (an Areas slug from `formats/clients/decision-log.md`), and `role:<slug>` for the owning role.
-- Body: `Issue:` and `Next Step:` lines, plus `Due:` and `Default:` lines on a Client Ask.
+- Labels: `client:<slug>`, `kind:<kind>` (`kind:gap`, `kind:client-issue`, `kind:client-ask`, or `kind:risk`), `area:<area>` (an Areas slug from `formats/clients/decision-log.md`), and `role:<slug>` for the owning role.
+- Body: `Issue:` and `Next Step:` lines, plus `Due:` and `Default:` lines on a Client Ask, and one `Signal:` line (a Risk Signals Display Name) on a Risk.
 - Closing: one comment opening `Resolution:`, `Resolution: No decision recorded:`, or `Resolution: Default applied:`.
 - `Client Issues` project fields: Client, Kind, Area, Due, Default, and Status (`Open`, `Waiting on Client`, or `Closed`).
 
 ## Content Rules
-A client issue may hold the issue, the next step, and the resolution in full. No issue ever holds a credential, an API key, a token, a payment card or bank number, an email address, a phone number, any other personal contact detail, or the text of a client's message; meeting notes are linked, never copied. A mirrored issue holds only its title, the item's status or stage, its area or process, the file path and id of its row, and a role label, and the sync skips and reports any item whose text contains a credential or contact detail.
+A client issue may hold the issue, the next step, and the resolution in full. No issue ever holds a credential, an API key, a token, a payment card or bank number, an email address, a phone number, any other personal contact detail, or the text of a client's message; meeting notes are linked, never copied. A Risk never holds an amount. A mirrored issue holds only its title, the item's status or stage, its area or process, the file path and id of its row, and a role label, and the sync skips and reports any item whose text contains a credential or contact detail.
 
 ## Assignment
 Work is routed by a `role:<slug>` label naming the owning role. No person's email is written into an issue. People assign themselves in GitHub.

@@ -3251,7 +3251,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -3310,19 +3310,27 @@ No real clients are served through this repository yet, so there is no book of a
 None
 
 ## Refined Requirement
-None
+Risk becomes a fourth Client Issue Kind (`kind:risk`) with a fixed Risk Signals vocabulary (`Silence`, `Missed Meeting`, `Cost Remark`, `Contract or Export Request`, `Staffing Change`, `Other`). A Risk carries exactly one Signal as a `Signal:` body line, no Due and no Default, is written in our own words (never the client's text, a contact detail, a credential, or an amount), shows `Open` in the Client Issues project, and closes with a Resolution comment once the account owner has dealt with it. `client-issues.py` takes `--signal` on `open` (required on a Risk, refused on any other kind) and on `update` (a Risk only), filters with `list --kind Risk`, and shows a `Signal` column in `list`; the Signal lives only in the issue body, with no new project field. `review-open-issues` logs and reviews Risks, and `process-meeting-notes` routes a warning sign from a call to `log` as a Risk. `report-client-status` adds an internal Risk signals part to its single-client overview, never in the client export, and gains an `all` mode: one line per client in name order, each built in its own pass from only that client's folder and its own `client-issues.py list` and `remind` output, never ranked, scored, or compared, with counts from existing records only, written to tmp/report-client-status-all.md or a private Claude artifact the skill never shares, and no governed file written. Planning settled that the view covers the clients the user may serve: every non-practice client folder and the archived count for a System Administrator, otherwise only the clients in the user's own `## Assigned Clients`.
 
 ## Acceptance Criteria
-None
+1. `formats/system/work-layer.md` is version 5 with `Risk` (`kind:risk`), the Risk Signals vocabulary, and the `Signal:` body line, and `system/work-layer.md` is migrated to `format_version: 5`.
+2. `client-issues.py open --kind Risk --signal <Signal>` opens a Risk with a `Signal:` body line and the `kind:risk` label for each of the six Signals; a Risk without `--signal`, an unknown Signal, a Gap with `--signal`, and a Risk with `--due` are refused.
+3. `client-issues.py list --kind Risk` lists only Risks with their Signal, `update --signal` changes a Risk's Signal and is refused on any other kind, and `close` closes a Risk with its Resolution comment.
+4. `review-open-issues` `log` proposes and opens a Risk with its Signal, and `review` walks open Risks like any other open issue.
+5. `report-client-status` single-client mode lists open Risks with their Signals in the internal overview, and the client-facing export leaves every Risk out.
+6. `report-client-status` `all` mode writes one line per covered client, in name order, each built only from its own folder and issues, with counts from existing records, no practice client, no amount, written only to tmp/report-client-status-all.md or a private artifact, and no governed file changed.
+7. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass, with tests in scripts/tests/test_check.py covering criteria 2 and 3.
 
 ## Plan
-None
+1. `formats/system/work-layer.md` to version 5: the `Risk` kind, the Risk Signals vocabulary, the `Signal:` line and `kind:risk` in the Client Issue Shape, rules that a Signal is only and always on a Risk and that a Risk holds no amount, and the all-clients view built one client per pass. 2. `system/work-layer.md` migrated to `format_version: 5`. No client format changes, so no practice-client file or practice issue seed migrates; `scripts/check.py` reads the version from the format title and needs no change. 3. `clients/AGENTS.md` names the Risk kind and the all-clients mode. 4. `.agents/skills/review-open-issues/SKILL.md`, `.agents/skills/report-client-status/SKILL.md` (the `all` mode; overlap and conformance review: no other skill reports across clients, a mode rather than a new skill, Conforms as a shipped procedure carrying its own stage rules), `.agents/skills/process-meeting-notes/SKILL.md`, and their rows in `.agents/skills/README.md`. 5. `docs/build-any-ai-application.md` where it lists the kinds and describes `report-client-status`. 6. `scripts/client-issues.py` (`KINDS`, `RISK_SIGNALS`, `BODY_FIELDS`, `--signal` on `open` and `update`, the `Signal` column in `list`), `scripts/README.md`, and tests in scripts/tests/test_check.py.
+
+Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0045.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. `formats/system/work-layer.md` moves to version 5 with a fourth Client Issue Kind, `Risk` (`kind:risk`), a Risk Signals vocabulary (Silence, Missed Meeting, Cost Remark, Contract or Export Request, Staffing Change, Other) carried as a `Signal:` body line, and rules that a Risk holds no amount or client quote, is never scored or opened automatically, and never reaches a client; `system/work-layer.md` is migrated. `scripts/client-issues.py` takes `--signal` on `open` and `update` for a Risk only and lists a Signal column. `review-open-issues` logs and reviews Risks, `process-meeting-notes` routes a warning sign from a call to it, and `report-client-status` gains an `all` mode: one line per client, each built in its own pass from that client's folder and issues, in name order, never ranked or compared, with counts from existing records, written to tmp/ or a private artifact; a system administrator sees every client, anyone else only their assigned clients. `clients/AGENTS.md`, `.agents/skills/README.md`, `scripts/README.md`, and `docs/build-any-ai-application.md` follow; tests in scripts/tests/test_check.py. The fresh-context review added how `review` corrects a Signal and three refusal tests.
 
 # APP-0046
 ## Title
