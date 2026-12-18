@@ -2654,3 +2654,908 @@ None
 
 ## Resolution
 None
+
+# APP-0038
+## Title
+Monthly billing review for finance, billing start dates, and internal client folders
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+A monthly Billing Review drafts for finance, with no amounts, every contracted line that starts, continues, stops, or changes; a billing-start condition is captured at signature; every fee change traces to a recorded decision; exits and pauses send finance a stop-billing note. The organization's own internal work may run as a client folder marked Internal, which billing and renewal notices skip while every other process treats it as any client.
+
+Source: arcbound's APP-0110, APP-0153
+
+### Problem and Trigger
+Nothing gives finance a periodic view of which contracted lines start, continue, stop, or change, so billing depends on someone reading each client's `contracted-products.md`. A line can be billed before the client should pay or after service ends, and a fee change agreed verbally can reach finance without a record. Not yet seen in this repository; it affects finance, the account owner, and the client.
+
+### Desired Outcome
+- `process/management.md` holds a monthly `Billing Review` process owned by `customer-success-manager`, run in each month for the coming month, whose Stage Skill is a new skill or a mode of an existing one, settled by the overlap review.
+- Each run drafts one Gmail draft, sent by a person, to the Billing Email in `system/organization.md`, publishes the same content as a private Claude artifact, and marks its row in `system/management-checklist.md`; no amount appears anywhere.
+- For each Active client whose Account Type is `Client`, it lists every contracted line that starts, continues, stops, or changes in the coming month, by product and order form with dates; each fee change recorded in the month; each auto-renewal whose notice deadline is coming up; and each exit or pause date.
+- `contracted-products.md` gains a `Bills From` column (`Starts` by default, a `YYYY-MM-DD` date, or `On Confirmation`), captured at signature by `update-contracted-products`; an `On Confirmation` line is listed as not yet billable until a decision row records the date billing starts.
+- `AGENTS.md` states that a fee changes only through a change order or a decision row recording the client's agreement, a verbal reduction, waiver, or credit having no effect until recorded; and that no cost paid to a third party for a client is incurred or passed on without the client's written approval, recorded as a decision row.
+- `update-client-engagement` drafts a stop-billing note to finance at an exit or a pause, naming the last day of service or the pause dates and each line affected, and the next Billing Review lists it.
+- `client.md` gains `## Account Type` (`Client` or `Internal`). An internal folder needs no signed order form, its lines are `0.00`, Billing Review lists it only as "Internal, not billed", and no renewal notice or stop-billing note is drafted for it; every other process treats it as any client.
+- Checked by running Billing Review over a practice client with a starting line, an `On Confirmation` line, an auto-renewal inside its notice window, and a recorded fee change, and over an internal folder, and finding each listed correctly with no amount.
+
+### In Scope
+- The Billing Review process, its Stage Skill, its finance draft, artifact, and checklist row.
+- The `Bills From` column and its capture at signature.
+- The fee change and third-party cost rules.
+- Stop-billing notes at exit and pause.
+- The `## Account Type` field and the internal-folder exceptions.
+
+### Out of Scope
+- Invoicing, payment processing, and collections.
+- Any amount in a draft, an issue, or a working file.
+- Prepaid hour or unit balances, which need an hours record.
+- Changing what a signed order form says.
+
+### Mechanisms and Records Affected
+- `AGENTS.md`: the fee change and third-party cost rules, with a version bump.
+- `process/management.md`: the `Billing Review` process, with a version bump, and `process/README.md`.
+- `formats/clients/contracted-products.md` (`Bills From`) and `formats/clients/client.md` (`## Account Type`), each with a `format_version` bump, and the practice clients' files migrated (`Bills From` `Starts`, Account Type `Client`).
+- `system/management-checklist.md`.
+- The Billing Review Stage Skill, `update-contracted-products`, `update-client-engagement`, `setup-client`, and `.agents/skills/README.md`.
+- `scripts/check.py` and `scripts/tests/test_check.py`.
+
+### Constraints
+- No amount, payment detail, or invoice number is written to a draft, an issue, a working file, or the repository.
+- A signed order form PDF is stored exactly as signed, and the signed form wins over any captured value.
+- Client isolation holds: each client's lines are read from its own folder.
+- A person sends every draft; the agent never sends.
+- APP-0037's rule that `0.00` is allowed only on an included product gains an exception for internal folders; whichever of the two is built second reconciles it.
+
+### Why Held
+No clients are billed through this repository yet. It becomes urgent when the first real client signs.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0039
+## Title
+Process comes first: skills carry out only stages a process defines, checked when a skill is added or changed
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+A skill carries out only a stage a process defines, or work such a stage calls for, or is a shipped procedure that carries its own stage rules. `add-to-backlog`, `improve-process`, `upgrade-app`, and the overlap review refuse a new or changed skill that conflicts with a current process until the process changes first. Every existing skill is audited against its processes once.
+
+Source: arcbound's APP-0121
+
+### Problem and Trigger
+The repository already states the rule in part, but nothing enforces it when a skill is added or changed:
+- Root `AGENTS.md` → `# Every File` says that when a process and a skill disagree, the process states the business intent and the skill is brought to it. That settles a disagreement after it exists; it does not stop a skill that conflicts with a process from being added, nor say that a wanted change to what a stage does goes to the process first.
+- `.agents/skills/AGENTS.md` says a skill executes a stage of a process in `process/` or is a shipped procedure that carries its own stage rules, and does not quietly widen the process. It does not name work a stage calls for, and it names no check.
+- The overlap review, written the same way in `add-to-backlog`, `improve-process`, `setup-application`, and `upgrade-app`, runs only before a new skill is created and checks only that no existing skill or mode covers the work and that the name follows the convention. It never asks whether the skill conforms to a current process, and a changed skill gets no review at all.
+- No audit has checked the 25 skills under `.agents/skills/` against `process/management.md`.
+Not yet seen as a conflict in this repository, whose one process, Application Health Review, names `review-application-health` for both stages. The risk grows as an organization adds processes and skills; it affects the System Administrator who changes mechanisms and every role whose stages a conflicting skill would bypass.
+
+### Desired Outcome
+- Root `AGENTS.md` and `.agents/skills/AGENTS.md` state that a skill carries out only a stage a process defines, work such a stage calls for, or a shipped procedure that carries its own stage rules, and that a new or changed skill that conflicts with a current process is not added or changed until the process changes first through `improve-process`.
+- The overlap review checks conformance as well as overlap, and runs for a changed skill as well as a new one; `add-to-backlog`, `improve-process`, `setup-application`, and `upgrade-app` each refuse a conflicting skill and send the change to the process first.
+- A one-time fresh-context audit lists every skill under `.agents/skills/` with the process stage it carries out, or that it is a shipped procedure carrying its own stage rules, and a verdict; every conflict found is fixed in the same change.
+- Checked by proposing a skill change in `improve-process` that contradicts a stage of `process/management.md` and finding it refused with the process named, by reading the audit table in the item's Resolution, and by `python3 scripts/check.py` passing.
+
+### In Scope
+- The rule in root `AGENTS.md` → `# Every File`, next to the existing process-and-skill sentence, and in `.agents/skills/AGENTS.md`.
+- Extending the overlap review in the four skills that carry it to check conformance with current processes and to cover changed skills.
+- The refusal in `add-to-backlog`, `improve-process`, `setup-application`, and `upgrade-app`, sending the change to the process first.
+- The one-time audit of every existing skill, with each conflict fixed in this change.
+
+### Out of Scope
+- A `scripts/check.py` test for conflicts: a conflict is a judgment, enforced at review.
+- Retiring any skill for its content; the audit decides only conformance.
+- Changing what any process does, except where the audit finds a process must change for a skill to conform and the operator approves it.
+
+### Mechanisms and Records Affected
+- Root `AGENTS.md`: one rule added under `# Every File`; `formats/system/global-context.md` is unchanged, so no version bump.
+- `.agents/skills/AGENTS.md`: the rule and the extended overlap review.
+- `.agents/skills/add-to-backlog/SKILL.md`, `.agents/skills/improve-process/SKILL.md`, `.agents/skills/setup-application/SKILL.md`, `.agents/skills/upgrade-app/SKILL.md`, and their rows in `.agents/skills/README.md` where what they read or stop on changes.
+- Any skill the audit finds in conflict, and `process/management.md` and `process/README.md` only if the audit requires a process change.
+- No format changes shape, and no active documents are migrated.
+
+### Constraints
+- The existing order of authority holds: the format wins on structure, the process states the business intent, and the skill is brought to both.
+- Shipped procedures that carry their own stage rules stay allowed without a process document.
+- History rows and earlier backlog rows are never edited.
+
+### Why Held
+Only one process exists and its skill conforms. It becomes urgent when an organization adds its first lifecycle stage file beyond `process/management.md`.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0040
+## Title
+Fallback when Gmail or Drive refuses a file: save the draft with links and hand the operator the exact file and folder
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+When a Gmail draft attachment or a Drive upload is refused because the file was given as a file reference, the skill retries once with the file inline when it is under a size limit. Otherwise it still saves the Gmail draft with links and without "attached" wording, and hands the operator the exact file, its local path, and the destination Drive folder and file name, instead of stopping silently. The rule lives once, in the `gmail` and `google-drive` records, and the skills that upload or attach a file point to it.
+
+Source: arcbound's APP-0139
+
+### Problem and Trigger
+In a cloud agent session, the app running the session can refuse a Drive upload or a Gmail attachment given as a file reference before it reaches the service, so nothing is uploaded and no draft is saved. Two skills here upload or attach a generated file:
+- `report-client-status` exports the client-facing PDF to `Reports/YYYY-MM/` in the client's Drive folder and drafts a Gmail message "attaching or linking the PDF".
+- `setup-order-form` exports the unsigned form to `Order Forms/` in the client's Drive folder before drafting its cover email.
+Each already says to give the user the PDF and the exact path when the agent cannot write to Drive, but neither retries inline, neither says what the draft does when there is neither an attachment nor a Drive link, nothing stops a draft from saying a file is attached when none is, and the rule is written in each skill rather than once. The `gmail` and `google-drive` records in `system/external-systems.md` say nothing about a refused file route. `update-contracted-products`, `process-meeting-notes`, `update-client-engagement`, and `update-client-owner` draft email but attach or upload no file. Not yet seen in this repository; it affects every user who sends a client deliverable or an order form from a cloud session.
+
+### Desired Outcome
+- The `gmail` and `google-drive` records' Coordination Guidance state the fallback: when a file reference is refused, retry once with the file inline if it is under the size limit the record names; otherwise save the Gmail draft with whatever Drive or folder links exist and no wording that a file is attached, and tell the operator the file not sent or uploaded, its local path, and the Drive folder and file name it belongs in.
+- `report-client-status` and `setup-order-form` follow the records at their export and draft steps instead of each carrying its own fallback.
+- Nothing fails silently: each run either uploads and attaches, or ends with a saved draft (where the skill drafts one) and that exact hand-off.
+- Checked by running a Drive upload and a Gmail draft with an attachment in a cloud session, through each of the two skills, and finding either success or a saved draft with no "attached" wording and the hand-off message.
+
+### In Scope
+- The fallback in the `gmail` and `google-drive` records, including the size limit for an inline retry.
+- The rule that a draft never says a file is attached when nothing is attached.
+- Pointing `report-client-status` and `setup-order-form` to the records at their export and draft steps.
+
+### Out of Scope
+- How the agent environment itself handles file references, which is outside the repository.
+- Sending anything automatically.
+- Skills that draft email without uploading or attaching a file.
+
+### Mechanisms and Records Affected
+- `system/external-systems.md` → `gmail` and `google-drive` Coordination Guidance; `formats/system/external-systems.md` is unchanged.
+- `.agents/skills/report-client-status/SKILL.md` and `.agents/skills/setup-order-form/SKILL.md`.
+- No format changes shape, and no active documents are migrated.
+
+### Constraints
+- A person sends every draft; the agent never sends.
+- A Claude artifact or a chat answer is never the delivery to a client; the PDF in the client's own Drive folder is.
+- Client isolation holds: a file goes only to its own client's folder and thread.
+- No credential, price, or payment detail goes into an issue or a hand-off note.
+- The Drive connector changes only the files it created.
+
+### Why Held
+A hand workaround exists: the operator uploads or attaches the file by hand. It becomes urgent when a client delivery or an order form is delayed because of it.
+
+### Open Points
+- The size limit under which a refused file is retried inline is not set; the operator chooses it when `process-backlog` refines the item.
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0041
+## Title
+A convenience-exit override on an order form must carry a priced flexibility line or a recorded pricing exception
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+When an order form overrides the Master Subscription Agreement to let the client end subscription services early for convenience, the form must carry a flexibility line priced by policy, or a pricing exception recorded as a decision row approved by the Floor Approver role; `setup-order-form` refuses to export the form otherwise.
+
+Source: arcbound's APP-0181
+
+### Problem and Trigger
+The Master Subscription Agreement gives the client no right to end Subscription Software or Subscription Services early for convenience (Section 9), but an order form may vary Sections 9.2 through 9.4 as a Permitted Override (Section 3.4 of `system/legal/master-subscription-agreement.md`). `setup-order-form` step 3 accepts any such override that Section 3.4 lists, at the standard price, so the organization carries the risk of an early exit for free and nothing records that it chose to. Not yet seen in this repository, which records no products or order forms; it affects the Sales Representative and Customer Success Manager who draft order forms, and the organization's revenue.
+
+### Desired Outcome
+- The policy price of early-exit flexibility lives in the catalog: one active product in `system/products/` is marked by a new product field as the convenience-exit flexibility product, its Standard Price is the policy price (Price Options may hold a second tier, such as a dated opt-out against an exit at any time on notice), and its Price Floor and Floor Approver are set.
+- In step 3, `setup-order-form` asks of each override of Sections 9.2 or 9.3 whether its wording lets the client end a subscription line (Contract Category `Subscription Software` or `Subscription Services`) before the end of its Subscription Term for convenience. When it does, the skill proposes the flexibility product as its own line on the form, priced through the existing price gate.
+- The form may leave the line out, or price it below the flexibility product's Price Floor, only as a pricing exception: one row in `clients/<slug>/decision-log.md` with Area `Contracted Products` and Source `operator`, opening `Pricing exception: convenience exit:`, naming the form, the override, and the approval in so many words of a user holding the flexibility product's Floor Approver role, with the reason.
+- `setup-order-form` refuses to export a form that carries a convenience-exit override with neither the line nor the exception row; it stops when no active product is marked as the flexibility product.
+- It applies to new orders, renewals, and change orders that add the right; forms already signed are untouched.
+- Checked by drafting a practice form with a convenience-exit override and finding the flexibility line proposed at its policy price, by drafting one with the override and no line and finding the export refused, and by drafting one with an exception row and finding it exported.
+
+### In Scope
+- The product field that marks the flexibility product, its rules (at most one active product marked; a Price Floor and Floor Approver required on it), and its interview in `update-product`.
+- The convenience-exit question for overrides of Sections 9.2 and 9.3 in `setup-order-form` step 3, the proposed flexibility line, and the export refusal.
+- The pricing exception decision row and its wording.
+
+### Out of Scope
+- Changing the Master Subscription Agreement's default, which gives no termination for convenience of subscriptions.
+- Repricing any signed form, and One-Time Services, which Section 9.4 already lets the client end on notice.
+- Any percentage or figure for the flexibility price; the operator sets it on the product.
+- A shorter Subscription Term with no early-exit right.
+- Default discounts (APP-0037), which exclude early-exit ties from their scope.
+
+### Mechanisms and Records Affected
+- `formats/system/product.md`: the flexibility-product field and its rules, with a `format_version` bump; `system/products/` holds no products, so no product file migrates.
+- `.agents/skills/setup-order-form/SKILL.md` (step 3, the export refusal, the decision row, and its Boundaries and Never lists), `.agents/skills/update-product/SKILL.md`, and `.agents/skills/report-product-catalog/SKILL.md`, and their rows in `.agents/skills/README.md`.
+- `formats/clients/decision-log.md`: no shape change; the exception row uses Area `Contracted Products`.
+- `scripts/check.py` and `scripts/tests/test_check.py`: the product field and the at-most-one rule.
+
+### Constraints
+- An override stays within the Permitted Overrides of Section 3.4; any other variation is still refused.
+- The existing price gate holds for the flexibility line as for any line, and every price other than the Standard Price is still a decision row.
+- The flexibility product's price, Price Floor, and Floor Approver are never published to the Trust Center; it has a product terms page like any product on a form.
+- No price appears in a GitHub issue; a signed order form PDF is stored exactly as signed; client isolation holds.
+- Related to APP-0037 (default discounts), which leaves early-exit ties out of its scope; neither waits on the other.
+
+### Why Held
+No products or order forms are recorded in this repository yet. It becomes urgent before the first order form that asks for an early-exit right.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0042
+## Title
+Client Handling Notes: an internal-only section in client.md on how to work with the client
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+`client.md` gains an internal-only section of free-form notes on how to work with the client, each opened by the writer's role and the date with an optional source. The notes never appear in client-facing output, are never treated as a client fact, and are carried over at an account handover in `update-client-owner`'s handover brief.
+
+Source: arcbound's APP-0183
+
+### Problem and Trigger
+`client.md` has only `# Notes`, which `formats/clients/client.md` defines as approval rules, exclusions, and anything negotiated for the client. What the team learns about how to work with a client, such as when they answer or who really approves, has no home, so it lives in people's heads and is lost when the account owner changes: `update-client-owner` step 3 writes a handover brief from the status overview, decisions, issues, contracted products, and runs, none of which hold it. Not yet seen in this repository; it affects every account owner, the incoming owner at a handover, and the Sales Representative who first meets the client.
+
+### Desired Outcome
+- `formats/clients/client.md` has a new `# Client Handling Notes` section after `# Notes`: `None`, or free-form bullets, each opening with the writer's role Display Name from `system/user-roles.md` and the date (such as `Customer Success Manager, 2026-12-18: `), never a person's name, with a source optional and kept when known.
+- The format states that the notes are internal only, never used in anything the client sees, and never a client fact: anything factual learned is still written to the section or record it belongs in.
+- `setup-client` writes the section as `None`, which is not a gap and opens no issue, and adds a note only from what the operator supplies.
+- `update-client-owner` step 3 carries the notes into the handover brief.
+- `report-client-status` may show the notes in its internal overview and leaves them out of its client export; every other skill that drafts client-facing output while reading `client.md` says never to use them.
+- `scripts/check.py` checks the section's place and shape.
+- Checked by running `python3 scripts/check.py` with the practice clients migrated, by adding a note to a practice client and finding it in an `update-client-owner` brief, and by running the `report-client-status` client export and finding no note in it.
+
+### In Scope
+- The `# Client Handling Notes` section, its shape, and its rules in `formats/clients/client.md`.
+- The handover brief carrying the notes.
+- The internal-only rule in each skill that reads `client.md` and drafts client-facing output.
+- `setup-client` writing the section as `None` with no Gap issue.
+- The check and its tests, and migrating the practice clients.
+
+### Out of Scope
+- Any change to `# Notes` or any other `client.md` section.
+- A skill or interview that fills the notes.
+- Notes on prospects or on archived client folders, which stay as they are.
+
+### Mechanisms and Records Affected
+- `formats/clients/client.md`: the section, its rules, and its checks, with a `format_version` bump from 8.
+- `.agents/skills/update-client-owner/SKILL.md` (the brief), `.agents/skills/setup-client/SKILL.md`, and `.agents/skills/report-client-status/SKILL.md`; the client-facing drafts of `process-meeting-notes`, `update-client-engagement`, and `setup-order-form`; and their rows in `.agents/skills/README.md` where a summary changes.
+- `clients/AGENTS.md`: one line that the notes are internal only.
+- `scripts/check.py` (the `client.md` section list) and `scripts/tests/test_check.py`.
+- Active documents migrated: `clients/practice-established-client/client.md` and `clients/practice-new-client/client.md`, each to the new version with the section `None`.
+
+### Constraints
+- A note never holds a person's name, a contact detail, a credential, a payment detail, an amount, a pause or exit reason the client did not state, or anything about another client.
+- No note reaches a client-facing output, and a GitHub issue cites a note only in our own words.
+- Contact details still appear only in `## Contact`.
+- Client isolation holds, and practice folders change only through their committed migration.
+
+### Why Held
+No real clients are recorded in this repository yet. It becomes urgent before the first account handover, or once a client is onboarded whose handling the team wants to keep.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0043
+## Title
+Agent permissions and AI services from the external-systems registry
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+Each external-system record names the agent tool and command grants it needs, and `scripts/setup-scripts.py --env <vendor>` writes the target AI vendor's permission settings (for Claude, `.claude/settings.json`) as the union of the Active systems' grants, with a deny list for commands that print the environment or secrets. `check.py` flags drift between the registry and the settings, and `AGENTS.md` says a registry change updates the settings in the same change. A new `AI` Category registers every AI service that receives client material, `setup-application` registers the model provider (Claude by default), and agents send client material only to registered, Active AI services.
+
+Source: arcbound's APP-0188, APP-0108
+
+### Problem and Trigger
+- Nothing links `system/external-systems.md` to the agent's permission settings. The repository has no `.claude/settings.json`, so every connector tool and every `gh` or script command prompts for permission, and a scheduled run, which cannot answer a prompt, stalls.
+- Nothing denies the commands that would print the environment, where `WORDPRESS_SITE`, `WORDPRESS_USER`, and `WORDPRESS_APP_PASSWORD` are read by `scripts/publish-trust-center.py`.
+- The registry has no category for AI services, and the model provider the agents run on is not a record in it, though `system/legal/subprocessors.md` lists Anthropic and `system/legal/ai-usage-policy.md` Section 10 requires each AI vendor and model provider to be reviewed before it processes Customer Data. Nothing stops an agent from sending client material to an AI service nobody reviewed, against the Section 8.1 commitment that no provider trains on Customer Data for others.
+- Not yet seen in this repository, whose default-stack records are all `Planned`; it affects every user who runs a skill or a scheduled task, and every client whose material an agent handles.
+
+### Desired Outcome
+- Every record in `system/external-systems.md` has an `## Agent Permissions` section after `## User Connection`: vendor-neutral bullet entries (an MCP server, optionally with named tools; a shell command prefix; web fetch; web search), or `None`.
+- `python3 scripts/setup-scripts.py --env claude` writes `.claude/settings.json` `permissions.allow` as the union of the `Active` records' entries in Claude syntax, keeps allow entries that are not from the registry, and writes a `permissions.deny` for commands that print the environment or a secret (such as `env`, `printenv`, `set`, and `echo $WORDPRESS_*`). A `Planned` or `Retired` record contributes nothing.
+- `python3 scripts/check.py` reports an error when the settings file of the vendor `AGENTS.md` → `## Vendor` names differs from what the registry requires, holds a grant from a `Planned` or `Retired` record, or lacks the deny list.
+- `AGENTS.md` says that a change to `system/external-systems.md` that adds a system, changes its Agent Permissions, or changes its Status runs `python3 scripts/setup-scripts.py --env <vendor>` and updates the vendor's settings in the same change.
+- System Categories gain `AI`: a service that receives client material to generate or process it. The template ships a `claude` record (Category `AI`, Status `Planned`, Agent Permissions `None`) for the model provider, which `setup-application` confirms and activates, or replaces with the provider of the chosen vendor.
+- `AGENTS.md` says agents send client material only to an AI service that is an `Active` `AI` record in `system/external-systems.md`, and `setup-application` sets an `AI` record `Active` only when the operator confirms the Section 10 review is done.
+- `setup-scripts.py --env openai` or `--env gemini` says plainly that permission settings are not built for that vendor yet.
+- Checked by setting one default-stack record `Active` with an entry, running `setup-scripts.py --env claude`, finding its grant and the deny list in `.claude/settings.json`, then setting it `Retired` without rerunning and seeing `check.py` report the drift.
+
+### In Scope
+- The `## Agent Permissions` section, its entry kinds and checks, and drafted entries on the default-stack records (`gmail`, `google-calendar`, `google-meet`, `google-drive`, `google-docs-esignature`, `slack`, `github`, `wordpress`), each `None` where nothing is connected in the agent environment.
+- The writer in `setup-scripts.py` for Claude, the deny list, and the not-built message for OpenAI and Gemini.
+- The `check.py` drift check.
+- The `AGENTS.md` rules on registry changes and on AI services.
+- The `AI` Category, the shipped `claude` record, and `setup-application` registering and activating the model provider.
+
+### Out of Scope
+- Per-client, tool-by-tool AI authorization.
+- The OpenAI and Gemini settings writers, built when a deployment switches vendor.
+- Per-user connector permissions in claude.ai or the desktop app, organization-managed settings, and `.claude/settings.local.json`.
+- Bash grants beyond what a record names, including `git`.
+- Any change to what an agent may do under the `AGENTS.md` Never rules and skill rules.
+
+### Mechanisms and Records Affected
+- `AGENTS.md`: the two rules, with a version bump.
+- `formats/system/external-systems.md`: `## Agent Permissions`, its entry kinds and checks, and the `AI` Category, with a `format_version` bump from 5, and `system/external-systems.md` migrated (every record gains the section, plus the new `claude` record).
+- `.claude/settings.json`, new, written only by the script.
+- `scripts/setup-scripts.py`, `scripts/check.py`, `scripts/tests/test_check.py`, `scripts/README.md`, and `scripts/AGENTS.md`, which today say `setup-scripts.py` only manages skill symlinks.
+- `.agents/skills/setup-application/SKILL.md` (steps 5 and 6: register the model provider and run the writer when a system goes `Active`), `.agents/skills/setup-my-account/SKILL.md` (the grant is repository-wide, separate from each user's own connection), and `.agents/skills/README.md`.
+- `docs/build-any-ai-application.md`, where it describes `setup-scripts.py`.
+
+### Constraints
+- No credential enters a settings file or the registry, and no allow rule can read a credential.
+- Exactly one vendor's settings file is written, the one `AGENTS.md` → `## Vendor` names.
+- Each user still connects their own accounts through `setup-my-account`; the grant removes the prompt, not the connection.
+- Connector server names are verified as the agent environment exposes them before entries are written.
+- The legal documents in `system/legal/` are not changed by this item.
+
+### Why Held
+Every default-stack record is still `Planned`, so no grant would be written yet. It becomes urgent when the first system goes `Active` or a scheduled run stalls on a permission prompt.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0044
+## Title
+Several roles per user in priority order, and an optional per-client team in client.md
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+A user may hold several roles in priority order, the first being their primary role, which `train-me`, `list-my-skills`, `find-next-steps`, and reporting use. Optionally, each client's `client.md` names one person per role on that account.
+
+Source: arcbound's APP-0193
+
+### Problem and Trigger
+- `system/users.md` gives each user exactly one `## Primary Role`, so a person who does two roles' work, common in a small organization, can be recorded in only one. Stages, skills, User Setup steps, and scheduled duties owned by their other role never reach them.
+- A client's staffing is known only indirectly: `client.md` → `## Owner Role` names the owning role, and the account owner is derived from users' `## Assigned Clients`. Nothing records who serves the client in each other role, and once a user can hold several roles, two users assigned to one client could both hold its Owner Role with nothing to say which owns it.
+- Not yet seen in this repository, which records no users; it affects every user and the account owner of every client.
+
+### Desired Outcome
+- `system/users.md` replaces `## Primary Role` with `## Roles`: a bullet list of role headings in priority order, at least one, without repeats. The first is the user's primary role.
+- `train-me` and `list-my-skills` lead with the primary role and also cover the user's other roles; `find-next-steps` offers stages owned by any role the user holds, the primary role's first; `setup-my-account` walks the User Setup steps and schedules the duties of every role the user holds; reporting that names one role per user (the backlog owner's role label in `scripts/sync-github.py`) uses the primary role.
+- The order never decides who owns a stage or a client issue.
+- `client.md` gains `## Team` after `## Owner Role`: `None`, or a table `| Role | User |` with at most one row per role, each User an `Active` user in `system/users.md` (by email heading) who holds that role and whose `## Assigned Clients` names this client.
+- The team record complements, and does not replace, `## Assigned Clients` and `## Owner Role`, as the least disruptive choice: `## Assigned Clients` stays the one source of client access, `## Owner Role` stays the owning role and the default owning role of client issues, and `scripts/client-issues.py` is unchanged. When `## Team` has a row for the Owner Role, that user is the account owner; otherwise the owner is derived as today, from the one `Active` assigned user who holds the Owner Role in any position. Two or more such users with no Team row is an error.
+- Checked by recording a user with two roles and seeing `list-my-skills` show both with the primary first, and by assigning two users who both hold a client's Owner Role and seeing `check.py` report an error until `## Team` names one of them.
+
+### In Scope
+- `## Roles` in `system/users.md` and every reader of `## Primary Role`.
+- The optional `## Team` section in `client.md`, its checks, and the account-owner derivation that reads it.
+- Writing Team rows: `setup-client` asks for them (none is allowed), `setup-user` offers them when it assigns a client, `update-client-owner` updates the Owner Role row on a handover, and `remove-user` removes the user's rows when it clears their assigned clients.
+- Relaxing the `client.md` rule that no staff member is named in the client folder, for `## Team` only, which names users by their `system/users.md` email heading and nothing else.
+
+### Out of Scope
+- Any new role or any change to the roles in `system/user-roles.md`.
+- Moving client access from `## Assigned Clients` to `client.md`, and removing `## Owner Role`.
+- Requiring a Team row for any role.
+- Capacity or load reporting by role.
+- Recording a Team change as a decision row.
+
+### Mechanisms and Records Affected
+- `formats/system/users.md`: `## Primary Role` becomes `## Roles`, with a `format_version` bump from 3; `system/users.md` holds no users, so only its header moves to the new version, and each future migration turns a Primary Role into a one-bullet `## Roles`.
+- `formats/clients/client.md`: `## Team` and the owner derivation, with a `format_version` bump from 8; the practice clients' `client.md` (`clients/practice-established-client/`, `clients/practice-new-client/`) migrated to the new version with `## Team` `None`, since practice clients are never assigned.
+- `formats/system/user-roles.md`, `formats/system/process.md`, `process/README.md`, `process/management.md`, and `formats/system/external-systems.md`, where they say "primary role".
+- `clients/AGENTS.md`, `clients/README.md`, and `system/README.md`.
+- Skills: `setup-user`, `remove-user`, `train-me`, `list-my-skills`, `find-next-steps`, `setup-my-account`, `setup-client`, `update-client-owner`, and `.agents/skills/README.md`.
+- `scripts/check.py` (user fields, role checks, the owner derivation, the Booking Links warning, the Team checks), `scripts/sync-github.py`, `scripts/tests/test_check.py`, and `scripts/README.md`.
+- `docs/build-any-ai-application.md`, where it describes users and roles.
+
+### Constraints
+- `## Assigned Clients` remains routing metadata only, and a user reaches only the clients it names.
+- Client isolation holds: `## Team` names only users, never another client, and `check.py` reads only this client's slug in users' Assigned Clients.
+- A practice client's `## Team` is always `None`.
+- No user, role, or decision row is deleted; a retired user is removed from Team rows, not from `system/users.md`.
+
+### Why Held
+No users are recorded in this repository yet. It becomes urgent when the first person must hold two roles.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0045
+## Title
+Client risk signals as a Risk issue kind, and an all-clients view in report-client-status
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+Warning signs that a client may leave are logged as a new Client Issue Kind, `Risk`, each carrying one signal from a fixed list (Silence, Missed Meeting, Cost Remark, Contract or Export Request, Staffing Change, Other), written in our own words, and closed when the account owner has dealt with it. `report-client-status` gains an all-clients mode: one line per client, built only from that client's own folder and issues and never ranked or compared, plus counts taken from records that already exist. Health scores, thresholds, and a lifecycle-stage field are left out.
+
+Source: arcbound's APP-0107, APP-0113, APP-0180
+
+### Problem and Trigger
+A warning sign (a client going quiet, a missed meeting, a remark about cost, a request for the contract or an export of their data, a change of people on their side) has nowhere to go: the Client Issue Kinds in `formats/system/work-layer.md` are only `Gap`, `Client Issue` (a material issue the client raised), and `Client Ask`, so a sign the client never raised as an issue is lost or left to memory. `report-client-status` shows one client at a time, so no one can see every account at once without running it once per client. Not yet seen in this repository, which has no real clients; it affects account owners and whoever looks after the whole book of clients.
+
+### Desired Outcome
+- `Risk` is a fourth Client Issue Kind with label `kind:risk`. Each Risk carries exactly one Signal from a fixed Risk Signals list: `Silence`, `Missed Meeting`, `Cost Remark`, `Contract or Export Request`, `Staffing Change`, `Other`. Like a Gap or a Client Issue it has no Due and no Default, its body is in our own words and never quotes the client, and it closes with a Resolution comment once the account owner has dealt with it.
+- `scripts/client-issues.py` opens, lists, updates, and closes a Risk: `open` takes `--signal`, required on a Risk and refused on any other kind, and writes it as a `Signal:` body line; `list --kind Risk` filters to Risks.
+- `review-open-issues` `log` mode can propose a Risk with its Signal, and `review` mode walks open Risks like any other open issue.
+- `report-client-status` single-client mode lists the client's open Risks with their Signals in their own part of the internal overview, and never in the client-facing export.
+- `report-client-status` gains an all-clients mode. For each client folder under `clients/` other than practice clients, read in its own pass, it writes one line: the client's name, account owner, Engagement Status, runs in flight, open issues and open asks with overdue asks flagged, contracted lines inside a renewal or notice window, and open Risks with their Signals. Lines are listed in a fixed order that carries no judgement (by client name), never ranked, scored, sorted by any measure, or compared.
+- Below the lines, counts derived from existing records only: clients by Engagement Status (`Active`, `Paused`), total runs in flight, and archived client folders under `archive/`.
+- The view goes to a private Claude artifact or to `tmp/report-client-status-all.md`; no governed file is written.
+- Checked by opening a Risk with each Signal on a practice client through `client-issues.py` and seeing a Risk without `--signal`, and a Gap with one, refused; then running the all-clients mode over two test clients and finding each line built only from its own folder and issues, in name order, with the counts matching the folders, and no governed file changed.
+
+### In Scope
+- The `Risk` kind and the Risk Signals vocabulary in the work-layer format and record.
+- `--signal` and the `Signal:` body line in `client-issues.py`, and its tests.
+- Logging and reviewing a Risk in `review-open-issues`.
+- Open Risks in the single-client overview of `report-client-status`.
+- The all-clients mode of `report-client-status`, its per-client line, its counts, and its output.
+
+### Out of Scope
+- Health scores, Green/Yellow/Red ratings, signal thresholds, and any automatic opening of a Risk (for example from days without a reply).
+- A lifecycle-stage field on `client.md`, and any stored snapshot of counts.
+- A recurring management process or `system/management-checklist.md` row for the all-clients view.
+- Prices, amounts, or revenue in either mode.
+- Any change to the client-facing export, which never shows a Risk.
+
+### Mechanisms and Records Affected
+- `formats/system/work-layer.md`: `Risk` in Client Issue Kinds, the Risk Signals vocabulary, and the `Signal:` body line in the Client Issue Shape, with a `format_version` bump (4 to 5), and `system/work-layer.md` migrated to the new version with the `kind:risk` label in its Client Issue Shape.
+- `scripts/client-issues.py` (`KINDS`, `BODY_FIELDS`, `--signal` on `open`), `scripts/tests/test_check.py`, and `scripts/README.md`.
+- `scripts/check.py` checks the work-layer record's `format_version`; it does not check the issue kinds today and needs no new kind check.
+- `.agents/skills/review-open-issues/SKILL.md` and `.agents/skills/report-client-status/SKILL.md`, and their rows in `.agents/skills/README.md`.
+- No client format changes shape, so no practice-client file migrates; the practice issue store in `scripts/practice-issues/` needs no change.
+
+### Constraints
+- Client isolation, per the root `AGENTS.md` rule that no client folder references, copies from, or compares against another, and `clients/AGENTS.md`: the all-clients view stays within it because each line is built in its own pass from only `clients/<slug>/` and `client-issues.py list --client <slug>` and `remind --client <slug>`; no value from one client is read into or set beside another's line as a comparison; the lines are never ranked, scored, or ordered by any measure; the only figures across clients are counts of existing records (Engagement Status, runs in flight, archived folders) that state no client fact; and the view writes nothing to `system/` or to any client folder.
+- A Risk never holds the text of a client's message, a contact detail, a credential, or an amount (the work-layer Content Rules).
+- `report-client-status` stays read-only in both modes and never runs `client-issues.py open`, `update`, or `close`.
+- A Risk never appears in a client-facing export.
+- Practice clients are never included in the all-clients view.
+
+### Why Held
+No real clients are served through this repository yet, so there is no book of accounts to watch. It becomes urgent when the first few clients are onboarded.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0046
+## Title
+Fresh-context review of a product's published sections before they are saved
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+When `update-product` adds a product or changes any of its client-facing published sections (Description, Deliverables, Client Responsibilities, Service Limits, Exclusions), a fresh-context subagent reviews those sections before they are written, for clarity, use of the agreement's defined terms by name, measurable deliverables, and consistency with related products. The operator accepts or rejects each suggestion. Hours allocation and market-price research are left out.
+
+Source: arcbound's APP-0138
+
+### Problem and Trigger
+A product's Description, Deliverables, Client Responsibilities, Service Limits, and Exclusions are the public product terms that `update-legal-documents` `publish` mode puts on the Trust Center at `/trust/products/<slug>/`, but `update-product` writes them straight from the operator's interview answers with no independent read. Vague wording, a deliverable that cannot be measured, a term the Master Subscription Agreement defines used under another name, or a clash with a neighbouring product goes out to clients as written. Not yet seen in this repository, which records no products; it affects the System Administrator who runs `update-product` and the clients who read the terms.
+
+### Desired Outcome
+- On an add, and on an edit that changes any of the five published sections, `update-product` gives a fresh-context subagent only those sections as drafted, the defined terms in `system/legal/master-subscription-agreement.md` (`## 1. Definitions`), and the published sections of the other products in `system/products/`.
+- The subagent returns suggestions, each naming the section, the text, the reason (clarity, a defined term not used by name, a deliverable that cannot be measured, or an inconsistency with a named product), and a proposed rewrite.
+- The operator accepts or rejects each suggestion one by one; accepted rewrites are applied before the playback, and nothing is written before the review is finished.
+- An edit that changes none of the five sections, and a retirement, skip the review.
+- Checked by adding a test product whose Deliverables include an unmeasurable item and a synonym for a defined term, seeing both suggested, accepting one and rejecting the other, and finding only the accepted rewrite in the written file; and by editing only an internal field and seeing no review.
+
+### In Scope
+- The review step in `update-product`'s add and edit procedure, between the interview and the playback.
+- What the subagent is given and what each suggestion carries.
+- The operator's accept-or-reject decision per suggestion.
+
+### Out of Scope
+- Hours allocation or any role-hours model.
+- Market-price research, web research, and any change to the price, price options, price floor, or other unpublished fields.
+- Re-reviewing existing products until they are next added or their published sections edited.
+- Any change to `update-legal-documents` or the Trust Center publisher.
+- A stored record of review findings.
+
+### Mechanisms and Records Affected
+- `.agents/skills/update-product/SKILL.md` (Reads, Procedure, Never) and its row in `.agents/skills/README.md`.
+- No format changes; `formats/system/product.md` and `system/products/` keep their shape, so no record or practice client migrates.
+- Related, not a dependency: APP-0037 also changes `update-product`, so the two will be planned alongside each other.
+
+### Constraints
+- The subagent proposes and the operator decides; no suggestion is applied without the operator's acceptance.
+- The review never adds a deliverable, limit, exclusion, or fact the operator did not state; a rewrite only rewords or flags.
+- The published sections stay free of prices and internal text, and the catalog holds no client fact.
+- The subagent reads only the product, the agreement's definitions, and the other products' published sections, never a client folder.
+
+### Why Held
+No products are recorded in this repository yet. It becomes urgent when the first product is added or its published terms are about to be released to the Trust Center.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0047
+## Title
+Where shared logins and third-party personal data live: the password manager and the client's own Drive folder
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+Shared and client logins live only in the organization's password manager, registered as an external system whose vendor the operator chooses in `setup-application` from a placeholder record the template ships; a login is never sent by email, Slack, or chat. Each user's `setup-my-account` confirms, on the person's word, that they keep their work logins in a password manager with two-step login on. Personal data about anyone other than the client's primary contact in `client.md` (the client's own customers, leads, or attendees) never enters the repository, a commit, a GitHub issue, or Slack; it lives only in the client's own Drive folder, in a folder the `google-drive` record's layout names, and working copies in `tmp/` are deleted when the run ends. Both are root `AGENTS.md` → `# Never` rules.
+
+Source: arcbound's APP-0146, APP-0158
+
+### Problem and Trigger
+- Root `AGENTS.md` → `# Never` forbids storing credentials anywhere in the repository, but nothing says where a shared or client login does live, so it can end up in an email, a Slack message, or a chat. `system/external-systems.md` has no record for a password manager, and no `## User Setup` step asks a person to keep their own work logins in one or to turn on two-step login.
+- The repository holds one client contact by design (`formats/clients/client.md` → `## Contact`), and GitHub client issues already forbid a personal contact detail. Nothing says where the personal data of other people a client's work involves (the client's own customers, leads, or event attendees) belongs, or that a working copy in `tmp/` must not outlive the run. The `google-drive` layout names only `Reports/`, `Presentations/`, and `Order Forms/`.
+- Not yet seen in this repository; it affects every user, the System Administrator who sets up shared systems, and every client whose work touches third-party personal data.
+
+### Desired Outcome
+- Root `AGENTS.md` → `# Never` states that a shared or client login lives only in the organization's password manager and is never sent by email, Slack, or chat; and that personal data about anyone other than the client's primary contact in `client.md` never enters the repository, a commit, a GitHub issue, or Slack, lives only in the named folder of the client's own Drive folder, and that a working copy in `tmp/` is deleted when the run ends.
+- `system/external-systems.md` ships a `Planned` `# password-manager` record (Category `Identity`) whose Display Name and administration the operator completes in `setup-application` once they choose the vendor. Its Coordination Guidance says shared and client logins live only there, kept per client and never shared across clients, never sent by email, Slack, or chat, and that the agent never reads or handles a login.
+- That record's `## User Setup` holds one `All` row: keep every login used for the work in a password manager, with two-step login on, checked on the person's word. `setup-my-account` walks it like any `All` row once the record is `Active`.
+- The `google-drive` record's client folder layout names the one subfolder of the client's own folder that holds third-party personal data.
+- `setup-application` step 5 lists the password-manager record among the default records the operator confirms or retires, and asks for the vendor.
+- Checked by reading `AGENTS.md` → `# Never` and the two `system/external-systems.md` records, by running `setup-my-account` for a user once the record is `Active` and finding the password-manager step, and by `python3 scripts/check.py` passing.
+
+### In Scope
+- The two `# Never` rules in root `AGENTS.md`.
+- The `password-manager` placeholder record, its Coordination Guidance, and its `All` User Setup row.
+- The third-party personal-data subfolder in the `google-drive` layout.
+- `setup-application` naming the record in its default stack and asking for the vendor.
+- Every place that lists the default stack.
+
+### Out of Scope
+- Any agent access to the password manager: no connector, CLI, or secrets automation.
+- Choosing or buying a vendor; the operator does that in `setup-application`.
+- What a person keeps in their own personal password manager beyond the User Setup step.
+- The file layout inside the personal-data subfolder.
+- Personal data that stays in the external system it arrived in (a mailbox, a calendar invite, a meeting transcript), which the repository links to and never copies.
+- How client logins are gathered from a client.
+
+### Mechanisms and Records Affected
+- Root `AGENTS.md` → `# Never`, and `formats/system/global-context.md` → `# Never` description naming both rules, with a version bump and the root file's first line following.
+- `system/external-systems.md`: the new `password-manager` record and the `google-drive` layout; `formats/system/external-systems.md` → Purpose and Rules naming the record in the default stack, with a `format_version` bump and the header of `system/external-systems.md` following.
+- `.agents/skills/setup-application/SKILL.md` step 5 and its row in `.agents/skills/README.md`.
+- `.agents/skills/setup-my-account/SKILL.md`: no procedure change expected; the step reaches it as an `All` User Setup row.
+- `system/README.md` and `docs/build-any-ai-application.md`, where they list the default stack.
+- `scripts/tests/test_check.py` only where it builds the default stack.
+- No client format changes shape, and no practice client migrates.
+
+### Constraints
+- The agent never reads, copies, or handles a credential, and no record names a login, a vault secret, or a credential-like value (`scripts/check.py` rejects `password:`, `token:`, and the like in external-system guidance).
+- Client isolation holds: logins and personal data are kept per client, never shared across clients.
+- The client's primary contact stays in `client.md` → `## Contact`, the one place contact details appear.
+- A Drive file is linked from the repository, never copied into it.
+
+### Why Held
+No client logins or third-party personal data are handled through this repository yet. It becomes urgent when the first client's work needs a shared login or a list of the client's customers, leads, or attendees.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
+
+# APP-0048
+## Title
+Skill groups: stage and role groups from the application's own processes and roles, an optional group key and name prefix, checked when a skill is added
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+Skills fall into optional groups derived from the application itself: one stage group per lifecycle stage file in `process/` (here only `management`) and one role group per `Active` role slug in `system/user-roles.md`. A skill used only in one stage takes that stage's group, a skill used by one role and not stage-specific takes that role's group, and a skill that fits both takes the stage group. A skill declares its group in an optional `group:` front-matter key; a skill with no group is shared. A new grouped skill is named `<group>-<verb>-<object>`; existing skills keep their names. `scripts/check.py` checks groups and prefixes, the overlap review checks a new skill's group, and `.agents/skills/README.md` and `list-my-skills` show skills by stage group, then role group, then shared.
+
+Source: arcbound's APP-0194
+
+### Problem and Trigger
+- The 25 skills under `.agents/skills/` sit in one flat namespace: nothing in a skill's name or front matter says which lifecycle stage or role it belongs to, so a person browsing or adding skills cannot tell. As an organization adds lifecycle stage files and skills, the flat list grows harder to read.
+- `.agents/skills/AGENTS.md` sets every name as `<verb>-<object>`, and `scripts/check.py` warns when the first word is not in `SKILL_VERBS`. A stage or role prefix would be warned on, and no rule says when a prefix is right.
+- `.agents/skills/README.md` is one flat table, and `list-my-skills` groups a role's skills by the process whose stages name them.
+- Not yet seen in this repository, which has one lifecycle stage file; it affects everyone who adds or browses skills.
+
+### Desired Outcome
+- `.agents/skills/AGENTS.md` defines the groups: one stage group per lifecycle stage file in `process/`, named by its slug, and one role group per `Active` role slug in `system/user-roles.md`; stage before role; an optional `group:` front-matter key; no group meaning shared.
+- Its naming rule carries the prefix: a new skill in a group is named `<group>-<verb>-<object>`, the verb check applying to the word after the prefix and the word count leaving the prefix out.
+- Existing skills keep their names, held in a frozen list in `scripts/check.py`. Each one that clearly fits a group gets the `group:` key only from a classification the operator confirms before it is applied; the rest stay shared.
+- `python3 scripts/check.py` errors on an unknown group, a stage-group skill named as a Stage Skill or Process Skill by a process outside its stage file, a role-group skill whose `roles` do not hold that role, a new skill whose name does not start with its group's prefix, and an ungrouped new skill whose name starts with a group prefix; it warns on the same for an existing skill, and on an ungrouped skill that clearly fits a group (named only by one stage file's processes, or holding only one role).
+- The overlap review in `improve-process`, `upgrade-app`, `setup-application`, and `add-to-backlog` checks a new skill's group and prefixed name.
+- `.agents/skills/README.md` and `list-my-skills` show skills by stage group, then role group, then shared.
+- Checked by tests in `scripts/tests/test_check.py` for each error and warning above and for a prefixed new skill passing the verb check, by reading the regrouped README, by running `list-my-skills` for a role, and by `python3 scripts/check.py` passing.
+
+### In Scope
+- The group rule, the optional `group:` key, and the prefix in the naming rule in `.agents/skills/AGENTS.md`.
+- Deriving the groups from `process/` and `system/user-roles.md`, so a new lifecycle stage file or role adds its group with no other edit.
+- The frozen list of existing names and the operator-confirmed classification of the existing skills.
+- The `scripts/check.py` checks and their tests.
+- The overlap review in the four skills that carry it.
+- The grouping in `.agents/skills/README.md` and `list-my-skills`.
+
+### Out of Scope
+- Renaming any existing skill.
+- A fixed list of groups, or any group not derived from a lifecycle stage file or an `Active` role.
+- Changing what any skill does.
+
+### Mechanisms and Records Affected
+- `.agents/skills/AGENTS.md`: the front-matter keys, the naming rule, and a new groups rule.
+- The front matter of each existing `SKILL.md` the confirmed classification groups.
+- `.agents/skills/README.md`: the inventory regrouped by stage group, role group, and shared, and its "Adding a skill" paragraph.
+- `.agents/skills/list-my-skills/SKILL.md` and its README row.
+- The overlap review in `.agents/skills/improve-process/SKILL.md`, `.agents/skills/upgrade-app/SKILL.md`, `.agents/skills/setup-application/SKILL.md`, and `.agents/skills/add-to-backlog/SKILL.md`.
+- `scripts/check.py` (`SKILL_VERBS` naming check and `check_skills`), `scripts/tests/test_check.py`, and `scripts/README.md`.
+- `docs/build-any-ai-application.md`, where it describes a skill's front matter.
+- No format changes shape, and no client data migrates.
+
+### Constraints
+- The other naming rules hold: kebab-case, the verb list, no metaphor, person's name, or vendor name, and the folder name equal to `name`.
+- The `roles` key is unchanged and stays the one place a skill's role binding lives.
+- Process sovereignty is unchanged: a group never decides which stage a skill implements.
+- APP-0039 also extends the overlap review in the same four skills; whichever is built second keeps both checks.
+
+### Why Held
+With one lifecycle stage file and 25 skills the flat list is still readable. It becomes urgent when an organization adds its first lifecycle stage file beyond `process/management.md` or its next grouped skill.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
