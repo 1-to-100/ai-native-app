@@ -2573,3 +2573,84 @@ None
 
 ## Resolution
 None
+
+# APP-0037
+## Title
+Included no-charge products and default discounts on order forms
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+A catalog product can be included at no charge: a Standard Price of `0.00` marks an included product, order forms carry its line at `0.00` with the PDF printing "Included", and `0.00` is accepted only on such a product. A product can also carry default discounts, each a condition such as a minimum term and a whole-number percentage, shown on the order form as its own discount line under the product line, applied automatically when the condition holds, removable only with a decision row, and subtracted in the totals.
+
+Source: arcbound's APP-0067, APP-0070
+
+### Problem and Trigger
+Two kinds of order line cannot be expressed today. An organization that includes standard services in every contract, such as a planning meeting or a quarterly review, has no way to show them as included at no charge, and an organization that discounts a product when a condition holds, typically a longer term, must negotiate it on every form as a one-off price. Not yet seen in this repository; it affects whoever drafts order forms and the clients who read them.
+
+### Desired Outcome
+- A product whose Standard Price is exactly `0.00 <CODE> <Frequency>` is an included product; an included product is always `0.00`, and `0.00` is allowed only on one.
+- `setup-order-form` proposes every active included product on each new and renewal form, and on a change order only when the client does not already hold it in force; the operator may drop one. The line is quantity 1 at `0.00`, the PDF prints "Included" in place of a zero amount, totals are unaffected, and `contracted-products.md` records Unit Price `0.00`.
+- A product carries `## Default Discounts`: `None`, or a table of Condition and Discount, the Condition from a vocabulary whose first entry is `Term of at least <N> months` and the Discount a whole-number percentage of the Standard Price. `update-product` interviews for it, and it is internal like Price Options, never published.
+- When a discount's condition holds, `setup-order-form` adds it automatically as its own line directly under the product line, with a negative amount and labelled with the condition, subtracts it from the totals of that frequency, and drops it when the term no longer qualifies; removing a qualifying discount needs a decision row with Area `Contracted Products`.
+- A catalog default discount is pre-approved and does not trigger the Price Floor gate; any further cut goes through the existing gate.
+- A signed discount is its own row in `contracted-products.md`, with the product's Name, Specification `Default discount: <Condition>`, and a negative Unit Price, allowed only on such a row.
+- Checked by drafting a form with an included product and a qualifying term discount and finding the "Included" line, the discount line, and the totals, and by `check.py` refusing `0.00` on a product that is not included.
+
+### In Scope
+- The included-product rule on `0.00` Standard Prices, and included lines on new, renewal, and change order forms.
+- `## Default Discounts` on products, its Condition vocabulary, and its interview in `update-product`.
+- Discount lines on the order form and in the totals, their removal rule, and their relation to the price gate.
+- Discount rows in `contracted-products.md`.
+
+### Out of Scope
+- Negotiated discount lines beyond the catalog default.
+- Conditions other than a term length, and fixed-amount discounts.
+- Migrating already-signed rows or re-signing anything.
+- Any rule that ties a discount to an early-exit override.
+
+### Mechanisms and Records Affected
+- `formats/system/product.md`: `## Default Discounts`, its Condition vocabulary, and the `0.00` included-product rule, with a `format_version` bump.
+- `formats/external/order-form.md`: included lines and discount lines.
+- `formats/clients/contracted-products.md`: discount rows with a negative Unit Price, with a `format_version` bump.
+- `.agents/skills/update-product`, `setup-order-form`, `update-contracted-products`, and `report-product-catalog`, and their rows in `.agents/skills/README.md`.
+- `scripts/check.py` and `scripts/tests/test_check.py`.
+- The practice clients' files of a changed format, migrated to the new versions.
+
+### Constraints
+- The existing price gate holds for every price other than a catalog default discount.
+- Default discounts, like Price Options, Price Floor, and Floor Approver, are never published to the Trust Center.
+- A signed order form PDF is stored exactly as signed.
+- Client isolation holds.
+
+### Why Held
+No products are recorded in this repository yet. It becomes urgent when the catalog gets its first included service or term discount.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
