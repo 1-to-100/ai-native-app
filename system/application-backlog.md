@@ -2753,7 +2753,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -2808,19 +2808,24 @@ Only one process exists and its skill conforms. It becomes urgent when an organi
 None
 
 ## Refined Requirement
-None
+A skill carries out only a stage a process in `process/` defines, work such a stage calls for, or a shipped procedure that carries its own stage rules; root `AGENTS.md` (`# Every File`) and `.agents/skills/AGENTS.md` say so, and that a new or changed skill that conflicts with a current process waits until the process changes first through `improve-process`. The overlap review in `add-to-backlog`, `improve-process`, `setup-application`, and `upgrade-app` becomes one overlap and conformance review: it runs for a new skill and for a change to what an existing skill does, reads every lifecycle stage file, and gives a `Conforms` or `Conflicts` verdict naming the process and stage. Each of the four gains a Process first boundary: `improve-process` puts the process change ahead of the skill and waits for the operator's approval; `add-to-backlog` captures the process change first; `setup-application` hands the change to `improve-process`; `upgrade-app` leaves the skill unchanged and reports it. The rule is enforced at review, so `scripts/check.py`, the formats, and the root `AGENTS.md` version are unchanged. A one-time fresh-context audit of all 25 skills runs in this change; a conflict a skill change can fix is fixed by bringing the skill to its process, and one that needs a process change is reported to the operator, since a process changes only with the operator's approval.
 
 ## Acceptance Criteria
-None
+1. Root `AGENTS.md` `# Every File` and `.agents/skills/AGENTS.md` state the rule and that a conflicting new or changed skill waits until the process changes first through `improve-process`.
+2. The overlap review in `add-to-backlog`, `improve-process`, `setup-application`, and `upgrade-app` is the same overlap and conformance review, runs for new and changed skills, reads every lifecycle stage file, and returns a `Conforms` or `Conflicts` verdict naming the process and stage.
+3. Each of the four skills refuses a conflicting skill change and sends it to the process first.
+4. A proposed `improve-process` change to `review-application-health` that records completion without the operator's confirmation yields `Conflicts` naming Application Health Review and its Review Application Health stage, and is held until the process changes.
+5. The audit lists every skill with its process stage or shipped-procedure status and a verdict, and each conflict found is fixed or reported to the operator as needing a process change.
+6. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+Root `AGENTS.md` gains one `# Every File` bullet (no version bump). `.agents/skills/AGENTS.md` widens the rule, adds Process comes first, and extends the overlap rule to changed skills and conformance. The four skills replace the Overlap review bullet with the Overlap and conformance review and add a Process first bullet and a Never line; `improve-process` step 2 lists each skill's verdict, and `upgrade-app` reads the local `process/` files and runs the review in step 4. Audit fixes: `review-application-health` waits for the operator's confirmation that the review is complete; `setup-my-account` reminders name the Process Skill or else the first Stage Skill and carry no logging rule. `.agents/skills/README.md` rows and its Adding a skill paragraph follow. No process, format, data, or script change. Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0039.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. Root `AGENTS.md` and `.agents/skills/AGENTS.md` state that a skill carries out only a stage a process defines, work such a stage calls for, or a shipped procedure that carries its own stage rules, and that a new or changed skill conflicting with a current process waits until the process changes first. `add-to-backlog`, `improve-process`, `setup-application`, and `upgrade-app` replace the overlap review with one identical overlap and conformance review, run for a new skill and for a change to what a skill does, with each skill's own Process first refusal; `.agents/skills/README.md` follows. The one-time audit of all 25 skills found 23 conforming; `review-application-health` now waits for the operator's confirmation that the review is complete, as Stage 1 requires, and `setup-my-account` reminds about Management runs by the process's Process Skill without logging them, as `process/management.md` requires. One conflict needs a process change and stays open for the operator: `review-application-health` writes `None` for the checklist's Report while Stage 2 of `process/management.md` names the report path. The fresh-context review found no miss; the naming rule's mention of the review was renamed.
 
 # APP-0040
 ## Title

@@ -46,6 +46,7 @@ Optimized for Claude Code slash commands, fresh-context subagents for verificati
 - Every month subfolder, in this repository and in Google Drive, is named `YYYY-MM`.
 - Interstitial working files, drafts, proposals, and setup reports go in `tmp/` (which is git-ignored) and are never committed. Upgrade plans written for `upgrade-app` go in `docs/upgrades/`.
 - When a skill and a format disagree, the format wins; fix the skill. When a process and a skill disagree, the process states the business intent and the skill is brought to it—unless the format forbids it, in which case the format changes first or the process yields.
+- A skill carries out only a stage a process in `process/` defines, work such a stage calls for, or a shipped procedure that carries its own stage rules. A new or changed skill that conflicts with a current process is not added or changed until the process changes first through `improve-process`; a wanted change to what a stage does goes to the process before the skill.
 
 # Never
 - Never delete a client folder, a catalog item, a prior plan, a built deliverable, a user, a role, a backlog item, a journal row, or a closed issue. Retire a client folder by moving it to `archive/<slug>/` with an `ARCHIVED.md` note. Retire a person or role by status. Remove a client slug from a user's assigned clients to end that access.

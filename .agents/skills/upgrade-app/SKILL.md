@@ -14,7 +14,8 @@ Use this skill when the operator wants this repository brought up to the current
 ## Boundaries
 
 - **Entry.** The operator invokes this skill, the worktree has no unrelated uncommitted changes, and `https://github.com/1-to-100/ai-native-app` is reachable.
-- **Overlap review.** Before creating a new skill, give a fresh-context subagent the proposed skill's purpose, name, and the inventory in `.agents/skills/README.md`. It names every skill, or mode of a skill, that already covers the work and says whether the proposed name follows the convention in `.agents/skills/AGENTS.md`. Create the skill only when the operator confirms none fits; otherwise add a mode to the existing skill. A new skill also declares `roles` in its front matter.
+- **Overlap and conformance review.** Before creating a new skill or changing what an existing skill does (a new or changed mode, stage, branch, record it writes, or stop), give a fresh-context subagent the skill's purpose and name (and, for a change, the change), the inventory in `.agents/skills/README.md`, and every lifecycle stage file in `process/`. It names every skill, or mode of a skill, that already covers the work; says whether the name follows the convention in `.agents/skills/AGENTS.md`; and names the process stage the skill carries out, the stage whose work calls for it, or that it is a shipped procedure carrying its own stage rules, with a verdict of `Conforms` or `Conflicts` naming the process and stage. Create a new skill only when the operator confirms none fits; otherwise add a mode to the existing skill. A new skill also declares `roles` in its front matter.
+- **Process first.** A template skill, or a change to one, that the review finds in `Conflicts` with a process this repository defines is not applied. The upgrade plan names the skill, the process, and the stage, leaves that skill as it is, and the final report tells the operator the process must change first through `improve-process`.
 - **Graduation.** The upgrade plan is in `docs/upgrades/`, the review subagent reports no remaining gaps, and `python3 scripts/setup-scripts.py --check` and `python3 scripts/check.py` exit with zero errors.
 - **Upgraded.** Tell the operator the upgrade is complete. The operator reviews the diff before commit.
 - **Blocked.** Unrelated uncommitted work or an unreachable template URL stops the skill before any upgrade edit.
@@ -30,19 +31,20 @@ Use this skill when the operator wants this repository brought up to the current
 
 - The local `docs/build-any-ai-application.md`, so the comparison has a starting point.
 - After the clone: the template's `docs/build-any-ai-application.md` and the template files that document names, including root `AGENTS.md`, `process/`, `formats/`, `system/`, `.agents/skills/`, and `scripts/`.
+- This repository's lifecycle stage files in `process/`, for the overlap and conformance review of each skill the plan adds or changes.
 
 ## Procedure
 
 1. **Preflight.** Run `git status --short`. If it shows uncommitted changes, stop and tell the operator to commit or stash them first. Do not discard local work. Confirm the template URL `https://github.com/1-to-100/ai-native-app`.
 2. **Clone the template.** Clone that URL into a temporary directory outside this repository. Read the template's `docs/build-any-ai-application.md` in full. Then read the template files that process tells an application to contain.
 3. **Compare in creation order.** Using the template's creation order, identify the template paradigms this repository must adopt. Do this analysis to prepare the plan. Do not put the analysis of the current repository into the plan document.
-4. **Write the upgrade plan.** Write `docs/upgrades/<YYYY-MM-DD>-template-upgrade.md`. The document is a narrow step-by-step procedure for making this repository conform to the template. It does not report the current state of this repository. Leave the plan untracked. Tell the operator they can explicitly add it, and its `docs/README.md` inventory row, when they want it in the repository.
+4. **Write the upgrade plan.** Write `docs/upgrades/<YYYY-MM-DD>-template-upgrade.md`. The document is a narrow step-by-step procedure for making this repository conform to the template. It does not report the current state of this repository. Leave the plan untracked. Tell the operator they can explicitly add it, and its `docs/README.md` inventory row, when they want it in the repository. Before the plan adds or changes a skill, run the overlap and conformance review for it against this repository's `process/` files; a skill with a `Conflicts` verdict stays out of the plan's edits, and the plan names it with its process and stage.
 5. **Run two subagents in parallel.**
    - One subagent receives the upgrade plan and executes it.
    - A separate fresh-context subagent receives the upgrade plan and the template structure, and writes `tmp/upgrade-review-plan.md`. That subagent does not edit the repository and does not see the implementation chat.
 6. **Review and fix.** When both finish, give a final fresh-context subagent the review plan and the resulting diff. It checks the upgrade against the plan and the template structure, and it fixes gaps. It does not add unrelated redesign.
 7. **Verify.** Run `python3 scripts/setup-scripts.py --check` and `python3 scripts/check.py`. Fix every error those checks report.
-8. **Report.** Tell the operator the upgrade is complete, and give the path of the upgrade plan.
+8. **Report.** Tell the operator the upgrade is complete, and give the path of the upgrade plan. Name every skill left unchanged for a `Conflicts` verdict, with its process and stage, as a process change to make first through `improve-process`.
 
 ## Writes
 
@@ -59,5 +61,6 @@ The preflight stops the run because the worktree is dirty or the template cannot
 - Never discard uncommitted work to clear the preflight.
 - Never write a current-state report into the upgrade plan.
 - Never let the implementing context perform the final review.
+- Never apply a skill change that conflicts with a process this repository defines; the process changes first.
 - Never store template credentials or this repository's secrets in the plan or the temporary clone notes.
 - Never delete client, system, or history records as a way to make the tree match the template. Archive or retire them by the repository's own rules.
