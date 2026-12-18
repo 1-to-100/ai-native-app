@@ -928,12 +928,17 @@ class CheckTests(unittest.TestCase):
         text = (ROOT / ".agents" / "skills" / "list-my-skills" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("## Writes\n\nNone.", text)
 
-    def _add_skill_named(self, name: str) -> str:
+    def _add_skill_named(self, name: str, group: str | None = None, roles: str | None = None) -> str:
+        """Copy setup-client as a new skill, shared unless a group is given, then run check.py."""
         source = self.repo / ".agents" / "skills" / "setup-client"
         target = self.repo / ".agents" / "skills" / name
         shutil.copytree(source, target)
         skill = target / "SKILL.md"
-        skill.write_text(skill.read_text(encoding="utf-8").replace("name: setup-client", f"name: {name}", 1), encoding="utf-8")
+        text = skill.read_text(encoding="utf-8").replace("name: setup-client", f"name: {name}", 1)
+        text = re.sub(r"\ngroup: [^\n]*\n", "\n" + (f"group: {group}\n" if group is not None else ""), text, count=1)
+        if roles is not None:
+            text = re.sub(r"\nroles: [^\n]*\n", f"\nroles: {roles}\n", text, count=1)
+        skill.write_text(text, encoding="utf-8")
         readme = self.repo / ".agents" / "skills" / "README.md"
         readme.write_text(
             readme.read_text(encoding="utf-8").replace("| [`setup-client`]", f"| [`{name}`]({name}/SKILL.md) | x | x | x | x | x |\n| [`setup-client`]", 1),
@@ -958,6 +963,166 @@ class CheckTests(unittest.TestCase):
     def test_conforming_skill_name_does_not_warn(self) -> None:
         populate(self.repo)
         self.assertNotIn("skill name", self._add_skill_named("review-open-notes"))
+
+    def _set_skill_group(self, line: str | None, name: str = "setup-client") -> str:
+        path = self._skill_path(name)
+        text = path.read_text(encoding="utf-8")
+        if "\ngroup:" not in text.split("\n---\n", 1)[0]:
+            text = re.sub(r"(\nroles: [^\n]*\n)", r"\1group: placeholder\n", text, count=1)
+        text = re.sub(r"\ngroup: [^\n]*\n", "\n" + (f"{line}\n" if line is not None else ""), text, count=1)
+        path.write_text(text, encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    def _add_role(self, slug: str) -> None:
+        roles = self.repo / "system" / "user-roles.md"
+        roles.write_text(
+            roles.read_text(encoding="utf-8").rstrip("\n")
+            + f"\n\n# {slug}\n## Display Name\n{slug}\n## Purpose\nFixture role.\n## Core Tasks\nFixture work.\n## Processes\nNone\n## Status\nActive\n",
+            encoding="utf-8",
+        )
+
+    def test_shipped_skills_have_no_group_findings(self) -> None:
+        out = run_check(self.repo, "--framework").stdout
+        self.assertNotIn("group", out)
+        populate(self.repo)
+        self.assertNotIn("group", run_check(self.repo).stdout)
+
+    def test_existing_names_are_frozen(self) -> None:
+        shipped = {path.name for path in (ROOT / ".agents" / "skills").iterdir() if (path / "SKILL.md").is_file()}
+        self.assertTrue(shipped >= set(load_check().EXISTING_SKILL_NAMES))
+
+    def test_new_skill_with_unknown_group_fails(self) -> None:
+        populate(self.repo)
+        out = self._add_skill_named("ghost-review-notes", group="ghost")
+        self.assertIn("ERROR .agents/skills/ghost-review-notes/SKILL.md: group 'ghost' is not a stage group", out)
+
+    def test_existing_skill_with_unknown_group_warns(self) -> None:
+        populate(self.repo)
+        out = self._set_skill_group("group: ghost")
+        self.assertIn("WARN  .agents/skills/setup-client/SKILL.md: group 'ghost' is not a stage group", out)
+        self.assertNotIn("ERROR", out)
+
+    def test_retired_role_is_not_a_group(self) -> None:
+        populate(self.repo)
+        roles = self.repo / "system" / "user-roles.md"
+        roles.write_text(
+            roles.read_text(encoding="utf-8").replace("# reviewer\n## Display Name\nReviewer\n## Purpose\nBacks up the operator.\n## Core Tasks\nReview drafts.\n## Processes\nNone\n## Status\nActive", "# reviewer\n## Display Name\nReviewer\n## Purpose\nBacks up the operator.\n## Core Tasks\nReview drafts.\n## Processes\nNone\n## Status\nRetired"),
+            encoding="utf-8",
+        )
+        self._edit("process/sales.md", "- operator\n- reviewer", "- operator")
+        out = self._add_skill_named("reviewer-review-notes", group="reviewer", roles="operator")
+        self.assertIn("group 'reviewer' is not a stage group", out)
+
+    def test_empty_group_fails_for_new_and_warns_for_existing(self) -> None:
+        populate(self.repo)
+        self.assertIn("WARN  .agents/skills/setup-client/SKILL.md: front matter group is empty", self._set_skill_group("group:"))
+        out = self._add_skill_named("review-open-notes", group="")
+        self.assertIn("ERROR .agents/skills/review-open-notes/SKILL.md: front matter group is empty", out)
+
+    def test_new_stage_group_skill_named_outside_its_stage_file_fails(self) -> None:
+        populate(self.repo)
+        self._add_skill_named("management-review-notes", group="management", roles="operator")
+        out = self._edit("process/sales.md", "#### Stage Skill\n`setup-client`", "#### Stage Skill\n`management-review-notes`")
+        self.assertIn(
+            "ERROR .agents/skills/management-review-notes/SKILL.md: in stage group 'management' but named as a Stage Skill or Process Skill by process/sales.md",
+            out,
+        )
+
+    def test_existing_stage_group_skill_named_outside_its_stage_file_warns(self) -> None:
+        populate(self.repo)
+        out = self._edit("process/sales.md", "#### Stage Skill\n`setup-client`", "#### Stage Skill\n`review-application-health`")
+        self.assertIn("WARN  .agents/skills/review-application-health/SKILL.md: in stage group 'management' but named", out)
+        self.assertNotIn("ERROR", out)
+
+    def test_stage_group_counts_a_process_skill(self) -> None:
+        populate(self.repo)
+        self._make_process_skill("## Modes\n`open`, `resume`, and `status`.\n## Progress Record\nIn process-runs.md.\n")
+        out = self._set_skill_group("group: management", name="run-lead-qualification")
+        self.assertIn("in stage group 'management' but named as a Stage Skill or Process Skill by process/sales.md", out)
+
+    def test_new_role_group_skill_without_its_role_fails(self) -> None:
+        populate(self.repo)
+        out = self._add_skill_named("operator-review-notes", group="operator", roles="customer-success-manager")
+        self.assertIn("ERROR .agents/skills/operator-review-notes/SKILL.md: in role group 'operator' but its roles do not hold 'operator'", out)
+
+    def test_existing_role_group_skill_without_its_role_warns(self) -> None:
+        populate(self.repo)
+        out = self._set_skill_roles("roles: operator")
+        self.assertIn("WARN  .agents/skills/setup-client/SKILL.md: in role group 'customer-success-manager' but its roles do not hold", out)
+        self.assertNotIn("ERROR", out)
+
+    def test_new_grouped_skill_without_prefix_fails(self) -> None:
+        populate(self.repo)
+        out = self._add_skill_named("review-open-notes", group="customer-success-manager")
+        self.assertIn(
+            "ERROR .agents/skills/review-open-notes/SKILL.md: a new skill in group 'customer-success-manager' is named 'customer-success-manager-<verb>-<object>'",
+            out,
+        )
+
+    def test_existing_grouped_skill_keeps_its_name(self) -> None:
+        populate(self.repo)
+        self.assertNotIn("is named 'customer-success-manager-<verb>-<object>'", run_check(self.repo).stdout)
+
+    def test_prefixed_new_skill_passes_the_verb_check(self) -> None:
+        populate(self.repo)
+        out = self._add_skill_named("customer-success-manager-review-open-notes", group="customer-success-manager")
+        self.assertNotIn("customer-success-manager-review-open-notes", out)
+
+    def test_prefixed_new_skill_word_count_leaves_the_prefix_out(self) -> None:
+        populate(self.repo)
+        out = self._add_skill_named("operator-review-all-the-open-notes", group="operator", roles="operator")
+        self.assertIn("skill name 'operator-review-all-the-open-notes' should be <verb>-<object>", out)
+
+    def test_new_shared_skill_with_group_prefix_fails(self) -> None:
+        populate(self.repo)
+        out = self._add_skill_named("operator-review-notes", roles="operator, reviewer")
+        self.assertIn("ERROR .agents/skills/operator-review-notes/SKILL.md: a shared skill's name starts with the group prefix 'operator-'", out)
+
+    def test_existing_shared_skill_with_group_prefix_warns(self) -> None:
+        populate(self.repo)
+        self._add_role("train")
+        out = run_check(self.repo).stdout
+        self.assertIn("WARN  .agents/skills/train-me/SKILL.md: a shared skill's name starts with the group prefix 'train-'", out)
+        self.assertNotIn("ERROR", out)
+
+    def test_ungrouped_skill_fitting_a_role_group_warns(self) -> None:
+        populate(self.repo)
+        out = self._add_skill_named("review-open-notes", roles="operator")
+        self.assertIn("WARN  .agents/skills/review-open-notes/SKILL.md: ungrouped, but fits the role group 'operator'", out)
+        self.assertNotIn("ERROR", out)
+
+    def test_ungrouped_skill_fitting_stage_and_role_takes_the_stage_group(self) -> None:
+        populate(self.repo)
+        # setup-client is the Stage Skill of process/sales.md and holds only customer-success-manager.
+        out = self._set_skill_group(None)
+        self.assertIn("WARN  .agents/skills/setup-client/SKILL.md: ungrouped, but fits the stage group 'sales'", out)
+        self.assertNotIn("fits the role group", out)
+
+    def test_slug_of_both_a_stage_file_and_a_role_is_a_stage_group(self) -> None:
+        populate(self.repo)
+        # The fixture has a role `sales` and a lifecycle stage file process/sales.md: `sales` is a stage group only.
+        out = self._add_skill_named("sales-review-notes", group="sales", roles="customer-success-manager")
+        self.assertNotIn("sales-review-notes", out)
+        out = self._add_skill_named("review-sales-notes", roles="sales")
+        self.assertNotIn("fits the role group 'sales'", out)
+
+    def test_skills_readme_lists_stage_then_role_then_shared_groups(self) -> None:
+        readme = (ROOT / ".agents" / "skills" / "README.md").read_text(encoding="utf-8")
+        headings = re.findall(r"^## (Stage group: `[a-z0-9-]+`|Role group: `[a-z0-9-]+`|Shared skills)$", readme, re.M)
+        kinds = [heading.split(":")[0] for heading in headings]
+        self.assertEqual(kinds, sorted(kinds, key=["Stage group", "Role group", "Shared skills"].index))
+        self.assertEqual(kinds[-1], "Shared skills")
+        listed = 0
+        for heading, body in re.findall(r"^## ([^\n]+)\n(.*?)(?=^## |\Z)", readme, re.M | re.S):
+            if heading not in headings:
+                continue
+            want = re.search(r"`([a-z0-9-]+)`", heading).group(1) if heading != "Shared skills" else None
+            for name in re.findall(r"^\| \[`([a-z0-9-]+)`\]", body, re.M):
+                front = (ROOT / ".agents" / "skills" / name / "SKILL.md").read_text(encoding="utf-8").split("---")[1]
+                got = re.search(r"^group: (\S+)$", front, re.M)
+                self.assertEqual(got.group(1) if got else None, want, name)
+                listed += 1
+        self.assertEqual(listed, len([path for path in (ROOT / ".agents" / "skills").iterdir() if (path / "SKILL.md").is_file()]))
 
     def test_invalid_target_scope_fails(self) -> None:
         populate(self.repo)

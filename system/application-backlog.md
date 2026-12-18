@@ -3492,7 +3492,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -3554,16 +3554,22 @@ With one lifecycle stage file and 25 skills the flat list is still readable. It 
 None
 
 ## Refined Requirement
-None
+Skills fall into optional groups derived from the application: one stage group per lifecycle stage file in `process/` (its file name without `.md`, here `management`) and one role group per `Active` role slug in `system/user-roles.md`, so a new lifecycle stage file or role adds its group with no other edit. A skill named as a Stage Skill or Process Skill only by one lifecycle stage file's processes takes that stage group; otherwise a skill whose `roles` hold exactly one role takes that role group; any other skill is shared. Stage wins: a skill fitting both takes the stage group, and a slug that is both a lifecycle stage file and a role names the stage group only. A skill declares its group in an optional `group:` front-matter key; `roles` stays the only role binding and a group never decides which stage a skill implements. A new grouped skill is named `<group>-<verb>-<object>`, the verb check applying after the prefix and the word count leaving it out; a shared skill never starts with a group prefix. The 25 existing skills keep their names, frozen in `EXISTING_SKILL_NAMES` in `scripts/check.py`; the prefix-required rule does not apply to them, and every other group check that errors for a new skill warns for them. `scripts/check.py` errors (new) or warns (existing) on an empty or unknown group, a stage-group skill named by a process outside its stage file, a role-group skill whose `roles` lack the role, a new grouped skill without the prefix, and a shared skill with a group prefix, and warns on an ungrouped skill that clearly fits a group. The one identical overlap and conformance review bullet in `add-to-backlog`, `improve-process`, `setup-application`, and `upgrade-app` is extended to check the group and prefix. `.agents/skills/README.md` and `list-my-skills` show skills by stage group, then role group, then Shared. With every plan final, the existing skills are classified by the unambiguous rule alone: `review-application-health` takes `management`; `add-to-backlog`, `improve-process`, `process-backlog`, `remove-user`, `review-question-journal`, `review-source-backlog`, `setup-application`, `setup-user`, `update-legal-documents`, `update-product`, and `upgrade-app` take `system-administrator`; `review-open-issues` and `setup-client` take `customer-success-manager`; the other 11 stay shared.
 
 ## Acceptance Criteria
-None
+1. `.agents/skills/AGENTS.md` defines the stage and role groups derived from `process/` and `Active` roles, the optional `group:` key, shared as the default, stage before role, and stage winning a slug clash.
+2. Its naming rule carries the `<group>-<verb>-<object>` prefix, with the verb check after the prefix and the word count excluding it, and names the frozen list of existing names in `scripts/check.py`.
+3. The 14 classified skills carry `group:`, the other 11 carry none, and no skill is renamed.
+4. `scripts/check.py` errors for a new skill and warns for an existing one on an empty or unknown group, a stage-group skill named by a process outside its stage file, a role-group skill whose `roles` lack the role, a new grouped skill without the prefix, and a shared skill with a group prefix; it warns on an ungrouped skill that clearly fits a group; a prefixed new skill passes the verb check; each has a test in scripts/tests/test_check.py.
+5. The overlap and conformance review bullet is identical in the four skills that carry it and checks a new skill's group and prefixed name.
+6. `.agents/skills/README.md` shows the inventory by stage group, then role group, then Shared, and `list-my-skills` presents a role's skills in that order.
+7. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass, and the shipped repository has no group finding.
 
 ## Plan
-None
+No root `AGENTS.md`, process, format, or data change. `.agents/skills/AGENTS.md` adds the optional `group` key, the Skill groups rule, and the prefix and frozen-list naming rule. `docs/build-any-ai-application.md` names the front-matter keys. Fourteen skills gain `group:` from the classification; the one overlap and conformance review bullet is extended identically in `add-to-backlog`, `improve-process`, `setup-application`, and `upgrade-app`; `list-my-skills` orders by stage group, role group, then Shared; `.agents/skills/README.md` is one table per group and its Adding a skill paragraph names the prefix. `scripts/check.py` gains `EXISTING_SKILL_NAMES` and the group checks, with tests in scripts/tests/test_check.py and its row in `scripts/README.md`. Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0048.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. `.agents/skills/AGENTS.md` defines skill groups: one stage group per lifecycle file in `process/` and one role group per `Active` role, stage before role (a slug that names both is the stage group), declared in an optional `group` front-matter key, no group meaning shared, and a new grouped skill named `<group>-<verb>-<object>`; the 25 existing names are frozen and keep their names. The overlap and conformance review in `add-to-backlog`, `improve-process`, `setup-application`, and `upgrade-app` checks the group and prefix. 14 skills carry `group` (management: review-application-health; system-administrator: 11; customer-success-manager: review-open-issues, setup-client); 11 stay shared. `.agents/skills/README.md` and `list-my-skills` show skills by stage group, role group, then shared. `scripts/check.py` checks groups (ERROR for a new skill, WARN for an existing one) and reads the verb after a prefix, with tests in scripts/tests/test_check.py; `scripts/README.md` and `docs/build-any-ai-application.md` follow. The fresh-context review moved the folder-name rule back into the naming bullet.

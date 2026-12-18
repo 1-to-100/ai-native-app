@@ -2,6 +2,7 @@
 name: update-legal-documents
 description: Maintain the organization's standard legal document set in system/legal/ and its identity in system/organization.md, and publish the set and the product terms pages to the Trust Center on the organization's WordPress site: fill the organization details, make an operator-confirmed change, approve documents on the operator's word, or publish a numbered release after the operator's explicit yes.
 roles: system-administrator
+group: system-administrator
 summary: Maintain the legal documents and organization record, approve documents, and publish them and product terms to the WordPress Trust Center.
 ---
 

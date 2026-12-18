@@ -59,6 +59,15 @@ BACKLOG_STATUSES = {"Proposed", "Ready", "In Progress", "Done", "Cancelled"}
 BACKLOG_KINDS = {"Feature", "Bug", "Chore", "Docs"}
 AGENT_NAMES = {"claude", "codex", "chatgpt", "gemini", "cursor", "agent", "ai", "bot"}
 SKILL_VERBS = {"add", "find", "improve", "list", "process", "remove", "report", "review", "setup", "train", "update", "upgrade"}
+# The skills that existed when skill groups were introduced. They keep their names: the grouped-name prefix rule does
+# not apply to them, and every other group finding is a warning for them instead of an error. Never add a name here.
+EXISTING_SKILL_NAMES = frozenset({
+    "add-to-backlog", "find-next-steps", "improve-process", "list-my-skills", "process-backlog", "process-meeting-notes",
+    "remove-user", "report-client-status", "report-product-catalog", "review-application-health", "review-open-issues",
+    "review-question-journal", "review-source-backlog", "setup-application", "setup-client", "setup-my-account",
+    "setup-order-form", "setup-user", "train-me", "update-client-engagement", "update-client-owner",
+    "update-contracted-products", "update-legal-documents", "update-product", "upgrade-app",
+})
 SKILL_SECTIONS = [
     "When to use",
     "Inputs",
@@ -571,6 +580,73 @@ def stage_skill_owners() -> dict[str, list[tuple[str, list[str]]]]:
     return found
 
 
+def skill_stage_files() -> dict[str, set[str]]:
+    """Each skill named as a Stage Skill or Process Skill, mapped to the slugs of the lifecycle stage files naming it."""
+    found: dict[str, set[str]] = {}
+    for path in lifecycle_files():
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for _, body in parse_sections("\n".join(lines[1:]), 1):
+            sections = dict(parse_sections(body, 2))
+            values = [sections.get(OPTIONAL_PROCESS_SECTION, "")]
+            for _, stage_body in parse_sections(sections.get("Stages", ""), 3):
+                h4 = dict(parse_sections(stage_body, 4))
+                values.append(h4.get("Stage Skill", h4.get(LEGACY_STAGE_SKILL, "")))
+            for value in values:
+                for skill in re.findall(r"`([a-z0-9-]+)`", value):
+                    found.setdefault(skill, set()).add(path.stem)
+    return found
+
+
+def skill_groups(roles: dict[str, str]) -> tuple[list[str], list[str]]:
+    """(stage groups, role groups): one per lifecycle stage file, then one per Active role. A clashing slug is a stage group."""
+    stage = [path.stem for path in lifecycle_files()]
+    return stage, [slug for slug, status in roles.items() if status == "Active" and slug not in stage]
+
+
+def fitting_group(named_in: set[str], skill_roles: list[str], role_groups: list[str]) -> str | None:
+    """The group a skill clearly fits: the one stage file naming it, else its one role, else None (shared)."""
+    if len(named_in) == 1:
+        return next(iter(named_in))
+    if len(set(skill_roles)) == 1 and skill_roles[0] in role_groups:
+        return skill_roles[0]
+    return None
+
+
+def check_skill_group(
+    name: str, fields: dict[str, str], skill_roles: list[str], named_in: set[str],
+    groups: tuple[list[str], list[str]], where: str, findings: list[str],
+) -> None:
+    stage_groups, role_groups = groups
+    level = "WARN " if name in EXISTING_SKILL_NAMES else "ERROR"
+    group = fields.get("group", "")
+    if "group" in fields and not group:
+        findings.append(f"{level} {where}: front matter group is empty; name a group or remove the key for a shared skill")
+    if group:
+        if group in stage_groups:
+            for other in sorted(named_in - {group}):
+                findings.append(
+                    f"{level} {where}: in stage group {group!r} but named as a Stage Skill or Process Skill by process/{other}.md"
+                )
+        elif group in role_groups:
+            if group not in skill_roles:
+                findings.append(f"{level} {where}: in role group {group!r} but its roles do not hold {group!r}")
+        else:
+            findings.append(
+                f"{level} {where}: group {group!r} is not a stage group (a lifecycle stage file in process/) "
+                "or a role group (an Active role in system/user-roles.md)"
+            )
+        if name not in EXISTING_SKILL_NAMES and not name.startswith(f"{group}-"):
+            findings.append(f"ERROR {where}: a new skill in group {group!r} is named '{group}-<verb>-<object>'")
+        return
+    for prefix in stage_groups + role_groups:
+        if name.startswith(f"{prefix}-"):
+            findings.append(f"{level} {where}: a shared skill's name starts with the group prefix '{prefix}-'; declare the group or rename it")
+    fit = fitting_group(named_in, skill_roles, role_groups)
+    if fit:
+        kind = "stage" if fit in stage_groups else "role"
+        findings.append(f"WARN  {where}: ungrouped, but fits the {kind} group {fit!r}; declare 'group: {fit}'")
+
+
 def check_reporting(value: str | None, roles: dict[str, str], where: str, findings: list[str]) -> None:
     if value is None:
         findings.append(f"ERROR {where}: a Management process requires a '## Reporting' section")
@@ -1031,6 +1107,8 @@ def check_skills(findings: list[str]) -> int:
         return 0
     roles = role_statuses()
     stage_owners = stage_skill_owners()
+    stage_files = skill_stage_files()
+    groups = skill_groups(roles)
     for folder in sorted(path for path in SKILLS_DIR.iterdir() if path.is_dir()):
         path = folder / "SKILL.md"
         count += 1
@@ -1049,7 +1127,9 @@ def check_skills(findings: list[str]) -> int:
                 fields[key.strip()] = value.strip()
         if fields.get("name") != folder.name:
             findings.append(f"ERROR {rel(path)}: front matter name must be {folder.name!r}")
-        words = folder.name.split("-")
+        group = fields.get("group", "")
+        core = folder.name[len(group) + 1:] if group and folder.name.startswith(f"{group}-") else folder.name
+        words = core.split("-")
         if not SLUG_RE.match(folder.name) or not 2 <= len(words) <= 4 or words[0] not in SKILL_VERBS:
             findings.append(
                 f"WARN  {rel(path)}: skill name {folder.name!r} should be <verb>-<object>, 2 to 4 kebab-case words, "
@@ -1070,6 +1150,7 @@ def check_skills(findings: list[str]) -> int:
                 findings.append(f"ERROR {rel(path)}: front matter roles names unknown role {slug!r}")
             elif roles[slug] != "Active":
                 findings.append(f"ERROR {rel(path)}: front matter roles names role {slug!r}, which is not Active")
+        check_skill_group(folder.name, fields, skill_roles, stage_files.get(folder.name, set()), groups, rel(path), findings)
         for stage_name, owners in stage_owners.get(folder.name, []):
             if owners and not set(owners) & set(skill_roles):
                 findings.append(

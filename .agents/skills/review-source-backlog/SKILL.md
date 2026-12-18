@@ -2,6 +2,7 @@
 name: review-source-backlog
 description: Review another application's backlog row by row, give each row a verdict, hand each item worth adopting to add-to-backlog, and log every verdict in system/source-backlog-reviews.md.
 roles: system-administrator
+group: system-administrator
 summary: Review another application's backlog, decide which items to adopt here, hand them to add-to-backlog, and log every verdict.
 ---
 

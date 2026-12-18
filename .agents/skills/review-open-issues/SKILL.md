@@ -2,6 +2,7 @@
 name: review-open-issues
 description: Log a client's material issues and asks as GitHub client issues, then walk its open client issues one at a time, recommend a resolution from the client folder, and record accepted decisions.
 roles: customer-success-manager
+group: customer-success-manager
 summary: Log client issues and asks in GitHub, then walk them one at a time and record each accepted decision.
 ---
 

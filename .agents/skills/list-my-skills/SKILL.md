@@ -1,8 +1,8 @@
 ---
 name: list-my-skills
-description: Show a user the skills their role can use, grouped by process with each process's Process Skill marked as the place to start. Read-only.
+description: Show a user the skills their role can use, by stage group, then role group, then shared, and by process within each, with each process's Process Skill marked as the place to start. Read-only.
 roles: system-administrator, sales, customer-success-manager
-summary: Show the skills a role can use, grouped by process, with each process's Process Skill marked as the place to start.
+summary: Show the skills a role can use by stage group, role group, then shared, and by process, marking each Process Skill as the start.
 ---
 
 # list-my-skills
@@ -27,14 +27,14 @@ Use this skill when a user wants to know which skills their role can use, most o
 ## Reads
 
 - `system/users.md` (the invoker's record only) and `system/user-roles.md`.
-- The front matter (`roles`, `summary`) of every `.agents/skills/*/SKILL.md`.
+- The front matter (`roles`, `group`, `summary`) of every `.agents/skills/*/SKILL.md`, and the Skill groups rule in `.agents/skills/AGENTS.md`.
 - The lifecycle stage files in `process/`, for each stage's `#### Stage Skill` and each process's `## Process Skill`.
 
 ## Procedure
 
 1. **Resolve the roles.** With no argument, find the invoker's record in `system/users.md` by email and take its `## Primary Role`. With a slug, use that role. With `all`, use every `Active` role.
 2. **Collect the skills.** For each role, take every skill whose `roles` includes it.
-3. **Group them.** Put each skill under the process whose stages name it, or `General` when no stage names it. List skills that serve every `Active` role first. Mark a process's `## Process Skill` as `start here`.
+3. **Group them.** Put each skill under its `group`: the stage groups first (one per lifecycle stage file, in file-name order), then the role groups (one per `Active` role, in `system/user-roles.md` order), then `Shared` for a skill with no `group`. Leave out a group with no skill to show. Within each group, put each skill under the process whose stages name it, or `General` when no stage names it, and mark a process's `## Process Skill` as `start here`.
 4. **Present.** For each skill give its name and its `summary`. Say how to invoke it in the target environment from `AGENTS.md`.
 
 ## Writes

@@ -228,7 +228,7 @@ For example:
 
 A skill is an invocable, step-by-step procedure that executes a stage (or a bounded step) of a process. Instead of typing a long prompt and hoping the AI remembers your rules, the operator invokes a skill by name (`/setup-application`, `/setup-client`, `/improve-process` in Claude Code; `$setup-application`, `$setup-client`, `$improve-process` in OpenAI Codex; or `@setup-application` in Gemini).
 
-Every skill lives in `<skills-dir>/<skill-name>/SKILL.md`, is registered in `<skills-dir>/README.md`, and opens with YAML front matter (`name` and `description`) followed by seven mandatory sections:
+Every skill lives in `<skills-dir>/<skill-name>/SKILL.md`, is registered in `<skills-dir>/README.md`, and opens with YAML front matter (`name`, `description`, `roles`, `summary`, and an optional `group`: the stage group of the one lifecycle stage file whose processes name it, else the role group of its one role, else none, meaning shared) followed by seven mandatory sections:
 1. **`## When to use`** — The exact trigger and process stage this skill serves.
 2. **`## Inputs`** — What the operator must supply (and how the skill prompts if an input is missing—never guessing).
 3. **`## Reads`** — The exact process, format, catalog, and data files the skill loads before acting.

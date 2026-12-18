@@ -2,6 +2,7 @@
 name: update-product
 description: Add, edit, or retire one product in the optional product catalog by interviewing the operator for every field the format requires, then record it as system/products/<slug>.md.
 roles: system-administrator
+group: system-administrator
 summary: Add, edit, or retire one catalog product by interviewing for every required field.
 ---
 

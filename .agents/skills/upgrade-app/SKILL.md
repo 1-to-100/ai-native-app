@@ -2,6 +2,7 @@
 name: upgrade-app
 description: Plan and apply an upgrade from the current template application, then independently review the result.
 roles: system-administrator
+group: system-administrator
 summary: Plan and apply an upgrade to the current template application, then review the result independently.
 ---
 
@@ -14,7 +15,7 @@ Use this skill when the operator wants this repository brought up to the current
 ## Boundaries
 
 - **Entry.** The operator invokes this skill, the worktree has no unrelated uncommitted changes, and `https://github.com/1-to-100/ai-native-app` is reachable.
-- **Overlap and conformance review.** Before creating a new skill or changing what an existing skill does (a new or changed mode, stage, branch, record it writes, or stop), give a fresh-context subagent the skill's purpose and name (and, for a change, the change), the inventory in `.agents/skills/README.md`, and every lifecycle stage file in `process/`. It names every skill, or mode of a skill, that already covers the work; says whether the name follows the convention in `.agents/skills/AGENTS.md`; and names the process stage the skill carries out, the stage whose work calls for it, or that it is a shipped procedure carrying its own stage rules, with a verdict of `Conforms` or `Conflicts` naming the process and stage. Create a new skill only when the operator confirms none fits; otherwise add a mode to the existing skill. A new skill also declares `roles` in its front matter.
+- **Overlap and conformance review.** Before creating a new skill or changing what an existing skill does (a new or changed mode, stage, branch, record it writes, or stop), give a fresh-context subagent the skill's purpose and name (and, for a change, the change), the inventory in `.agents/skills/README.md`, and every lifecycle stage file in `process/`. It names every skill, or mode of a skill, that already covers the work; says whether the name follows the convention in `.agents/skills/AGENTS.md`; says which group the skill takes under the Skill groups rule there (the stage group when only one lifecycle stage file's processes name it, otherwise the role group when its `roles` hold exactly one role, otherwise shared) and whether a new skill's name starts with that group's prefix; and names the process stage the skill carries out, the stage whose work calls for it, or that it is a shipped procedure carrying its own stage rules, with a verdict of `Conforms` or `Conflicts` naming the process and stage. Create a new skill only when the operator confirms none fits; otherwise add a mode to the existing skill. A new skill also declares `roles`, and `group` when it takes one, in its front matter.
 - **Process first.** A template skill, or a change to one, that the review finds in `Conflicts` with a process this repository defines is not applied. The upgrade plan names the skill, the process, and the stage, leaves that skill as it is, and the final report tells the operator the process must change first through `improve-process`.
 - **Graduation.** The upgrade plan is in `docs/upgrades/`, the review subagent reports no remaining gaps, and `python3 scripts/setup-scripts.py --check` and `python3 scripts/check.py` exit with zero errors.
 - **Upgraded.** Tell the operator the upgrade is complete. The operator reviews the diff before commit.

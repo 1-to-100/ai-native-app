@@ -2,6 +2,7 @@
 name: review-application-health
 description: Run the Application Health Review management process for the current period, resolve every exception with the operator, and log the completion in system/management-checklist.md.
 roles: system-administrator
+group: management
 summary: Run the monthly application health review, resolve each exception with the operator, and log the completion in the management checklist.
 ---
 
