@@ -1,8 +1,8 @@
-# Format: clients/contracted-products (version 3)
+# Format: clients/contracted-products (version 4)
 
 ## Purpose
 
-The client's contracted products: every product line in force under the client's signed order forms, and every line that has ended, each traced to the signed order form PDF it came from. It is the single authority in the client folder for what the client is owed and when. A signed order form exists in the repository only as its PDF; this file is the translation of those PDFs into product lines, and it never restates a form as a whole. Skills that check delivery read this file directly. Version 1 replaced the retired one-record order form format.
+The client's contracted products: every product line in force under the client's signed order forms, and every line that has ended, each traced to the signed order form PDF it came from. It is the single authority in the client folder for what the client is owed and when. A signed order form exists in the repository only as its PDF; this file is the translation of those PDFs into product lines, and it never restates a form as a whole. Skills that check delivery read this file directly. Version 1 replaced the retired one-record order form format. Version 4 added default discount rows with a negative Unit Price and tied a `0.00` Unit Price to an included product.
 
 ## Location
 
@@ -10,7 +10,7 @@ The client's contracted products: every product line in force under the client's
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/contracted-products`, `format_version: 3`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/contracted-products`, `format_version: 4`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -31,8 +31,9 @@ Anything the signed order forms state about the client's products that fits no c
 
 - **Product** is the exact Name of a product in `system/products/`, or of one in `archive/products/` that a signed form named before it was retired; or `None` while the product is missing from the catalog, with an open `Gap` client issue.
 - **Specification** is the signed form's wording for the line, on one line with no pipe character. A form line that bundles several products is split into one row per product.
+- **Default discount row.** A discount line on the signed form (`formats/external/order-form.md`) is its own row: Product is the discounted product's Name (never `None`), Specification is `Default discount: <Condition>` with the Condition in the Discount Conditions syntax of `formats/system/product.md`, and Unit Price is negative. The row follows its product line: it ends when that line ends, with the same Ended and Ended By.
 - **Quantity** is a positive number per Frequency, or `None`. **Ceiling** is the contractual maximum per Frequency when the form sets one above Quantity, `—` when it equals Quantity, or `None`.
-- **Unit** is what one unit is, or `None`. **Unit Price** is `<amount> <ISO 4217 code>`, or `None`.
+- **Unit** is what one unit is, or `None`. **Unit Price** is `<amount> <ISO 4217 code>`, or `None`. It is negative, `-<amount> <ISO 4217 code>`, only on a default discount row. It is `0.00` on the line of an included product (a product whose Standard Price is `0.00`), which the signed form prints as `Included`, and on no other product's line in `# Contracted Products`.
 - **Frequency** is a Display Name from Frequencies in `formats/system/product.md`, or `None`.
 - **Starts** and **Ends** are `YYYY-MM-DD`, or `None`; Ends is the term end for the line.
 - **Renewal** is a Display Name from Renewal Terms, or `None`. **Notice Days** is a whole number, or `None`.
@@ -50,6 +51,7 @@ Anything the signed order forms state about the client's products that fits no c
 - This file names no contact and no staff member. Contact details appear only in `client.md`.
 - Payment card or bank numbers never appear in this file.
 - Every PDF in `order-forms/` is the Source or Ended By of at least one row.
+- A default discount row records only the discount the signed form shows. A discount the form does not show is never added, and one it shows is never dropped.
 
 ## Vocabularies
 
@@ -65,12 +67,12 @@ Frequencies are defined in `formats/system/product.md`.
 
 ## Checks
 
-- Client header with `format: clients/contracted-products`, `format_version: 3`, and `client` matching the folder name.
+- Client header with `format: clients/contracted-products`, `format_version: 4`, and `client` matching the folder name.
 - The `#` sections are exactly `# Contracted Products`, `# Ended Products`, and `# Notes`, in that order, each once.
 - Each table is `None` or has exactly the columns above.
 - Product is `None` or the Name of a product in `system/products/` or `archive/products/`. A product in `archive/products/` is allowed only on a row whose Source is not newer than the product's retirement, which `check.py` cannot see; `update-contracted-products` refuses a retired product on a new line.
 - Quantity is a positive number or `None`. Ceiling is `—`, `None`, or a number not below Quantity.
-- Unit Price is `None` or `<amount> <ISO 4217 code>`. Frequency and Renewal are `None` or Display Names. Starts, Ends, and Ended are `YYYY-MM-DD` (Ends may be `None`). Notice Days is `None` or a whole number.
+- Unit Price is `None` or `<amount> <ISO 4217 code>`, or `-<amount> <ISO 4217 code>` on a row whose Specification is `Default discount: Term of at least <N> months`; a row with such a Specification names a product and has a negative Unit Price or `None`, and no other row has a negative one. A row of `# Contracted Products` with a Unit Price of `0.00` names a product in `system/products/` or `archive/products/` whose Standard Price is `0.00`. Frequency and Renewal are `None` or Display Names. Starts, Ends, and Ended are `YYYY-MM-DD` (Ends may be `None`). Notice Days is `None` or a whole number.
 - Agreement is `None`, `Release N`, or `Release N Pinned`, in both tables, where N is a release recorded in `system/legal/publications.md`. `check.py` cannot read the PDF, so it cannot tell whether `Pinned` matches the form or whether a `None` belongs to a form signed after a release; `update-contracted-products` settles both from the PDF and opens the `Gap`.
 - Source names a PDF that exists in `order-forms/`. Ended By is `Term End` or names a PDF that exists in `order-forms/`.
 - Every file in `order-forms/` is a PDF named `<YYYY-MM-DD>-<name>.pdf` and is the Source or Ended By of at least one row.

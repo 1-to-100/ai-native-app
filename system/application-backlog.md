@@ -2596,7 +2596,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -2652,19 +2652,27 @@ No products are recorded in this repository yet. It becomes urgent when the cata
 None
 
 ## Refined Requirement
-None
+When a product's Standard Price is exactly `0.00 <CODE> <Frequency>` it is an included product: its Price Options, Price Floor, Floor Approver, and Default Discounts are `None`, no other catalog price line is ever `0.00`, and `update-product` refuses to change a product between included and priced while a client holds it in force (retire it and add a new product instead). `setup-order-form` proposes every active included product on each New Order and Renewal, and on a Change Order only when the client does not hold it in force; the operator may drop one with no decision row. The line is quantity 1 at `0.00 <CODE>`, prints `Included` in its Unit Price and Line Total cells, leaves the totals unchanged, and is recorded in `contracted-products.md` at Unit Price `0.00`; a line of a product that is not included is never `0.00`. `formats/system/product.md` (version 4) adds `## Default Discounts` after `## Floor Approver`: `None` or a table `Condition | Discount`, the Condition from a new Discount Conditions vocabulary whose only entry is `Term of at least <N> months`, unique within the product, and the Discount a whole-number percentage from 1% to 99% of the Standard Price; it is `None` on an included product or one whose Standard Price is `None`, is internal, and is never published. A term of at least N months holds when the line's End is on or after its Start plus N calendar months minus one day. On a product line at the Standard Price, `setup-order-form` adds the qualifying discount with the highest percentage (discounts never stack) as its own line directly under it: the product's Name, Specification `Default discount: <Condition>`, the product line's Quantity, Unit, Frequency, Start, and End, and Unit Price minus the percentage of the Standard Price, rounded half up to two decimals. It subtracts from that currency and Frequency's total and the contract value, changes or drops when the term changes, needs no decision row and no Price Floor check, and removing a qualifying one needs a decision row with Area `Contracted Products`. A line at a Price Option or any other price carries no default discount and goes through the existing gate, so a deeper cut is a concession as today. `formats/external/order-form.md` goes to version 3. `formats/clients/contracted-products.md` (version 4) records a signed discount as its own row with the product's Name, Specification `Default discount: <Condition>`, and a negative Unit Price, allowed only on such a row; a `0.00` Unit Price in force must name an included product; a discount row follows its product line, opens no onboarding run, and `report-client-status` flags it only through its product line. `check.py` enforces the product and contracted-products rules and the practice client migrates.
 
 ## Acceptance Criteria
-None
+1. `formats/system/product.md` is version 4 with `## Default Discounts`, the Discount Conditions vocabulary starting `Term of at least <N> months`, whole-number percentages, and the included-product rule; `check.py` errors on `0.00` on a Price Option or Price Floor, on an included product with options, a floor, or discounts, and on a malformed or duplicate discount.
+2. `setup-order-form` proposes active included products on New Order and Renewal forms, and on a Change Order only when not held in force; the operator may drop one; the line is quantity 1 at `0.00`, prints `Included`, and leaves the totals unchanged.
+3. `setup-order-form` adds the best qualifying default discount as its own negative line directly under a Standard Price product line, labelled `Default discount: <Condition>`, subtracts it from that frequency's total, drops it when the term no longer qualifies, and requires a decision row to remove a qualifying one.
+4. A default discount needs no decision row and no Price Floor check; every other price still goes through the gate.
+5. `formats/clients/contracted-products.md` is version 4; `check.py` accepts a discount row with a negative Unit Price, refuses a negative Unit Price on any other row, and refuses a `0.00` Unit Price in force on a product that is not included; the practice client's file is migrated.
+6. `update-product` interviews for Default Discounts, `report-product-catalog` marks it Internal, and the Trust Center publish never shows it (scripts/tests/test_publish_trust_center.py proves it).
+7. `update-contracted-products` records an `Included` line at `0.00` and a discount line as its own row.
+8. Walking `setup-order-form` through a New Order with an included product and a 24-month line of a product with `Term of at least 12 months | 10%` yields the `Included` line, a minus 10 percent discount line under the product line, and a monthly total net of the discount.
+9. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+No root `AGENTS.md` or process change. `formats/system/product.md` goes to version 4 (Default Discounts, Discount Conditions, the included-product rule), `formats/external/order-form.md` to version 3 (included and discount lines, totals), and `formats/clients/contracted-products.md` to version 4 (discount rows, `0.00` rows); the practice established client's contracted products file migrates, and the WordPress record in `system/external-systems.md` lists Default Discounts as unmapped. `update-product`, `setup-order-form`, `update-contracted-products`, `report-product-catalog`, and `report-client-status` follow, with the first four rows in `.agents/skills/README.md`. `scripts/check.py` checks Default Discounts, included products, and discount and `0.00` contracted rows, with tests in scripts/tests/test_check.py and a not-published check in scripts/tests/test_publish_trust_center.py; `scripts/README.md` describes the new checks. Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0037.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. `formats/system/product.md` (version 4) makes a `0.00` Standard Price mark an included product (with no price options, floor, approver, or discounts) and adds `## Default Discounts`, a table of Condition (vocabulary: `Term of at least <N> months`) and a whole-number Discount of 1 to 99 percent, never published. `formats/external/order-form.md` (version 3) carries included lines printed "Included" and discount lines directly under their product line, with totals net of discounts. `formats/clients/contracted-products.md` (version 4) records an included line at `0.00` and a discount as its own row with a negative Unit Price and Specification `Default discount: <Condition>`; the practice client is migrated. `update-product` interviews for both and refuses switching a held product between included and priced; `setup-order-form` proposes included products, applies the highest qualifying default discount to a line at the Standard Price without the floor gate, and needs a decision row to remove one; `update-contracted-products`, `report-product-catalog`, `report-client-status`, `system/external-systems.md`, `.agents/skills/README.md`, and `scripts/README.md` follow. `scripts/check.py` enforces the rules, with tests in scripts/tests/test_check.py and scripts/tests/test_publish_trust_center.py. The fresh-context review found no miss.
 
 # APP-0038
 ## Title

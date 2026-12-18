@@ -169,6 +169,7 @@ class PublishTrustCenterTests(unittest.TestCase):
             "## Pricing Unit\nUNIT-SECRET\n\n## Standard Price\n9876 USD Monthly\n\n"
             "## Price Options\n| Label | Price |\n| --- | --- |\n| OPTION-SECRET | 9000.00 USD Monthly |\n\n"
             "## Price Floor\n8765.00 USD Monthly\n\n## Floor Approver\nAPPROVER-SECRET\n\n"
+            "## Default Discounts\n| Condition | Discount |\n| --- | --- |\n| Term of at least 24 months | 37% |\n\n"
             "## Deliverables\n| Item | Frequency | Quantity | Definition |\n| --- | --- | --- | --- |\n"
             f"| Monthly review | Monthly | 1 | A review of {name}. |\n\n"
             "## Client Responsibilities\nProvide access.\n\n## Service Limits\nOne workspace.\n\n## Exclusions\nCustom code.\n\n"
@@ -380,7 +381,7 @@ class PublishTrustCenterTests(unittest.TestCase):
         self.assertIn("<title>Widget Plan</title>", page)
         for field in ("Description", "Deliverables", "Client Responsibilities", "Service Limits", "Exclusions"):
             self.assertIn(f"<h2>{field}</h2>", page)
-        for hidden in ("9876", "8765", "9000", "OPTION-SECRET", "APPROVER-SECRET", "Price Options", "Price Floor", "Floor Approver", "Fixed Fee", "UNIT-SECRET", "SPEC-LINE", "ONBOARDING-SECRET", "INTERNAL-SECRET", "Standard Price", "Pricing"):
+        for hidden in ("9876", "8765", "9000", "OPTION-SECRET", "APPROVER-SECRET", "Price Options", "Price Floor", "Floor Approver", "Fixed Fee", "UNIT-SECRET", "SPEC-LINE", "ONBOARDING-SECRET", "INTERNAL-SECRET", "Standard Price", "Pricing", "Default Discounts", "Term of at least", "37%"):
             self.assertNotIn(hidden, page)
         self.assertIn("<td>A review of Widget Plan.</td>", page)
         self.assertNotIn("No longer sold", page)

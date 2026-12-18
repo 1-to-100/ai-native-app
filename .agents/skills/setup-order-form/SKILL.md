@@ -1,6 +1,6 @@
 ---
 name: setup-order-form
-description: Draft one client's order form (new order, renewal, or change order) from the product catalog with the price gate applied, export it as a PDF to the client's Drive, walk the user through Google Docs eSignature, draft the cover email, and track the signature as a Client Ask.
+description: Draft one client's order form (new order, renewal, or change order) from the product catalog with the price gate, included no-charge products, and default discounts applied, export it as a PDF to the client's Drive, walk the user through Google Docs eSignature, draft the cover email, and track the signature as a Client Ask.
 roles: sales, customer-success-manager
 summary: Draft a client's order form from the catalog, export it to Drive for eSignature, and track the signature as a Client Ask.
 ---
@@ -19,6 +19,7 @@ Use this skill when a user wants to send an existing client an order form for si
 - **Not assigned.** The client is not in the operator's assigned clients. Stop.
 - **Work layer disabled.** Stop before drafting: the signature is tracked as a GitHub client issue. Point to `setup-application`.
 - **Empty catalog or missing product.** The operator wants something the catalog does not hold, or a retired product. Stop that line and hand it to a System Administrator for `update-product`; a form never carries an uncatalogued or retired product.
+- **Zero price.** The operator wants a line at `0.00` for a product that is not included (its Standard Price is not `0.00`), or another price for an included product. Refuse it: only an included product is `0.00`, and it is always `0.00`, whatever approval is given.
 - **Below the floor.** A price is below the product's Price Floor. Stop that line until a user holding the Floor Approver role approves the price in so many words, then record that approval as a decision row. Without the approval, the line keeps a price at or above the floor or leaves the form.
 - **No product terms page.** A product on the form has no row in the `# Product Pages` of `system/legal/publications.md`, so its `/trust/products/<slug>/` link would not resolve. Stop that line and ask a System Administrator to run `update-legal-documents` `publish`, which publishes it.
 - **No release.** `system/legal/publications.md` records no Trust Center release, so there is no published Master Subscription Agreement for the form to name. Stop and point to `update-legal-documents` `publish` mode, run by a System Administrator.
@@ -33,6 +34,7 @@ Use this skill when a user wants to send an existing client an order form for si
 - The customer's legal name, address, notice email, and signatory name and title, given for this form. They go on the form only, never into the repository.
 - The provider's signatory name and title.
 - For each line: the product, quantity, frequency, start and end dates, renewal and notice days, and the unit price.
+- Which proposed included products to drop, and, for any qualifying default discount the operator wants removed, the reason for the decision row.
 - Whether the form carries the Agreement Version override, and if so the release N it pins.
 - Any other Permitted Overrides: for each, the section of the Master Subscription Agreement it varies and the wording that applies in its place.
 - The Floor Approver's approval in so many words, for any price below a floor.
@@ -54,10 +56,12 @@ Use this skill when a user wants to send an existing client an order form for si
    - a Price Option, or any other price at or above the Price Floor (any price at all when the floor is `None`), is accepted and recorded in step 7, an option as an option and any other price as a concession;
    - a price below the floor stops as **Below the floor** until the Floor Approver role approves it.
    Never offer a retired product (one named in `archive/products/`).
+   - **Included products.** Propose every active included product (Standard Price `0.00`) on a New Order or Renewal, and on a Change Order only those the client's `# Contracted Products` does not hold. Each is one line at Quantity 1 and Unit Price `0.00` in the form's currency, with the product's Frequency; ask for its Start and End, renewal, and notice days. The operator may drop one; dropping writes no decision row. It needs no price decision, since `0.00` is its Standard Price.
+   - **Default discounts.** For each line at the Standard Price whose product has `## Default Discounts`, test each condition against the line's Start and End (`Term of at least N months` holds when End is on or after Start plus N calendar months minus one day). When one or more hold, add one discount line directly under the product line for the qualifying discount with the highest percentage: the product's Name, Specification `Default discount: <Condition>`, the product line's Quantity, Unit, Frequency, Start, and End, and Unit Price minus the percentage of the Standard Price's amount, rounded half up to two decimals. It is pre-approved: no decision row and no Price Floor check. Whenever a line's price or dates change, test again: drop the discount line when no condition holds or the line leaves the Standard Price, and change it when another condition is now the best. A line at a Price Option or any other price carries no default discount; a cut deeper than the discount is such a price and goes through the gate above. When the operator wants a qualifying discount removed, remove it and record it in step 7.
 3. **Settle the governing agreement and overrides.** By default the form names the current agreement: the URL `https://<Public Domain>/trust/master-subscription-agreement/` and the last release number in `system/legal/publications.md`, so the current published agreement and its appendices govern. Ask whether the form carries the Agreement Version override. If it does, take the release N the operator names, confirm it is a row of `system/legal/publications.md`, and use `https://<Public Domain>/trust/v<N>/master-subscription-agreement/`: release N then governs this form's services while its lines are in force, automatic renewals included. Ask for any other Permitted Override, check that the section it varies is one that Section 3.4 of `system/legal/master-subscription-agreement.md` lists when the form is drafted, and refuse any other as **Override outside Section 3.4**.
-4. **Work out the totals.** Compute each Line Total and the totals per currency and Frequency, and the total contract value for a fixed term. Show the arithmetic and have the operator confirm each figure.
+4. **Work out the totals.** Compute each Line Total and the totals per currency and Frequency, and the total contract value for a fixed term. A discount line's negative Line Total subtracts from its currency and Frequency's total and from the contract value; an included line adds nothing. Show the arithmetic, the discount lines included, and have the operator confirm each figure.
 5. **Draft the form.** Build the form exactly as `formats/external/order-form.md` lays it out:
-   - the lines grouped by each product's `## Contract Category`, each Product linked to `https://<Public Domain>/trust/products/<slug>/`;
+   - the lines grouped by each product's `## Contract Category`, each Product linked to `https://<Public Domain>/trust/products/<slug>/`, each discount line directly under its product line, and each included line printing `Included` in its Unit Price and Line Total cells in place of the zero amount;
    - the Governing Agreement part with the agreement's title, release number, and URL, and this clause word for word with the URL filled in: `By signing this Order Form, Customer accepts the Master Subscription Agreement at <URL>, which governs this Order Form.`
    - the Overrides part, or `None`;
    - Appendix A from each product's Specification and Deliverables.
@@ -66,6 +70,7 @@ Use this skill when a user wants to send an existing client an order form for si
 7. **Record the decisions.** Once the operator confirms the form, and before it is exported, append rows to `clients/<slug>/decision-log.md` as `formats/clients/decision-log.md` requires: `#` the next unused number, `Date` today as `YYYY-MM-DD`, Area `Contracted Products`, and Source `operator`.
    - For each line priced other than at the Standard Price, one row naming the product, the price, and whether it is a Price Option or a concession.
    - For each below-floor price the Floor Approver approved, one further row recording that approval and naming the approver, the product, the price, and the floor.
+   - For each qualifying default discount the operator removed, one row naming the product, the condition, and that the discount was removed. An applied default discount, and a dropped included product, write no row.
    - When the form carries the Agreement Version override, one row naming the pinned release N and that release N's agreement and appendices govern the form's services while its lines are in force; and one row per other Permitted Override, naming the section it varies.
    A row never holds a customer contact detail. Set `updated` to today and `updated_by` to the operator email. Run `python3 scripts/check.py <slug>`.
 8. **Export.** On the operator's word, save the form as `Order Forms/<YYYY-MM-DD>-<name>.pdf` in the client's own Drive folder, following the `google-drive` record, including its Refused upload rule: when the upload is refused, give the user the hand-off it names (the PDF, its local path, and that exact folder and file name) and have them save it there before step 9. Confirm the path.
@@ -83,7 +88,7 @@ Use this skill when a user wants to send an existing client an order form for si
 
 ## Writes
 
-- `clients/<slug>/decision-log.md`: one row per line priced other than at the Standard Price, and one per below-floor price the Floor Approver approved.
+- `clients/<slug>/decision-log.md`: one row per line priced other than at the Standard Price, one per below-floor price the Floor Approver approved, and one per qualifying default discount removed.
 - A private Claude artifact holding the draft form, never stored in the repository.
 - `Order Forms/<YYYY-MM-DD>-<name>.pdf` in the client's Drive folder.
 - A Gmail draft of the cover email.
@@ -91,13 +96,14 @@ Use this skill when a user wants to send an existing client an order form for si
 
 ## Stops when
 
-The form is confirmed and exported (by the agent, or by the user from the `google-drive` record's hand-off), the user has the eSignature steps and the cover-email draft, the Client Ask is open, and `python3 scripts/check.py <slug>` passes with zero errors. Or the run stops at an Entry condition, a missing product, an unapproved below-floor price, or the operator's refusal, with no form exported.
+The form is confirmed and exported (by the agent, or by the user from the `google-drive` record's hand-off), the user has the eSignature steps and the cover-email draft, the Client Ask is open, and `python3 scripts/check.py <slug>` passes with zero errors. Or the run stops at an Entry condition, a missing product, a refused zero price, an unapproved below-floor price, or the operator's refusal, with no form exported.
 
 ## Never
 
 - Never send an order form, a signature request, or an email, and never share the artifact.
 - Never store an unsigned order form, or any draft of one, in the repository.
-- Never put a payment card or bank number, a credential, a product's Price Options, Price Floor, Floor Approver, Internal Notes, or Onboarding, or another client's data on a form.
+- Never put a payment card or bank number, a credential, a product's Price Options, Price Floor, Floor Approver, Default Discounts table, Internal Notes, or Onboarding, or another client's data on a form; a discount line shows only the one discount applied.
+- Never put a product that is not included on a form at `0.00`, never price an included product above `0.00`, never stack two default discounts or add one to a line not at the Standard Price, and never remove a qualifying default discount without a decision row.
 - Never accept a price below a product's Price Floor without the Floor Approver role's approval in so many words, and never leave a price other than the Standard Price out of the decision log.
 - Never invent a figure, a date, a party detail, or a term the operator did not give.
 - Never offer a retired or uncatalogued product.

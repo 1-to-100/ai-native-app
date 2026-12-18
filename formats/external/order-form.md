@@ -1,8 +1,8 @@
-# Format: external/order-form (version 2)
+# Format: external/order-form (version 3)
 
 ## Purpose
 
-The layout of an order form the organization sends a client for signature: a first sale, a renewal, or a change order. `setup-order-form` drafts it from the product catalog and the lines settled with the operator. An order form is the client's commitment to the products, quantities, prices, and dates on it, under the organization's Master Subscription Agreement, which it names as its governing agreement: signing the form accepts that agreement. Every product or service on a form falls under it. Once signed, the form is the source of the client's `contracted-products.md`. Version 2 made the governing agreement required, added the Agreement Version override and the overrides part, linked each line to its product terms page, and grouped lines by Contract Category.
+The layout of an order form the organization sends a client for signature: a first sale, a renewal, or a change order. `setup-order-form` drafts it from the product catalog and the lines settled with the operator. An order form is the client's commitment to the products, quantities, prices, and dates on it, under the organization's Master Subscription Agreement, which it names as its governing agreement: signing the form accepts that agreement. Every product or service on a form falls under it. Once signed, the form is the source of the client's `contracted-products.md`. Version 2 made the governing agreement required, added the Agreement Version override and the overrides part, linked each line to its product terms page, and grouped lines by Contract Category. Version 3 added included lines at no charge and default discount lines.
 
 ## Location
 
@@ -30,7 +30,9 @@ The form has these parts, in this order:
    - **Frequency** is a Frequencies Display Name from `formats/system/product.md`.
    - **Start** and **End** are `YYYY-MM-DD`.
    - **Line Total** is Quantity times Unit Price, per Frequency.
-4. **Totals.** For each currency and Frequency on the form, the sum of its Line Totals, such as `Monthly total: 3000.00 USD`. For a fixed term, the total contract value over the term. Every figure is worked out with the operator and played back before export.
+   - **Included line.** A product whose Standard Price is `0.00` (an included product, `formats/system/product.md`) is proposed on every New Order and Renewal, and on a Change Order only when the client's `# Contracted Products` does not already hold it; the operator may drop it. Its line has Quantity 1, Unit Price `0.00 <ISO 4217 code>` in the form's currency, the product's Frequency, and the Start and End settled for it. The PDF prints `Included` in place of the zero amount in its Unit Price and Line Total cells. It adds nothing to the totals.
+   - **Discount line.** When a product line is at the product's Standard Price and one of the product's `## Default Discounts` conditions holds for the line's Start and End, a discount line follows directly under it in the same table, for the qualifying discount with the highest percentage. Its Product is the same product, its Specification is `Default discount: <Condition>`, its Quantity, Unit, Frequency, Start, and End are the product line's, its Unit Price is `-<amount> <ISO 4217 code>`, where the amount is the Discount percentage of the Standard Price's amount rounded half up to two decimals, and its Line Total is Quantity times that negative Unit Price. When the term no longer meets the condition, the discount line is removed; when a higher-percentage condition is met, it changes to that one. A line at any other price carries no discount line.
+4. **Totals.** For each currency and Frequency on the form, the sum of its Line Totals, discount lines subtracting and included lines adding nothing, such as `Monthly total: 3000.00 USD`. For a fixed term, the total contract value over the term, net of discount lines. Every figure is worked out with the operator and played back before export.
 5. **Renewal and notice.** For each line or for the whole form: whether it renews automatically or ends, and the notice period in days, as settled with the operator.
 6. **Governing Agreement.** Required. It names the agreement's title, as the first heading of `system/legal/master-subscription-agreement.md` gives it with `[Operating Entity Name]` filled from `system/organization.md` (`<Operating Entity Name> Master Subscription Agreement`), its release number, and its URL, then carries this clause exactly, with the URL filled in:
 
@@ -46,12 +48,14 @@ The form has these parts, in this order:
 ## Rules
 
 - Every price follows the price gate in `formats/system/product.md`:
+  - a discount line for a catalog default discount is pre-approved: it writes no decision row and is not compared with the Price Floor; removing a qualifying one is recorded as one row in the client's `decision-log.md` with Area `Contracted Products`, naming the product, the condition, and that the discount was removed;
+  - an included line is always `0.00`, and a line of a product that is not included is never `0.00`;
   - every price other than the Standard Price, a Price Option included, is recorded as one row in the client's `decision-log.md` with Area `Contracted Products`, naming the product, the price, and whether it is a Price Option or a concession;
   - a Price Option, or any price at or above the Price Floor (any price at all when the floor is `None`), needs no further approval;
   - a price below the Price Floor is refused until a user holding the Floor Approver role approves it in so many words, and that approval is recorded as one row in the client's `decision-log.md` with Area `Contracted Products` naming the approver, the product, the price, and the floor.
 - A form is drafted only while `system/legal/publications.md` records at least one release, so there is a published agreement to name.
 - A form names one client only. It never cites, copies from, or compares with another client.
-- A form never shows a product's Price Options, Price Floor, Floor Approver, Internal Notes, or Onboarding, a payment card or bank number, a credential, or any internal note.
+- A form never shows a product's Price Options, Price Floor, Floor Approver, Default Discounts table, Internal Notes, or Onboarding (a discount line shows only the one discount applied), a payment card or bank number, a credential, or any internal note.
 - A figure is never invented. A value the operator has not given is asked for before the form is drafted.
 - The agent never sends a form, a signature request, or an email. The user sends the signature request from Google Docs eSignature, and the cover email from their own Gmail.
 

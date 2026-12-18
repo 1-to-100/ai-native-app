@@ -162,6 +162,9 @@ None
 ## Floor Approver
 None
 
+## Default Discounts
+None
+
 ## Deliverables
 | Item | Frequency | Quantity | Definition |
 | --- | --- | --- | --- |
@@ -1770,6 +1773,102 @@ class CheckTests(unittest.TestCase):
     def test_malformed_price_option_is_an_error(self) -> None:
         out = self._price_gate_errors(("| Annual prepay | 1350.00 USD Monthly |", "| Annual prepay | 1,350 USD Monthly |"))
         self.assertIn("## Price Options: Annual prepay: '1,350 USD Monthly' must be", out)
+
+    DISCOUNTS = "## Default Discounts\n| Condition | Discount |\n| --- | --- |\n| Term of at least 12 months | 10% |\n| Term of at least 24 months | 15% |"
+    INCLUDED_PRICE = "## Standard Price\n0.00 USD Monthly"
+
+    def test_default_discounts_pass_and_are_validated(self) -> None:
+        out = self._price_gate_errors(("## Default Discounts\nNone", self.DISCOUNTS))
+        self.assertNotIn("## Default Discounts", out)
+        self.assertNotIn("ERROR", out)
+        for bad, message in (
+            ("| Term of at least 12 months | 10% |", None),
+            ("| Term of at least 0 months | 10% |", "Condition 'Term of at least 0 months' must be 'Term of at least <N> months'"),
+            ("| Minimum spend of 5000 | 10% |", "Condition 'Minimum spend of 5000' must be 'Term of at least <N> months'"),
+            ("| Term of at least 12 months | 10.5% |", "Discount '10.5%' must be a whole-number percentage from 1% to 99%"),
+            ("| Term of at least 12 months | 100% |", "Discount '100%' must be a whole-number percentage from 1% to 99%"),
+            ("| Term of at least 12 months | 150 USD |", "Discount '150 USD' must be a whole-number percentage"),
+            ("| Term of at least 24 months | 10% |", "Condition 'Term of at least 24 months' is listed more than once"),
+        ):
+            out = self._price_gate_errors(("## Default Discounts\nNone", self.DISCOUNTS.replace("| Term of at least 12 months | 10% |", bad)))
+            if message:
+                self.assertIn(f"## Default Discounts: {message}", out)
+            (self.repo / "system" / "products" / "managed-onboarding.md").unlink()
+            readme = self.repo / "system" / "products" / "README.md"
+            readme.write_text(readme.read_text(encoding="utf-8").replace("| [`managed-onboarding.md`](managed-onboarding.md) | Managed Onboarding |", "| `None` | — |"), encoding="utf-8")
+
+    def test_default_discounts_need_a_standard_price(self) -> None:
+        populate(self.repo)
+        self._add_product(PRODUCT_BODY.replace("## Standard Price\n1500.00 USD Monthly", "## Standard Price\nNone").replace("## Default Discounts\nNone", self.DISCOUNTS))
+        self.assertIn("## Default Discounts: must be None when the Standard Price is None", run_check(self.repo).stdout)
+
+    def test_included_product_passes(self) -> None:
+        populate(self.repo)
+        self._add_product(PRODUCT_BODY.replace("## Standard Price\n1500.00 USD Monthly", self.INCLUDED_PRICE))
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("## Standard Price", result.stdout)
+
+    def test_included_product_carries_no_price_gate_or_discount(self) -> None:
+        populate(self.repo)
+        body = PRODUCT_BODY.replace(self.NO_PRICE_GATE, self.PRICE_GATE).replace("## Default Discounts\nNone", self.DISCOUNTS)
+        self._add_product(body.replace("## Standard Price\n1500.00 USD Monthly", self.INCLUDED_PRICE + " (placeholder)"))
+        out = run_check(self.repo).stdout
+        self.assertIn("## Standard Price: 0.00 marks an included product and cannot be a placeholder", out)
+        for field in ("Price Options", "Price Floor", "Floor Approver", "Default Discounts"):
+            self.assertIn(f"## {field}: must be None on an included product (Standard Price 0.00)", out)
+
+    def test_zero_price_option_or_floor_is_an_error(self) -> None:
+        out = self._price_gate_errors(
+            ("| Annual prepay | 1350.00 USD Monthly |", "| Annual prepay | 0.00 USD Monthly |"),
+            ("## Price Floor\n1200.00 USD Monthly", "## Price Floor\n0.00 USD Monthly"),
+        )
+        self.assertIn("## Price Options: Annual prepay: '0.00 USD Monthly' must not be 0.00; only an included product's Standard Price is 0.00", out)
+        self.assertIn("## Price Floor: '0.00 USD Monthly' must not be 0.00", out)
+
+    DISCOUNT_ROW = "| Managed Onboarding | Default discount: Term of at least 12 months | 2 | — | per month | -150.00 USD | Monthly | 2026-11-01 | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |"
+    LINE_IN_FORCE = "| Managed Onboarding | Guided onboarding, weekly check-ins. | 2 | 4 | per month | 1500.00 USD | Monthly | 2026-11-01 | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |"
+
+    def _contracted_with(self, *rows: str) -> str:
+        self.assertIn(self.LINE_IN_FORCE, CONTRACTED_BODY)
+        self._contracted(CONTRACTED_BODY.replace(self.LINE_IN_FORCE, "\n".join((self.LINE_IN_FORCE,) + rows)))
+        return run_check(self.repo).stdout
+
+    def test_default_discount_row_passes(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        out = self._contracted_with(self.DISCOUNT_ROW)
+        self.assertNotIn("ERROR", out)
+
+    def test_default_discount_row_failures(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        label = "# Contracted Products: 'Managed Onboarding'"
+        for old, new, message in (
+            ("| -150.00 USD |", "| 150.00 USD |", f"{label} default discount Unit Price must be '-<amount> <CODE>' or None"),
+            ("Term of at least 12 months", "Annual prepay", f"{label} default discount Specification 'Default discount: Annual prepay' must be"),
+            ("| Managed Onboarding | Default", "| None | Default", "# Contracted Products: 'None' a default discount row must name its product"),
+        ):
+            self.assertIn(message, self._contracted_with(self.DISCOUNT_ROW.replace(old, new)))
+        out = self._contracted_with(self.LINE_IN_FORCE.replace("| 1500.00 USD |", "| -1500.00 USD |"))
+        self.assertIn(f"{label} a negative Unit Price is allowed only on a default discount row", out)
+
+    def test_zero_unit_price_only_on_an_included_product(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        zero = self.LINE_IN_FORCE.replace("| 1500.00 USD |", "| 0.00 USD |")
+        path = self._contracted(CONTRACTED_BODY.replace(self.LINE_IN_FORCE, zero))
+        self.assertIn("# Contracted Products: 'Managed Onboarding' Unit Price '0.00 USD' is allowed only on an included product (Standard Price 0.00)", run_check(self.repo).stdout)
+        product = self.repo / "system" / "products" / "managed-onboarding.md"
+        product.write_text(product.read_text(encoding="utf-8").replace("## Standard Price\n1500.00 USD Monthly", self.INCLUDED_PRICE), encoding="utf-8")
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        (self.repo / "archive" / "products").mkdir(parents=True, exist_ok=True)
+        product.rename(self.repo / "archive" / "products" / "managed-onboarding.md")
+        readme = self.repo / "system" / "products" / "README.md"
+        readme.write_text(readme.read_text(encoding="utf-8").replace("| [`managed-onboarding.md`](managed-onboarding.md) | Managed Onboarding |", "| `None` | — |"), encoding="utf-8")
+        self.assertNotIn("is allowed only on an included product", run_check(self.repo).stdout)
+        self.assertTrue(path.is_file())
 
     def test_product_slug_title_and_inventory_are_checked(self) -> None:
         populate(self.repo)

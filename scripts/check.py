@@ -145,6 +145,7 @@ PRODUCT_FIELDS = [
     "Price Options",
     "Price Floor",
     "Floor Approver",
+    "Default Discounts",
     "Deliverables",
     "Client Responsibilities",
     "Service Limits",
@@ -154,6 +155,7 @@ PRODUCT_FIELDS = [
 ]
 DELIVERABLE_COLUMNS = ["Item", "Frequency", "Quantity", "Definition"]
 PRICE_OPTION_COLUMNS = ["Label", "Price"]
+DISCOUNT_COLUMNS = ["Condition", "Discount"]
 CONTRACTED_SECTIONS = ["Contracted Products", "Ended Products", "Notes"]
 CONTRACTED_COLUMNS = [
     "Product",
@@ -207,6 +209,10 @@ CONTACT_EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PRICE_RE = re.compile(r"^\d+(?:\.\d+)? [A-Z]{3}$")
+NEGATIVE_PRICE_RE = re.compile(r"^-\d+(?:\.\d+)? [A-Z]{3}$")
+DISCOUNT_CONDITION_RE = re.compile(r"^Term of at least [1-9]\d* months$")
+DISCOUNT_PERCENT_RE = re.compile(r"^[1-9]\d?%$")
+DISCOUNT_SPEC_PREFIX = "Default discount: "
 STANDARD_PRICE_RE = re.compile(r"^\d+\.\d{2} [A-Z]{3} (?P<frequency>.+?)(?P<placeholder> \(placeholder\))?$")
 ORDER_PDF_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.pdf$")
 WHOLE_RE = re.compile(r"^\d+$")
@@ -1484,6 +1490,41 @@ def catalog_names() -> tuple[set[str], set[str]]:
     return active, retired
 
 
+def included_product_names() -> set[str]:
+    """Names of products, active or retired, whose Standard Price is exactly 0.00 (included at no charge)."""
+    names: set[str] = set()
+    for folder in (SYSTEM_DIR / PRODUCTS_DIR_NAME, ARCHIVE_DIR / PRODUCTS_DIR_NAME):
+        for path in product_files(folder):
+            if re.search(r"^## Standard Price\n0\.00 [A-Z]{3} [^\n(]+$", path.read_text(encoding="utf-8"), re.MULTILINE):
+                if name := product_name(path):
+                    names.add(name)
+    return names
+
+
+def lint_included_and_discounts(got: dict[str, str], standard, findings: list[str], where: str) -> None:
+    """The included-product rule on a 0.00 Standard Price, and the Default Discounts table."""
+    included = bool(standard) and got["Standard Price"].startswith("0.00 ")
+    if included:
+        if standard.group("placeholder"):
+            findings.append(f"ERROR {where} -> ## Standard Price: 0.00 marks an included product and cannot be a placeholder")
+        for field in ("Price Options", "Price Floor", "Floor Approver", "Default Discounts"):
+            if got[field] != "None":
+                findings.append(f"ERROR {where} -> ## {field}: must be None on an included product (Standard Price 0.00)")
+    if got["Default Discounts"] == "None":
+        return
+    if got["Standard Price"] == "None":
+        findings.append(f"ERROR {where} -> ## Default Discounts: must be None when the Standard Price is None")
+    conditions: set[str] = set()
+    for condition, discount in parse_table(got["Default Discounts"], DISCOUNT_COLUMNS, findings, f"{where} -> ## Default Discounts") or []:
+        if not DISCOUNT_CONDITION_RE.match(condition):
+            findings.append(f"ERROR {where} -> ## Default Discounts: Condition {condition!r} must be 'Term of at least <N> months'")
+        elif condition in conditions:
+            findings.append(f"ERROR {where} -> ## Default Discounts: Condition {condition!r} is listed more than once")
+        conditions.add(condition)
+        if not DISCOUNT_PERCENT_RE.match(discount):
+            findings.append(f"ERROR {where} -> ## Default Discounts: Discount {discount!r} must be a whole-number percentage from 1% to 99%")
+
+
 def lint_price_gate(got: dict[str, str], standard, roles: dict[str, str], findings: list[str], where: str) -> None:
     """Price Options, Price Floor, and Floor Approver: syntax, one currency and Frequency, nothing below the floor."""
 
@@ -1493,6 +1534,8 @@ def lint_price_gate(got: dict[str, str], standard, roles: dict[str, str], findin
             findings.append(f"ERROR {where} -> {label}: {value!r} must be '<amount> <CODE> <Frequency>' with no placeholder")
             return None
         amount, currency = value.split(" ")[:2]
+        if float(amount) == 0:
+            findings.append(f"ERROR {where} -> {label}: {value!r} must not be 0.00; only an included product's Standard Price is 0.00")
         return float(amount), currency, match.group("frequency")
 
     prices: list[tuple[str, tuple]] = []
@@ -1588,6 +1631,7 @@ def lint_product_catalog(versions: dict[str, int], findings: list[str], headers:
         elif match.group("placeholder"):
             findings.append(f"WARN  {where} -> ## Standard Price: is a placeholder on an active product")
         lint_price_gate(got, match, roles, findings, where)
+        lint_included_and_discounts(got, match if match and match.group("frequency") in FREQUENCIES else None, findings, where)
         if got["Deliverables"] != "None":
             for row in parse_table(got["Deliverables"], DELIVERABLE_COLUMNS, findings, f"{where} -> ## Deliverables") or []:
                 item, frequency, quantity, _ = row
@@ -1831,6 +1875,7 @@ def validate_contracted_products(
     pdf_dir = folder / "order-forms"
     stored = {path.name for path in pdf_dir.iterdir() if path.is_file()} if pdf_dir.is_dir() else set()
     cited: set[str] = set()
+    included = included_product_names()
 
     def check_pdf(section: str, label: str, value: str) -> None:
         if not ORDER_PDF_RE.match(value):
@@ -1861,8 +1906,21 @@ def validate_contracted_products(
                     findings.append(f"ERROR {label} Ceiling must be a number, — or None")
                 elif NUMBER_RE.match(quantity) and float(ceiling) < float(quantity):
                     findings.append(f"ERROR {label} Ceiling {ceiling} is below Quantity {quantity}")
-            if values["Unit Price"] != "None" and not PRICE_RE.match(values["Unit Price"]):
-                findings.append(f"ERROR {label} Unit Price must be '<amount> <CODE>' or None")
+            unit_price = values["Unit Price"]
+            if spec.startswith(DISCOUNT_SPEC_PREFIX):
+                if not DISCOUNT_CONDITION_RE.match(spec[len(DISCOUNT_SPEC_PREFIX):]):
+                    findings.append(f"ERROR {label} default discount Specification {spec!r} must be 'Default discount: Term of at least <N> months'")
+                if product == "None":
+                    findings.append(f"ERROR {label} a default discount row must name its product")
+                if unit_price != "None" and not NEGATIVE_PRICE_RE.match(unit_price):
+                    findings.append(f"ERROR {label} default discount Unit Price must be '-<amount> <CODE>' or None")
+            elif unit_price != "None" and not PRICE_RE.match(unit_price):
+                if NEGATIVE_PRICE_RE.match(unit_price):
+                    findings.append(f"ERROR {label} a negative Unit Price is allowed only on a default discount row")
+                else:
+                    findings.append(f"ERROR {label} Unit Price must be '<amount> <CODE>' or None")
+            elif section == "Contracted Products" and PRICE_RE.match(unit_price) and float(unit_price.split(" ")[0]) == 0 and product not in included:
+                findings.append(f"ERROR {label} Unit Price {unit_price!r} is allowed only on an included product (Standard Price 0.00)")
             if values["Frequency"] not in FREQUENCIES | {"None"}:
                 findings.append(f"ERROR {label} Frequency {values['Frequency']!r} is not a frequency")
             if values["Renewal"] not in RENEWAL_TERMS | {"None"}:
