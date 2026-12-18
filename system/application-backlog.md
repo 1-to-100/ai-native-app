@@ -3359,7 +3359,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -3410,19 +3410,36 @@ No products are recorded in this repository yet. It becomes urgent when the firs
 None
 
 ## Refined Requirement
-None
+- On an add, and on an edit that changes any of the five published sections (Description, Deliverables, Client Responsibilities, Service Limits, Exclusions), `update-product` runs a published-terms review after the interview, the price gate, and the edit and retirement warnings, and before the playback.
+- The reviewer is a fresh-context subagent given only all five sections as drafted (all five even when an edit changed one, so it can judge consistency within the product), the defined terms under `## 1. Definitions` of `system/legal/master-subscription-agreement.md`, and the five published sections of every other product in `system/products/`. Retired products, prices, unpublished fields, and client folders are never given.
+- Each suggestion names the section, quotes the text, gives one reason (Clarity, Defined term not used by name, Deliverable not measurable, or Inconsistent with a named product), and proposes a rewrite that only rewords. Where a fix would need a fact the operator did not state, the suggestion flags the gap and asks the operator instead of proposing invented text.
+- The operator accepts or rejects each suggestion one at a time; accepted rewrites replace the drafted text before the playback, rejected ones leave it unchanged, and nothing is written before the review is finished.
+- An edit that changes none of the five sections, and a retirement, skip the review. If no subagent can be started, the agent runs the review itself from only those inputs and says so.
+- No findings record, no format change, and existing products are reviewed only when next added or their published sections edited. APP-0037's Default Discounts interview and Included or priced boundary are unchanged.
 
 ## Acceptance Criteria
-None
+1. `update-product`'s Procedure runs the review on an add and on an edit that changes any of the five published sections, after the interview checks and before the playback.
+2. The skill states that the reviewer gets only the five drafted sections, the Master Subscription Agreement's `## 1. Definitions` terms, and the other catalog products' published sections, and never a client folder or an unpublished field.
+3. Each suggestion carries the section, the text, one reason from the fixed set, and a proposed rewrite, or a flagged gap with a question in place of an invented fact.
+4. The operator accepts or rejects each suggestion one at a time; only accepted rewrites appear in the playback and the written file, and nothing is written before the review finishes.
+5. An edit that changes none of the five sections, and a retirement, skip the review.
+6. No format, record, or script rule changes, and APP-0037's Default Discounts and Included or priced text in `update-product` are intact.
+7. The `update-product` row in `.agents/skills/README.md` reflects the review, and `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+1. No change to `AGENTS.md`, `process/`, `formats/`, active data, or subtree `AGENTS.md`: the product format keeps its shape, so no record or practice client migrates.
+2. `.agents/skills/update-product/SKILL.md`: add a **Published-terms review** boundary, add the agreement's definitions to Reads, insert Procedure step 5 "Review the published sections" before the playback (playback, write, and verify renumber to 6, 7, 8), and add Never bullets against applying an unaccepted suggestion and against giving the reviewer a client folder or unpublished field.
+3. `.agents/skills/README.md`: update the `update-product` row's purpose and reads.
+4. No script change; rerun the skill setup script so the skill links stay current.
+5. Overlap and conformance review: no other skill or mode reviews product terms (`update-legal-documents` publishes them, `report-product-catalog` renders them); the name and group are unchanged; verdict Conforms, a shipped procedure carrying its own stage rules.
+
+Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0046.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. `update-product` gains step 5, Review the published sections: on an add, or an edit that changes any of Description, Deliverables, Client Responsibilities, Service Limits, or Exclusions, a fresh-context subagent given only those five drafted sections, the defined terms in `## 1. Definitions` of the Master Subscription Agreement, and the published sections of the other products in `system/products/` returns suggestions, each with its section, the quoted text, a reason (Clarity, Defined term not used by name, Deliverable not measurable, or Inconsistent with another named product), and a rewording, asking a question where a fix would need a fact the operator never gave; the operator accepts or rejects each before the playback, and nothing is written until every suggestion is decided. The reviewer never sees a client folder, a price, or an unpublished field. `.agents/skills/README.md` follows. The fresh-context review found no miss.
 
 # APP-0047
 ## Title
