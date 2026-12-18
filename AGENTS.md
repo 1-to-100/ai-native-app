@@ -1,4 +1,4 @@
-# AGENTS.md — global context (version 5)
+# AGENTS.md — global context (version 6)
 
 # Application Overview
 This repository is an AI-native application built on the 1 to 100 repeatable factory framework defined in `docs/build-any-ai-application.md`. People and agents read and write the same structured Markdown documents under explicit process contracts (`process/`), document schemas (`formats/`), procedural skills (`.agents/skills/`), and deterministic verification scripts (`scripts/`). Shared application data lives in `system/`. Client-specific data lives in `clients/<slug>/`. In its starting state, this repository is ready for the operator to run `setup-application` to configure it, or to run `setup-client` and `improve-process` directly.
@@ -22,7 +22,7 @@ This repository is an AI-native application built on the 1 to 100 repeatable fac
 Claude
 
 ## Skill Invocation
-Invoke skills in Claude Code as `/<skill-name>` (exposed via `.claude/skills/<skill-name>` symlinks to `.agents/skills/<skill-name>`). Run `python3 scripts/setup-scripts.py --env <claude|openai|gemini>` during `setup-application` if you switch this repository to OpenAI (`$<skill-name>`) or Gemini (`@<skill-name>`).
+Invoke skills in Claude Code as `/<skill-name>` (exposed via `.claude/skills/<skill-name>` symlinks to `.agents/skills/<skill-name>`). Run `python3 scripts/setup-scripts.py --env <claude|openai|gemini>` during `setup-application` if you switch this repository to OpenAI (`$<skill-name>`) or Gemini (`@<skill-name>`). For Claude, the same script also writes the agent's permission settings (`.claude/settings.json`) from the `## Agent Permissions` of the `Active` records in `system/external-systems.md`.
 
 ## Native Capabilities
 Optimized for Claude Code slash commands, fresh-context subagents for verification and research, and Claude Artifacts when generating client-facing decks or review drafts from repository data.
@@ -38,6 +38,7 @@ Optimized for Claude Code slash commands, fresh-context subagents for verificati
 # Every File
 - Every governed Markdown file under `system/` opens with the system YAML header defined in `formats/README.md`. Every governed Markdown file under `clients/` opens with the client YAML header. Neither header adds keys unless its format contract explicitly adds `status`.
 - The `format` key is the namespaced identifier of the contract under `formats/`, such as `system/users`, `clients/client`, or `external/<name>` (the three namespaces `system/`, `clients/`, and `external/`). The document follows that format exactly: the sections, their order, their heading levels, and vocabulary values written as Display Names.
+- A change to `system/external-systems.md` that adds a system, changes a record's `## Agent Permissions`, or changes its `## Status` runs `python3 scripts/setup-scripts.py --env <vendor>` for the vendor in `## Vendor` and commits that vendor's updated permission settings (`.claude/settings.json` for Claude) in the same change. The settings file is written only by that script.
 - Keep every file you touch in format as you go. Run `python3 scripts/check.py` before you commit and fix every error it reports.
 - `updated` and `updated_by` change in every commit that touches a governed file. `created_by` and `updated_by` always hold the human operator's email address—never a name, handle, or agent identifier.
 - A required section with nothing to say holds the single line `None`. An empty multi-record registry is the single line `None`. Never delete a section the format lists.
@@ -57,5 +58,6 @@ Optimized for Claude Code slash commands, fresh-context subagents for verificati
 - Never let personal data about anyone other than the client's primary contact in `client.md` (the client's own customers, leads, or attendees) enter this repository, a commit, a GitHub issue, or Slack. It lives only in the client's own Drive folder, under `Personal Data/` (the `google-drive` record), and a working copy in `tmp/` is deleted when the run ends.
 - Never change a client's fee except through a signed change order or a `decision-log.md` row recording the client's written agreement (`formats/clients/decision-log.md`). A verbal reduction, waiver, or credit has no effect until it is recorded.
 - Never incur or pass on a cost paid to a third party for a client without the client's written approval, recorded as a `decision-log.md` row.
+- Never send client material to an AI service that is not an `Active` record of Category `AI` in `system/external-systems.md`. An `AI` record becomes `Active` only when the operator confirms the vendor and model provider review the AI Usage Policy (`system/legal/ai-usage-policy.md`, Section 10) requires is done.
 - Never let one client folder under `clients/<slug>/` reference, copy from, or compare against another client folder.
 - Never store a client business fact in `system/`. A client slug in a user's `## Assigned Clients` is routing metadata only.

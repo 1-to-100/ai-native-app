@@ -49,6 +49,10 @@ def copy_repo(destination: Path) -> None:
         ignore=shutil.ignore_patterns(".git", "tmp", ".claude", "__pycache__", "*.pyc", ".DS_Store", "tests", "upgrades"),
         dirs_exist_ok=False,
     )
+    # The agent permission settings are committed and checked, so the copy carries them (not the skill links).
+    settings = ROOT / ".claude" / "settings.json"
+    if settings.is_file():
+        write(destination / ".claude" / "settings.json", settings.read_text(encoding="utf-8"))
 
 
 def fmt_version(format_id: str) -> int:
@@ -402,6 +406,8 @@ None
 The operator completed the shared installation.
 ## User Connection
 The user approves the connection in the agent environment.
+## Agent Permissions
+None
 ## User Setup
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
@@ -684,7 +690,7 @@ class CheckTests(unittest.TestCase):
         record = (
             "# jira\n## Display Name\nJira\n## Category\nWork Management\n## Status\nPlanned\n"
             "## Purpose\nTrack work.\n## Coordination Guidance\nNone\n## System Administration\nNone\n"
-            "## User Connection\nNone\n## User Setup\nNone\n## Owner\nNone\n"
+            "## User Connection\nNone\n## Agent Permissions\nNone\n## User Setup\nNone\n## Owner\nNone\n"
         )
         path.write_text(path.read_text(encoding="utf-8").replace("\nNone\n", "\n" + record, 1), encoding="utf-8")
         result = run_check(self.repo)
@@ -3016,6 +3022,157 @@ None
         populate(self.repo)
         self._enable_work_layer()
         self.assertIn("an Enabled work layer must name owner/number", run_check(self.repo).stdout)
+
+
+class AgentPermissionTests(unittest.TestCase):
+    """`## Agent Permissions` in system/external-systems.md and the Claude settings it builds (APP-0043)."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.repo = Path(self.temp.name) / "repo"
+        copy_repo(self.repo)
+        write(
+            self.repo / "system" / "source-backlog-reviews.md",
+            system_header("Source Backlog Reviews", "system/source-backlog-reviews") + "# Reviews\nNone\n\n# Dispositions\nNone\n",
+        )
+        subprocess.run(["git", "init"], cwd=self.repo, check=True, capture_output=True)
+        self.ext = self.repo / "system" / "external-systems.md"
+        self.settings = self.repo / ".claude" / "settings.json"
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def _setup_scripts(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["python3", str(self.repo / "scripts" / "setup-scripts.py"), *args],
+            text=True, capture_output=True, check=False,
+        )
+
+    def _record(self, slug: str) -> tuple[int, int]:
+        text = self.ext.read_text(encoding="utf-8")
+        start = text.index(f"\n# {slug}\n")
+        end = text.find("\n# ", start + 1)
+        return start, len(text) if end == -1 else end
+
+    def _edit_record(self, slug: str, old: str, new: str) -> None:
+        text = self.ext.read_text(encoding="utf-8")
+        start, end = self._record(slug)
+        record = text[start:end]
+        self.assertIn(old, record)
+        self.ext.write_text(text[:start] + record.replace(old, new, 1) + text[end:], encoding="utf-8")
+
+    def _set_permissions(self, slug: str, entries: str) -> None:
+        text = self.ext.read_text(encoding="utf-8")
+        start, end = self._record(slug)
+        record = text[start:end]
+        head, _, rest = record.partition("## Agent Permissions\n")
+        _, _, tail = rest.partition("\n\n## User Setup")
+        self.ext.write_text(text[:start] + head + "## Agent Permissions\n" + entries + "\n\n## User Setup" + tail + text[end:], encoding="utf-8")
+
+    def test_shipped_registry_and_settings_pass(self) -> None:
+        text = self.ext.read_text(encoding="utf-8")
+        self.assertIn("# claude\n## Display Name\nClaude (Anthropic)\n\n## Category\nAI\n\n## Status\nPlanned\n", text)
+        out = run_check(self.repo).stdout
+        self.assertIn(" 0 error(s)", out, out)
+        settings = json.loads(self.settings.read_text(encoding="utf-8"))
+        self.assertEqual(settings["permissions"]["allow"], [])
+
+    def test_activate_then_retire_reports_drift(self) -> None:
+        self._edit_record("gmail", "## Status\nPlanned\n", "## Status\nActive\n")
+        result = self._setup_scripts("--env", "claude")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        settings = json.loads(self.settings.read_text(encoding="utf-8"))
+        self.assertIn("mcp__Gmail__create_draft", settings["permissions"]["allow"])
+        self.assertNotIn("mcp__Gmail__send_message", settings["permissions"]["allow"])
+        self.assertNotIn("mcp__Slack__slack_read_channel", settings["permissions"]["allow"])
+        for entry in ("Bash(env)", "Bash(printenv)", "Bash(echo $WORDPRESS:*)"):
+            self.assertIn(entry, settings["permissions"]["deny"])
+        self.assertIn(" 0 error(s)", run_check(self.repo).stdout)
+        self.assertEqual(self._setup_scripts("--check").returncode, 0)
+        self._edit_record("gmail", "## Status\nActive\n", "## Status\nRetired\n")
+        out = run_check(self.repo).stdout
+        self.assertIn("allow holds 'mcp__Gmail__create_draft', which no Active record", out)
+        self.assertNotEqual(self._setup_scripts("--check").returncode, 0)
+        self._setup_scripts("--env", "claude")
+        self.assertNotIn("mcp__Gmail__create_draft", self.settings.read_text(encoding="utf-8"))
+        self.assertIn(" 0 error(s)", run_check(self.repo).stdout)
+
+    def test_active_grant_missing_from_settings_is_an_error(self) -> None:
+        self._edit_record("github", "## Status\nPlanned\n", "## Status\nActive\n")
+        out = run_check(self.repo).stdout
+        self.assertIn("allow lacks 'Bash(gh issue list:*)'", out)
+
+    def test_writer_keeps_other_allow_entries_and_deny_entries(self) -> None:
+        self.settings.write_text(json.dumps({
+            "model": "opus",
+            "permissions": {"allow": ["Bash(python3 scripts/check.py:*)", "mcp__Stale__tool"], "deny": ["Bash(rm -rf:*)"]},
+        }), encoding="utf-8")
+        self._edit_record("wordpress", "## Status\nPlanned\n", "## Status\nActive\n")
+        out = run_check(self.repo).stdout
+        self.assertIn("allow holds 'mcp__Stale__tool'", out)
+        self.assertIn("deny lacks", out)
+        self._setup_scripts()
+        settings = json.loads(self.settings.read_text(encoding="utf-8"))
+        self.assertEqual(settings["model"], "opus")
+        self.assertEqual(
+            settings["permissions"]["allow"],
+            ["Bash(python3 scripts/check.py:*)", "Bash(python3 scripts/publish-trust-center.py --dry-run:*)"],
+        )
+        self.assertEqual(settings["permissions"]["deny"][0], "Bash(rm -rf:*)")
+        self.assertIn("Read(./.env)", settings["permissions"]["deny"])
+        self.assertIn(" 0 error(s)", run_check(self.repo).stdout)
+
+    def test_missing_settings_is_an_error(self) -> None:
+        self.settings.unlink()
+        self.assertIn(".claude/settings.json: missing", run_check(self.repo).stdout)
+        self.settings.write_text("{not json", encoding="utf-8")
+        self.assertIn(".claude/settings.json: not valid JSON", run_check(self.repo).stdout)
+
+    def test_entries_are_linted(self) -> None:
+        self._set_permissions("google-calendar", "\n".join([
+            "- MCP server: Google Calendar",
+            "- Command: `printenv WORDPRESS_APP_PASSWORD`",
+            "- Command: `gh issue list | tee out`",
+            "- Command: `bash`",
+            "- Command: `op read`",
+            "- Web fetch: https://example.com/",
+            "- Shell: ls",
+        ]))
+        out = run_check(self.repo).stdout
+        self.assertIn("server and tool names are letters", out)
+        self.assertIn("can print the environment or a file is never granted", out)
+        self.assertIn("holds no shell metacharacter", out)
+        self.assertIn("a bare shell or interpreter is never granted", out)
+        self.assertIn("no command-line access to a password manager", out)
+        self.assertIn("Web fetch names one exact lowercase host", out)
+        self.assertIn("'Shell: ls' is not an entry", out)
+
+    def test_valid_entry_kinds_pass_and_map_to_claude(self) -> None:
+        self._set_permissions("google-calendar", "- MCP server: Calendar\n- Web fetch: docs.example.com\n- Web search")
+        self._edit_record("google-calendar", "## Status\nPlanned\n", "## Status\nActive\n")
+        self._setup_scripts("--env", "claude")
+        allow = json.loads(self.settings.read_text(encoding="utf-8"))["permissions"]["allow"]
+        self.assertEqual(allow, ["WebFetch(domain:docs.example.com)", "WebSearch", "mcp__Calendar"])
+        self.assertIn(" 0 error(s)", run_check(self.repo).stdout)
+
+    def test_password_manager_grants_nothing(self) -> None:
+        self._set_permissions("password-manager", "- Web search")
+        self.assertIn("the password manager grants the agent nothing", run_check(self.repo).stdout)
+
+    def test_other_vendors_are_not_built(self) -> None:
+        for vendor in ("openai", "gemini"):
+            result = self._setup_scripts("--env", vendor)
+            self.assertIn("permission settings are not built for", result.stdout)
+        agents = self.repo / "AGENTS.md"
+        agents.write_text(agents.read_text(encoding="utf-8").replace("## Vendor\nClaude\n", "## Vendor\nOpenAI\n", 1), encoding="utf-8")
+        self._edit_record("github", "## Status\nPlanned\n", "## Status\nActive\n")
+        out = run_check(self.repo).stdout
+        self.assertIn("permission settings are not built for OpenAI yet", out)
+        self.assertNotIn("allow lacks", out)
+
+    def test_ai_category_is_known(self) -> None:
+        self._edit_record("claude", "## Category\nAI\n", "## Category\nModel\n")
+        self.assertIn("'Model' is not a category", run_check(self.repo).stdout)
 
 
 class LegalDocumentTests(unittest.TestCase):

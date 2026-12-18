@@ -1,4 +1,4 @@
-# Format: system/global-context (version 5)
+# Format: system/global-context (version 6)
 
 ## Purpose
 
@@ -30,7 +30,7 @@ A bullet list of upstream, downstream, or external activities that do not belong
 The single AI environment this repository is optimized for, written as a Display Name from Vendors (`Claude`, `OpenAI`, or `Gemini`).
 
 ## Skill Invocation
-How the operator invokes skills in the chosen environment (for example, `/<skill-name>` in Claude Code, `$<skill-name>` in OpenAI Codex, `@<skill-name>` in Gemini) and how `scripts/setup-scripts.py` wires them.
+How the operator invokes skills in the chosen environment (for example, `/<skill-name>` in Claude Code, `$<skill-name>` in OpenAI Codex, `@<skill-name>` in Gemini) and how `scripts/setup-scripts.py` wires them and writes the vendor's agent permission settings.
 
 ## Native Capabilities
 How this application uses the chosen vendor's native features (such as Claude Artifacts, subagents, Codex terminal sandboxes, or Gemini Workspace integrations).
@@ -42,7 +42,7 @@ A numbered list giving the exact reading order an agent must follow before execu
 A bullet list of universal file, header, attribution, sentinel (`None`), reference, `tmp/`, and format-precedence rules that apply to every file in the repository. It distinguishes system records under `system/` from client records under `clients/<slug>/`.
 
 # Never
-A flat bullet list of systemic invariants that no agent or operator may ever violate (no deleting records, no rewriting history tables, no inventing facts, quotes, or terms, no storing secrets or payment details, a shared or client login kept only in the organization's password manager and never sent by email, Slack, or chat, personal data about anyone other than the client's primary contact kept out of the repository, commits, GitHub issues, and Slack and only in the client's own Drive folder under `Personal Data/` with `tmp/` working copies deleted when the run ends, a client's fee changed only through a signed change order or a decision row recording the client's written agreement, no third-party cost for a client incurred or passed on without the client's written approval recorded as a decision row, no cross-client comparisons, a silent client source answered with `None` and a client issue in GitHub rather than a guess, and no client business facts in `system/`).
+A flat bullet list of systemic invariants that no agent or operator may ever violate (no deleting records, no rewriting history tables, no inventing facts, quotes, or terms, no storing secrets or payment details, a shared or client login kept only in the organization's password manager and never sent by email, Slack, or chat, personal data about anyone other than the client's primary contact kept out of the repository, commits, GitHub issues, and Slack and only in the client's own Drive folder under `Personal Data/` with `tmp/` working copies deleted when the run ends, a client's fee changed only through a signed change order or a decision row recording the client's written agreement, no third-party cost for a client incurred or passed on without the client's written approval recorded as a decision row, client material sent only to an AI service that is an `Active` `AI` record in `system/external-systems.md`, no cross-client comparisons, a silent client source answered with `None` and a client issue in GitHub rather than a guess, and no client business facts in `system/`).
 ```
 
 ## Rules

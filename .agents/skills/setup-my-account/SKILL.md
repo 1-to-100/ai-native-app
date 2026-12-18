@@ -9,7 +9,7 @@ summary: Check your own account setup and fix only what is missing: connections,
 
 ## When to use
 
-Use this skill when one person sets up their own account, or at any time afterwards to check it. It covers that person's own connections and permissions in the agent environment, the per-system `## User Setup` steps their roles need, the booking links those steps produce, and the scheduled tasks that carry every recurring duty their roles own, for every role the user holds. It checks first and walks only through what is missing. Shared installation and workspace administration belong to `setup-application`.
+Use this skill when one person sets up their own account, or at any time afterwards to check it. It covers that person's own connections and permissions in the agent environment, the per-system `## User Setup` steps their roles need, the booking links those steps produce, and the scheduled tasks that carry every recurring duty their roles own, for every role the user holds. It checks first and walks only through what is missing. Shared installation and workspace administration belong to `setup-application`. The agent tool and command grants in each record's `## Agent Permissions` are repository-wide: `scripts/setup-scripts.py` writes them into the vendor's permission settings when a record goes `Active`. A grant only removes the permission prompt; it does not connect anyone's account, so each user still makes their own connections here.
 
 ## Boundaries
 
@@ -66,6 +66,7 @@ The account is fully set up at the check, with nothing written. Or every missing
 - Never write a credential, token, password, or API key anywhere, including `tmp/` and a scheduled task's prompt.
 - Never perform shared administration, edit `system/external-systems.md`, or mark a system `Active`; those belong to `setup-application`.
 - Never connect a system that is not listed in `system/external-systems.md`.
+- Never edit the vendor's permission settings (`.claude/settings.json`) to add or remove a grant; grants come only from `system/external-systems.md` through `setup-application`.
 - Never write a field of `system/users.md` other than the user's own `## Booking Links`.
 - Never record a booking link that is not a Google Calendar appointment booking page.
 - Never create a scheduled task that asks a question or edits a governed record unreviewed.

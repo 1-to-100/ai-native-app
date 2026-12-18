@@ -3116,7 +3116,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -3179,19 +3179,29 @@ Every default-stack record is still `Planned`, so no grant would be written yet.
 None
 
 ## Refined Requirement
-None
+Every record in `system/external-systems.md` gains `## Agent Permissions` after `## User Connection`: `None`, or bullets of four vendor-neutral kinds (`MCP server: <server>`, optionally `; tools: <tool>, <tool>`; ``Command: `<prefix>` ``; `Web fetch: <host>`; `Web search`). A command prefix holds no shell metacharacter, never starts with a command that prints the environment or a file, is never a bare shell or interpreter, and never starts with a password-manager CLI; the `password-manager` record's Agent Permissions is always `None`, so no grant can read a login. `python3 scripts/setup-scripts.py --env claude` writes `.claude/settings.json` (committed): `permissions.allow` keeps every entry that is not registry-owned (registry-owned is any `mcp__`, `WebFetch`, or `WebSearch` entry and any entry a record maps to) and adds the Active records' entries in Claude syntax (`mcp__<server>`, `mcp__<server>__<tool>`, `Bash(<prefix>:*)`, `WebFetch(domain:<host>)`, `WebSearch`); `permissions.deny` holds a fixed list denying `env`, `printenv`, `set`, `export`, `declare -p`/`-x`, `/proc/self/environ`, echoing a `WORDPRESS` variable, and reading `.env` files. The writer and the drift check share one implementation in `scripts/check.py`; only the vendor `AGENTS.md` names is written, `--check` only reports, OpenAI and Gemini get a plain not-built message, and the skill symlink handling is unchanged. `check.py` reports an error when the Claude settings file is missing, lacks a required grant, holds a registry-owned grant no Active record requires, or lacks a deny entry. System Categories gain `AI`; a `Planned` `# claude` record (Category `AI`, Agent Permissions `None`) ships for the model provider, which `setup-application` confirms or replaces and sets `Active` only on the operator's word that the AI Usage Policy Section 10 review is done. Root `AGENTS.md` gains the registry-change rule in `# Every File` and the AI-service rule in `# Never`, so `formats/system/global-context.md` goes to version 6 and `formats/system/external-systems.md` to version 8. Planning settled the drafted entries, which stay on `Planned` records and so grant nothing yet: read, label, and draft tools only for `gmail` (`Gmail`), `google-drive` (`Google_Drive` and `Google_Docs`), and `slack` (`Slack`), with sending, sharing, and trashing left to prompt; `python3 scripts/client-issues.py`, `gh issue view`, and `gh issue list` for `github`; only the dry run of `scripts/publish-trust-center.py` for `wordpress`; and `None` for `google-calendar`, `google-meet`, `google-docs-esignature`, `password-manager`, and `claude`. The server names are those this agent environment exposes; other environments may name them differently, so `setup-application` confirms each server name against the environment's tool names before it sets a record `Active`. `setup-my-account` notes that the grant is repository-wide and removes the prompt, not the user's own connection. No process, client format, or practice client changes, and no new skill or mode.
 
 ## Acceptance Criteria
-None
+1. Every record in `system/external-systems.md` has `## Agent Permissions` after `## User Connection`, holding `None` or entries of the four kinds, and `check.py` rejects a malformed entry, a command prefix that could print the environment or a secret, and any entry on the `password-manager` record.
+2. `python3 scripts/setup-scripts.py --env claude` writes `.claude/settings.json` with `permissions.allow` as the kept non-registry entries plus the union of the Active records' entries in Claude syntax, and `permissions.deny` holding the deny list; a Planned or Retired record contributes nothing.
+3. `check.py` reports an error when `.claude/settings.json` is missing, lacks a required grant, holds a grant from a Planned or Retired record, or lacks the deny list.
+4. Root `AGENTS.md` says a change to `system/external-systems.md` that adds a system, changes its Agent Permissions, or changes its Status runs `python3 scripts/setup-scripts.py --env <vendor>` and updates the vendor's settings in the same change.
+5. System Categories include `AI`, and `system/external-systems.md` holds a `Planned` `# claude` record of Category `AI` with Agent Permissions `None`.
+6. Root `AGENTS.md` `# Never` says client material goes only to an AI service that is an `Active` `AI` record, `formats/system/global-context.md` is version 6 and names it, and `setup-application` sets an `AI` record `Active` only on the operator's confirmation that the Section 10 review is done.
+7. `setup-scripts.py --env openai` and `--env gemini` say permission settings are not built for that vendor yet.
+8. A test sets a default-stack record `Active` with an entry, runs `setup-scripts.py --env claude`, finds the grant and the deny list in `.claude/settings.json`, sets the record `Retired` without rerunning, and sees `check.py` report the drift.
+9. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+1. Root `AGENTS.md`: version 6, a `## Skill Invocation` sentence on permission settings, the registry-change bullet in `# Every File`, and the AI-service bullet in `# Never`. 2. No process changes. 3. `formats/system/global-context.md` to version 6 with the `# Never` description naming the AI-service rule; `formats/system/external-systems.md` to version 8 with `## Agent Permissions` in the body template, its entry kinds and rules, the `AI` Category, the `claude` record in Purpose and Rules, and the Checks. 4. `system/external-systems.md` migrated to version 8 with every record's `## Agent Permissions` and the new `# claude` record; `.claude/settings.json` written by `scripts/setup-scripts.py` run with `--env claude`; no client file or practice client changes. 5. `scripts/AGENTS.md` says `setup-scripts.py` also writes the vendor permission settings. 6. `.agents/skills/setup-application/SKILL.md` steps 5 and 6 (register and activate the model provider, confirm server names, run the writer when a system goes `Active`), Writes and Never; `.agents/skills/setup-my-account/SKILL.md` (the grant is repository-wide); the setup-application row in `.agents/skills/README.md`. 7. `system/README.md` and `docs/build-any-ai-application.md` where they describe the registry and `setup-scripts.py`. 8. `scripts/check.py` (the section, the `AI` category, the entry lint, the mapping, the deny list, and the drift check), `scripts/setup-scripts.py` (the writer, `--check`, and the not-built message), `scripts/README.md`, and scripts/tests/test_check.py (the fixture section, the test copy including the settings file, and new tests).
+
+Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0043.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. Every record in `system/external-systems.md` has an `## Agent Permissions` section of vendor-neutral entries (MCP server with optional tools, command prefix, web fetch, web search) or None, and the new `AI` Category registers AI services, with a Planned `claude` record for the model provider (`formats/system/external-systems.md` version 8). `scripts/setup-scripts.py` writes `.claude/settings.json` for the vendor root `AGENTS.md` names: the union of the Active records' grants plus a fixed deny list for commands that print the environment or a WordPress secret and for .env files; OpenAI and Gemini report that settings are not built yet. `scripts/check.py` checks the entries (no shell metacharacters, environment printers, password-manager tools or bare shells; the password-manager record must be None) and reports drift between the registry and the settings. Root `AGENTS.md` (version 6, with the global-context format at 6) requires a registry change to rerun the writer in the same change and allows client material only to an Active AI record set Active after the Section 10 review. setup-application, setup-my-account, the READMEs, scripts/AGENTS.md and the build guide follow; tests in scripts/tests/test_check.py. Every record stays Planned, so the allow list is empty today. The fresh-context review found no misses; it flagged that a future record could still name an interpreter with arguments (such as python3 -c), which the entry check does not yet refuse.
 
 # APP-0044
 ## Title

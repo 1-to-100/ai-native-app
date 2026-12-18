@@ -1,7 +1,7 @@
 ---
 title: External Systems
 format: system/external-systems
-format_version: 7
+format_version: 8
 created: 2026-10-22
 created_by: springer@1to100.com
 updated: 2026-12-18
@@ -43,6 +43,9 @@ None
 ## User Connection
 None
 
+## Agent Permissions
+- MCP server: Gmail; tools: search_threads, get_thread, get_message, download_gmail_attachment, list_drafts, get_draft, create_draft, update_draft, list_labels, create_label, label_thread, unlabel_thread, label_message, unlabel_message
+
 ## User Setup
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
@@ -76,6 +79,9 @@ None
 None
 
 ## User Connection
+None
+
+## Agent Permissions
 None
 
 ## User Setup
@@ -114,6 +120,9 @@ None
 None
 
 ## User Connection
+None
+
+## Agent Permissions
 None
 
 ## User Setup
@@ -157,6 +166,10 @@ None
 ## User Connection
 None
 
+## Agent Permissions
+- MCP server: Google_Drive; tools: search_files, list_recent_files, get_file_metadata, get_file_permissions, list_file_revisions, list_shared_drives, get_shared_drive_metadata, read_file_content, download_file_content, create_file, copy_file, update_file
+- MCP server: Google_Docs; tools: read_doc, update_doc
+
 ## User Setup
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
@@ -191,6 +204,9 @@ None
 None
 
 ## User Connection
+None
+
+## Agent Permissions
 None
 
 ## User Setup
@@ -232,6 +248,9 @@ None
 ## User Connection
 None
 
+## Agent Permissions
+- MCP server: Slack; tools: slack_search_channels, slack_search_users, slack_search_public, slack_search_public_and_private, slack_list_user_channels, slack_list_channel_members, slack_read_channel, slack_read_thread, slack_read_canvas, slack_read_list, slack_read_file, slack_read_user_profile, slack_send_message_draft
+
 ## User Setup
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
@@ -269,6 +288,11 @@ None
 ## User Connection
 None
 
+## Agent Permissions
+- Command: `python3 scripts/client-issues.py`
+- Command: `gh issue view`
+- Command: `gh issue list`
+
 ## User Setup
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
@@ -303,6 +327,9 @@ None
 None
 
 ## User Connection
+None
+
+## Agent Permissions
 None
 
 ## User Setup
@@ -368,6 +395,45 @@ The Guide (registry Publish `no`), registry statuses, a product's Specification,
 - The System Administrator who publishes keeps the site address, that user name, and the Application Password in their own environment as `WORDPRESS_SITE`, `WORDPRESS_USER`, and `WORDPRESS_APP_PASSWORD`, for example in their shell profile or keychain. They are never written into this repository, a skill, a chat, or a log.
 
 ## User Connection
+None
+
+## Agent Permissions
+- Command: `python3 scripts/publish-trust-center.py --dry-run`
+
+## User Setup
+None
+
+## Owner
+None
+
+# claude
+## Display Name
+Claude (Anthropic)
+
+## Category
+AI
+
+## Status
+Planned
+
+## Purpose
+The model provider the agents in this application run on. It receives the client material an agent reads or writes while it works.
+
+## Coordination Guidance
+- Agents send client material only to an AI service that is an `Active` `AI` record in this file. This record, or the record of the provider of the vendor named in `AGENTS.md` -> `## Vendor`, is set `Active` only when the operator confirms the vendor and model provider review in `system/legal/ai-usage-policy.md` Section 10 is done.
+- The provider must not use Customer Data to train models made available to other customers or to the public (Section 8.1 of that policy).
+- No other AI service, such as a chat assistant, transcription, or writing tool, receives client material until it is recorded here as an `Active` `AI` record.
+
+## Data Mapping
+None
+
+## System Administration
+None
+
+## User Connection
+None
+
+## Agent Permissions
 None
 
 ## User Setup

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime as dt
 import functools
+import json
 import os
 import re
 import subprocess
@@ -47,6 +48,7 @@ SYSTEM_CATEGORIES = {
     "Messaging",
     "Meetings",
     "Signatures",
+    "AI",
     "Other",
 }
 EXTERNAL_STATUSES = {"Planned", "Active", "Retired"}
@@ -132,6 +134,7 @@ EXTERNAL_FIELDS = [
     "Data Mapping",
     "System Administration",
     "User Connection",
+    "Agent Permissions",
     "User Setup",
     "Owner",
 ]
@@ -1400,6 +1403,10 @@ def lint_external(body: str, users: set[str], findings: list[str], where: str, r
         owner = got["Owner"]
         if owner != "None" and owner not in users:
             findings.append(f"ERROR {where} -> # {heading} -> ## Owner: unknown user {owner!r}")
+        perm_where = f"{where} -> # {heading} -> ## Agent Permissions"
+        entries = agent_permissions(got["Agent Permissions"], findings, perm_where)
+        if entries and heading == PASSWORD_MANAGER_RECORD:
+            findings.append(f"ERROR {perm_where}: the password manager grants the agent nothing; write None")
         for row in parse_table(got["User Setup"], USER_SETUP_COLUMNS, findings, f"{where} -> # {heading} -> ## User Setup") or []:
             step, roles, check_text, fills = row
             row_where = f"{where} -> # {heading} -> ## User Setup"
@@ -1413,6 +1420,194 @@ def lint_external(body: str, users: set[str], findings: list[str], where: str, r
                         findings.append(f"ERROR {row_where}: Roles {role!r} is not an Active role")
             if fills != "—" and fills not in USER_SETUP_FILLS:
                 findings.append(f"ERROR {row_where}: Fills {fills!r} must be — or a system/users.md field ({', '.join(sorted(USER_SETUP_FILLS))})")
+
+
+# Agent permissions: the vendor-neutral `## Agent Permissions` entries of system/external-systems.md, their
+# mapping to the Claude settings syntax, the fixed deny list, and the settings drift check. scripts/setup-scripts.py
+# imports these to write the settings file, so the writer and the check share one implementation.
+PASSWORD_MANAGER_RECORD = "password-manager"
+CLAUDE_SETTINGS = Path(".claude") / "settings.json"
+PERM_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+PERM_MCP_RE = re.compile(r"^MCP server: ([^;]+?)(?:; tools: (.+))?$")
+PERM_COMMAND_RE = re.compile(r"^Command: `([^`]+)`$")
+PERM_FETCH_RE = re.compile(r"^Web fetch: (\S+)$")
+PERM_HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+PERM_SHELL_META = set(";&|$`<>(){}\\\n")
+PERM_PRINTING_COMMANDS = {
+    "env", "printenv", "set", "export", "declare", "typeset", "echo", "printf", "cat", "less", "more", "head", "tail",
+}
+PERM_PASSWORD_CLIS = {"op", "bw", "lpass", "keeper", "dcli"}
+PERM_BARE_INTERPRETERS = {"bash", "sh", "zsh", "python", "python3", "node", "eval", "exec", "sudo", "xargs"}
+CLAUDE_DENY = [
+    "Bash(env)",
+    "Bash(env:*)",
+    "Bash(printenv)",
+    "Bash(printenv:*)",
+    "Bash(set)",
+    "Bash(export)",
+    "Bash(export -p)",
+    "Bash(declare -p:*)",
+    "Bash(declare -x:*)",
+    "Bash(cat /proc/self/environ)",
+    "Bash(echo $WORDPRESS:*)",
+    "Bash(echo ${WORDPRESS:*)",
+    "Bash(printf $WORDPRESS:*)",
+    "Read(./.env)",
+    "Read(./.env.*)",
+]
+
+
+def agent_permissions(text: str, findings: list[str], where: str) -> list[tuple[str, ...]]:
+    """Parse one record's `## Agent Permissions` into (kind, ...) tuples, reporting each malformed entry."""
+    items = bullets(text, findings, where)
+    if not items:
+        return []
+    entries: list[tuple[str, ...]] = []
+    for item in items:
+        entry: tuple[str, ...] | None = None
+        if (match := PERM_MCP_RE.match(item)):
+            server = match.group(1).strip()
+            tools = [tool.strip() for tool in match.group(2).split(",")] if match.group(2) else []
+            if not PERM_NAME_RE.match(server) or not all(PERM_NAME_RE.match(tool) for tool in tools):
+                findings.append(f"ERROR {where}: {item!r}: server and tool names are letters, digits, '_', and '-'")
+            elif len(set(tools)) != len(tools):
+                findings.append(f"ERROR {where}: {item!r}: a tool is named twice")
+            else:
+                entry = ("mcp", server, *tools)
+        elif (match := PERM_COMMAND_RE.match(item)):
+            prefix = match.group(1)
+            words = prefix.split()
+            if prefix != prefix.strip() or "  " in prefix or not words:
+                findings.append(f"ERROR {where}: {item!r}: a command prefix is words separated by single spaces")
+            elif PERM_SHELL_META & set(prefix):
+                findings.append(f"ERROR {where}: {item!r}: a command prefix holds no shell metacharacter")
+            elif words[0] in PERM_PRINTING_COMMANDS:
+                findings.append(f"ERROR {where}: {item!r}: a command that can print the environment or a file is never granted")
+            elif words[0] in PERM_PASSWORD_CLIS:
+                findings.append(f"ERROR {where}: {item!r}: the agent has no command-line access to a password manager")
+            elif len(words) == 1 and words[0] in PERM_BARE_INTERPRETERS:
+                findings.append(f"ERROR {where}: {item!r}: a bare shell or interpreter is never granted")
+            else:
+                entry = ("command", prefix)
+        elif (match := PERM_FETCH_RE.match(item)):
+            if not PERM_HOST_RE.match(match.group(1)):
+                findings.append(f"ERROR {where}: {item!r}: Web fetch names one exact lowercase host")
+            else:
+                entry = ("fetch", match.group(1))
+        elif item == "Web search":
+            entry = ("search",)
+        else:
+            findings.append(
+                f"ERROR {where}: {item!r} is not an entry (MCP server: <server>[; tools: <tool>, ...], "
+                "Command: `<prefix>`, Web fetch: <host>, or Web search)"
+            )
+        if entry is not None:
+            if entry in entries:
+                findings.append(f"ERROR {where}: duplicate entry {item!r}")
+            entries.append(entry)
+    return entries
+
+
+def claude_permission(entry: tuple[str, ...]) -> list[str]:
+    """Map one vendor-neutral entry to Claude settings allow entries."""
+    kind = entry[0]
+    if kind == "mcp":
+        server, tools = entry[1], entry[2:]
+        return [f"mcp__{server}__{tool}" for tool in tools] if tools else [f"mcp__{server}"]
+    if kind == "command":
+        return [f"Bash({entry[1]}:*)"]
+    if kind == "fetch":
+        return [f"WebFetch(domain:{entry[1]})"]
+    return ["WebSearch"]
+
+
+def registry_claude_permissions(external_body: str) -> tuple[list[str], set[str]]:
+    """The allow entries the Active records require (sorted), and every entry any record maps to."""
+    required: set[str] = set()
+    named: set[str] = set()
+    for heading, subs in (records(external_body, [], "") or {}).items():
+        got = dict(subs)
+        mapped = [
+            value
+            for entry in agent_permissions(got.get("Agent Permissions", "None"), [], "")
+            for value in claude_permission(entry)
+        ]
+        if heading == PASSWORD_MANAGER_RECORD:
+            mapped = []
+        named.update(mapped)
+        if got.get("Status", "").strip() == "Active":
+            required.update(mapped)
+    return sorted(required), named
+
+
+def registry_owned(entry: str, named: set[str]) -> bool:
+    return entry in named or entry.startswith(("mcp__", "WebFetch")) or entry == "WebSearch"
+
+
+def build_claude_settings(existing: dict, external_body: str) -> dict:
+    """Return the Claude settings with the registry's allow entries and the deny list, keeping everything else."""
+    required, named = registry_claude_permissions(external_body)
+    settings = dict(existing)
+    permissions = dict(settings.get("permissions") or {})
+    allow = [entry for entry in permissions.get("allow") or [] if isinstance(entry, str)]
+    kept = [entry for entry in allow if not registry_owned(entry, named)]
+    permissions["allow"] = kept + [entry for entry in required if entry not in kept]
+    deny = [entry for entry in permissions.get("deny") or [] if isinstance(entry, str)]
+    permissions["deny"] = deny + [entry for entry in CLAUDE_DENY if entry not in deny]
+    settings["permissions"] = permissions
+    return settings
+
+
+def settings_vendor(root: Path) -> str | None:
+    path = root / "AGENTS.md"
+    if not path.is_file():
+        return None
+    match = re.search(r"^## Vendor\n+([^\n#]+)", path.read_text(encoding="utf-8"), re.M)
+    return match.group(1).strip() if match else None
+
+
+def agent_settings_findings(root: Path, external_body: str) -> list[str]:
+    """Drift between the registry's Agent Permissions and the permission settings of the vendor AGENTS.md names."""
+    vendor = settings_vendor(root)
+    findings: list[str] = []
+    if vendor in ("OpenAI", "Gemini"):
+        required, _ = registry_claude_permissions(external_body)
+        if required:
+            findings.append(
+                f"WARN  system/external-systems.md: permission settings are not built for {vendor} yet; "
+                "the Active records' Agent Permissions are not applied"
+            )
+        return findings
+    if vendor != "Claude":
+        return findings
+    where = CLAUDE_SETTINGS.as_posix()
+    fix = "run python3 scripts/setup-scripts.py --env claude"
+    path = root / CLAUDE_SETTINGS
+    if not path.is_file():
+        return [f"ERROR {where}: missing; {fix}"]
+    try:
+        settings = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, UnicodeDecodeError) as exc:
+        return [f"ERROR {where}: not valid JSON ({exc}); {fix}"]
+    permissions = settings.get("permissions") if isinstance(settings, dict) else None
+    if not isinstance(permissions, dict):
+        return [f"ERROR {where}: no permissions object; {fix}"]
+    allow = [entry for entry in permissions.get("allow") or [] if isinstance(entry, str)]
+    deny = [entry for entry in permissions.get("deny") or [] if isinstance(entry, str)]
+    required, named = registry_claude_permissions(external_body)
+    for entry in required:
+        if entry not in allow:
+            findings.append(f"ERROR {where}: allow lacks {entry!r}, which an Active record in system/external-systems.md grants; {fix}")
+    for entry in allow:
+        if registry_owned(entry, named) and entry not in required:
+            findings.append(
+                f"ERROR {where}: allow holds {entry!r}, which no Active record in system/external-systems.md grants "
+                f"(a Planned or Retired record's, or none); {fix}"
+            )
+    missing = [entry for entry in CLAUDE_DENY if entry not in deny]
+    if missing:
+        findings.append(f"ERROR {where}: deny lacks {', '.join(repr(entry) for entry in missing)}; {fix}")
+    return findings
 
 
 def booking_link_roles(external_body: str) -> tuple[bool, set[str]]:
@@ -2163,6 +2358,8 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
     user_status = lint_users(bodies.get("users.md", "None"), role_status, findings, "system/users.md")
     lint_external(bodies.get("external-systems.md", "None"), set(user_status), findings, "system/external-systems.md", role_status)
     check_booking_links(bodies.get("users.md", "None"), bodies.get("external-systems.md", "None"), findings, "system/users.md")
+    if "external-systems.md" in bodies:
+        findings.extend(agent_settings_findings(ROOT, bodies["external-systems.md"]))
     lint_backlog(bodies.get("application-backlog.md", "None"), findings, "system/application-backlog.md", user_status)
     if "proactive-runs.md" in bodies:
         lint_proactive_runs(bodies["proactive-runs.md"], findings, "system/proactive-runs.md")

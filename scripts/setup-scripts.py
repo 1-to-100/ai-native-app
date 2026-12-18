@@ -7,15 +7,25 @@ Usage:
   python3 scripts/setup-scripts.py --check                # report only; exit 1 on any problem
 
 The source of truth for skills is `.agents/skills/<name>/SKILL.md`.
-This script never edits a skill or a governed document; it only manages
-vendor discovery symlinks (`.claude/skills/`, `.gemini/skills/`, `GEMINI.md`).
+This script never edits a skill or a governed document; it manages vendor
+discovery symlinks (`.claude/skills/`, `.gemini/skills/`, `GEMINI.md`) and,
+for the vendor `AGENTS.md` -> `## Vendor` names, the agent permission settings
+built from the `## Agent Permissions` of the Active records in
+`system/external-systems.md` (for Claude, `.claude/settings.json`: the
+registry's allow entries, any other allow entries kept, and a fixed deny list
+for commands that print the environment or a secret). `--check` reports drift
+without writing. Permission settings are not built for OpenAI or Gemini yet.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check as registry  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS_SRC = ROOT / ".agents" / "skills"
@@ -121,6 +131,51 @@ def sync_symlink_dir(target_dir: Path, names: list[str], prefix: str, check: boo
     return lines, problems
 
 
+def sync_permission_settings(vendor: str, detected_vendor: str | None, check: bool) -> list[str]:
+    """Write or verify the agent permission settings of the vendor AGENTS.md names, from the registry."""
+    print(f"\nAgent permission settings ({VENDOR_MAP[vendor]}):")
+    if vendor in ("openai", "gemini"):
+        print(f"  not built  permission settings are not built for {VENDOR_MAP[vendor]} yet; "
+              "grant each Active system's Agent Permissions in that environment by hand")
+        return []
+    if detected_vendor != vendor:
+        print(f"  skipped  AGENTS.md names {VENDOR_MAP.get(detected_vendor or '', 'no vendor')}, "
+              f"so no {VENDOR_MAP[vendor]} settings are written")
+        return []
+    registry.configure(ROOT)
+    external = ROOT / "system" / "external-systems.md"
+    if not external.is_file():
+        return [f"{rel(external)} is missing, so permission settings cannot be built"]
+    match = registry.FRONT_MATTER_RE.match(external.read_text(encoding="utf-8"))
+    if not match:
+        return [f"{rel(external)}: missing YAML front matter"]
+    body = match.group(2)
+    settings_path = ROOT / registry.CLAUDE_SETTINGS
+    if check:
+        problems = [finding[len("ERROR "):] for finding in registry.agent_settings_findings(ROOT, body) if finding.startswith("ERROR")]
+        if not problems:
+            print(f"  ok       {rel(settings_path)} matches system/external-systems.md")
+        return problems
+    existing: dict = {}
+    if settings_path.is_file():
+        try:
+            existing = json.loads(settings_path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            return [f"{rel(settings_path)} is not valid JSON ({exc}); fix or remove it, then rerun"]
+        if not isinstance(existing, dict):
+            return [f"{rel(settings_path)} is not a JSON object; fix or remove it, then rerun"]
+    settings = registry.build_claude_settings(existing, body)
+    text = json.dumps(settings, indent=2) + "\n"
+    allow = settings["permissions"]["allow"]
+    if settings_path.is_file() and settings_path.read_text(encoding="utf-8") == text:
+        print(f"  ok       {rel(settings_path)} ({len(allow)} allow, {len(settings['permissions']['deny'])} deny)")
+    else:
+        settings_path.parent.mkdir(parents=True, exist_ok=True)
+        settings_path.write_text(text, encoding="utf-8")
+        print(f"  wrote    {rel(settings_path)} ({len(allow)} allow, {len(settings['permissions']['deny'])} deny)")
+    return []
+
+
 def main(argv: list[str]) -> int:
     check = False
     env_override: str | None = None
@@ -173,6 +228,8 @@ def main(argv: list[str]) -> int:
             lines.append("  linked   GEMINI.md  ->  AGENTS.md")
         print("\n".join(lines))
         problems += more
+
+    problems += sync_permission_settings(vendor, detected_vendor, check)
 
     if problems:
         print("\nProblems:")
