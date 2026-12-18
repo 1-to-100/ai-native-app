@@ -49,7 +49,7 @@ Every process section conforms to [`formats/system/process.md`](../formats/syste
 
 A process is a series of stages, and every stage is owned.
 
-- **Role-owned stages.** `#### Owner` lists one or more role slugs from `system/user-roles.md`. The first role owns the stage: users whose primary role it is are the default assignees, and `find-next-steps` offers the stage to them first. Every later role is a backup, offered second. The owning role coordinates its backups outside the system.
+- **Role-owned stages.** `#### Owner` lists one or more role slugs from `system/user-roles.md`. The first role owns the stage: users who hold it (anywhere in their `## Roles` in `system/users.md`) are the default assignees, and `find-next-steps` offers the stage to them first; the order of a user's roles never decides who owns a stage. Every later role is a backup, offered second. The owning role coordinates its backups outside the system.
 - **Automation-owned stages.** `#### Owner` is `Automation: On-Demand`, `Automation: Recurring (<schedule>)`, or `Automation: On Trigger (<trigger>)`. An Automation is a standardized, agent-executable approach to the stage. It needs no human interaction and the agent runs it independently: on request for On-Demand, or on the written schedule for Recurring, which the agent environment runs as a scheduled task that each user whose role supervises the process creates through `setup-my-account`. A scheduled run never asks a question: where its skill would ask, it skips that client and says why in its proposed change. An Automation stage always names a stage skill.
 - **Supervisor Role.** Every process names one role responsible for checking that the process is executed properly. The supervisor checks; the stage owners do the work.
 

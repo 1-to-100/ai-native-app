@@ -116,7 +116,8 @@ RESERVED = [
     "system/README.md",
     "system/AGENTS.md",
 ]
-USER_FIELDS = ["Name", "Primary Role", "Assigned Clients", "Booking Links", "Status", "Notes"]
+USER_FIELDS = ["Name", "Roles", "Assigned Clients", "Booking Links", "Status", "Notes"]
+TEAM_COLUMNS = ["Role", "User"]
 BOOKING_LENGTHS = ["15", "30", "60"]
 BOOKING_URL_RE = re.compile(r"^https://(?:calendar\.app\.google/[A-Za-z0-9_-]+|calendar\.google\.com/calendar/appointments/\S+)$")
 USER_SETUP_COLUMNS = ["Step", "Roles", "Check", "Fills"]
@@ -383,6 +384,11 @@ def bullets(text: str, findings: list[str], where: str) -> list[str] | None:
             return None
         values.append(line[2:].strip())
     return values
+
+
+def user_roles(text: str) -> list[str]:
+    """The role slugs of a user's `## Roles`, in priority order (the first is the primary role)."""
+    return [line.strip()[2:].strip() for line in text.splitlines() if line.strip().startswith("- ")]
 
 
 def has_secret(text: str) -> bool:
@@ -1345,11 +1351,17 @@ def lint_users(body: str, role_status: dict[str, str], findings: list[str], wher
         if got["Status"] not in USER_STATUSES:
             findings.append(f"ERROR {where} -> # {heading} -> ## Status: {got['Status']!r} is not a user status")
         statuses[heading] = got["Status"]
-        role = got["Primary Role"]
-        if role not in role_status:
-            findings.append(f"ERROR {where} -> # {heading} -> ## Primary Role: unknown role {role!r}")
-        elif got["Status"] == "Active" and role_status[role] != "Active":
-            findings.append(f"ERROR {where} -> # {heading}: an Active user requires an Active primary role")
+        roles_where = f"{where} -> # {heading} -> ## Roles"
+        roles = bullets(got["Roles"], findings, roles_where)
+        if roles is not None and not roles:
+            findings.append(f"ERROR {roles_where}: at least one role is required, the primary role first")
+        if roles and len(set(roles)) != len(roles):
+            findings.append(f"ERROR {roles_where}: a role is listed more than once")
+        for role in roles or []:
+            if role not in role_status:
+                findings.append(f"ERROR {roles_where}: unknown role {role!r}")
+            elif got["Status"] == "Active" and role_status[role] != "Active":
+                findings.append(f"ERROR {roles_where}: an Active user holds only Active roles, but {role!r} is {role_status[role]}")
         booking_links(got["Booking Links"], findings, f"{where} -> # {heading} -> ## Booking Links")
         clients = bullets(got["Assigned Clients"], findings, f"{where} -> # {heading} -> ## Assigned Clients") or []
         if len(set(clients)) != len(clients):
@@ -1420,13 +1432,13 @@ def booking_link_roles(external_body: str) -> tuple[bool, set[str]]:
 
 
 def check_booking_links(users_body: str, external_body: str, findings: list[str], where: str) -> None:
-    """WARN for each None booking link of an Active user whose role is due for the booking-page step."""
+    """WARN for each None booking link of an Active user holding a role due for the booking-page step."""
     all_roles, roles_due = booking_link_roles(external_body)
     for heading, subs in (records(users_body, [], "") or {}).items():
         got = dict(subs)
         if got.get("Status", "").strip() != "Active":
             continue
-        if not all_roles and got.get("Primary Role", "").strip() not in roles_due:
+        if not all_roles and not set(user_roles(got.get("Roles", ""))) & roles_due:
             continue
         links = booking_links(got.get("Booking Links", ""), [], "")
         missing = [length for length, value in links.items() if value == "None"]
@@ -2183,7 +2195,7 @@ def validate_client_body(body: str, where: str, findings: list[str]) -> str:
         if not value.strip():
             findings.append(f"ERROR {where} -> # {heading}: section cannot be empty (use None if unknown)")
     general = parse_sections(sec_map.get("General Information", ""), 2)
-    expected_general = ["Name", "Organization", "Website", "Time Zone", "Engagement Started", "Contact", "Owner Role", "Engagement Status", "Account Type"]
+    expected_general = ["Name", "Organization", "Website", "Time Zone", "Engagement Started", "Contact", "Owner Role", "Team", "Engagement Status", "Account Type"]
     if [heading for heading, _ in general] != expected_general:
         findings.append(f"ERROR {where} -> # General Information: ## sections must be {expected_general}")
     general_map = dict(general)
@@ -2328,19 +2340,64 @@ def validate_engagement(body: str, where: str, decisions: set[int], findings: li
             findings.append(f"ERROR {where} -> # Exit: must not contain an amount, card, or bank number")
 
 
-def account_owners(slug: str, owner_role: str) -> list[str]:
-    """Active users assigned to this client whose Primary Role is the Owner Role. Reads only this slug."""
+def assigned_users(slug: str) -> dict[str, tuple[str, list[str]]]:
+    """Users whose Assigned Clients name this client: email -> (Status, Roles). Reads only this slug."""
     body = read_system_body("users.md")
-    owners: list[str] = []
+    found: dict[str, tuple[str, list[str]]] = {}
     for email, subs in (records(body, [], "") or {}).items() if body is not None else []:
         fields = dict(subs)
         clients = [line.strip()[2:].strip() for line in fields.get("Assigned Clients", "").splitlines() if line.strip().startswith("- ")]
-        if fields.get("Status", "").strip() == "Active" and fields.get("Primary Role", "").strip() == owner_role and slug in clients:
-            owners.append(email)
-    return sorted(owners)
+        if slug in clients:
+            found[email] = (fields.get("Status", "").strip(), user_roles(fields.get("Roles", "")))
+    return found
 
 
-def check_account_owner(slug: str, owner_role: str, where: str, findings: list[str]) -> None:
+def all_user_headings() -> set[str]:
+    body = read_system_body("users.md")
+    return set(records(body, [], "") or {}) if body is not None else set()
+
+
+def team_rows(team: str, slug: str, where: str, findings: list[str]) -> dict[str, str]:
+    """Validate client.md ## Team and return role -> user. Reads only this client's slug in users' Assigned Clients."""
+    team_where = f"{where} -> ## Team"
+    rows = parse_table(team, TEAM_COLUMNS, findings, team_where)
+    if rows is None:
+        return {}
+    if rows and slug.startswith(PRACTICE_PREFIX):
+        findings.append(f"ERROR {team_where}: a practice client's Team is always None")
+        return {}
+    statuses = role_statuses()
+    assigned = assigned_users(slug)
+    known = all_user_headings()
+    team: dict[str, str] = {}
+    for role, user in rows:
+        if role in team:
+            findings.append(f"ERROR {team_where}: role {role!r} has more than one row")
+            continue
+        team[role] = user
+        if role not in statuses:
+            findings.append(f"ERROR {team_where}: {role!r} is not a role in system/user-roles.md")
+        elif statuses[role] != "Active":
+            findings.append(f"ERROR {team_where}: {role!r} is not an Active role")
+        if user not in known:
+            findings.append(f"ERROR {team_where}: {user!r} is not a user heading in system/users.md")
+            continue
+        status, roles = assigned.get(user, ("", []))
+        if user not in assigned:
+            findings.append(f"ERROR {team_where}: {user!r} is not assigned to client {slug!r} in system/users.md")
+        elif status != "Active":
+            findings.append(f"ERROR {team_where}: {user!r} is not an Active user")
+        elif role not in roles:
+            findings.append(f"ERROR {team_where}: {user!r} does not hold the role {role!r}")
+    return team
+
+
+def account_owners(slug: str, owner_role: str) -> list[str]:
+    """Active users assigned to this client who hold the Owner Role in any position. Reads only this slug."""
+    return sorted(email for email, (status, roles) in assigned_users(slug).items() if status == "Active" and owner_role in roles)
+
+
+def check_account_owner(slug: str, owner_role: str, where: str, findings: list[str], team: dict[str, str] | None = None) -> None:
     if not owner_role:
         return
     status = role_statuses().get(owner_role)
@@ -2350,11 +2407,16 @@ def check_account_owner(slug: str, owner_role: str, where: str, findings: list[s
     if status != "Active":
         findings.append(f"ERROR {where} -> ## Owner Role: {owner_role!r} is not an Active role")
         return
+    if team and owner_role in team:
+        return  # the Team row names the account owner; team_rows() validated it
     owners = account_owners(slug, owner_role)
     if len(owners) > 1:
-        findings.append(f"ERROR {where} -> ## Owner Role: client {slug!r} has {len(owners)} account owners with role {owner_role!r}: {', '.join(owners)}")
+        findings.append(
+            f"ERROR {where} -> ## Owner Role: client {slug!r} has {len(owners)} account owners with role {owner_role!r}: "
+            f"{', '.join(owners)}; name one in ## Team"
+        )
     elif not owners and not slug.startswith(PRACTICE_PREFIX):  # a practice client is never assigned, so it has no owner
-        findings.append(f"WARN  {where} -> ## Owner Role: client {slug!r} has no Active user with primary role {owner_role!r} assigned, so no account owner")
+        findings.append(f"WARN  {where} -> ## Owner Role: client {slug!r} has no Active user holding role {owner_role!r} assigned, so no account owner")
 
 
 def validate_process_runs(body: str, findings: list[str], where: str, user_emails: set[str] | None) -> None:
@@ -2496,7 +2558,9 @@ def lint_client_folder(
         bodies[filename] = body
     if "client.md" in bodies:
         owner_role = validate_client_body(bodies["client.md"], rel(folder / "client.md"), findings)
-        check_account_owner(slug, owner_role, rel(folder / "client.md"), findings)
+        general = dict(parse_sections(dict(parse_sections(bodies["client.md"], 1)).get("General Information", ""), 2))
+        team = team_rows(general["Team"], slug, rel(folder / "client.md"), findings) if "Team" in general else {}
+        check_account_owner(slug, owner_role, rel(folder / "client.md"), findings, team)
         validate_engagement(bodies["client.md"], rel(folder / "client.md"), decision_numbers(bodies.get("decision-log.md")), findings)
     if "process-runs.md" in bodies:
         validate_process_runs(bodies["process-runs.md"], findings, rel(folder / "process-runs.md"), user_emails)

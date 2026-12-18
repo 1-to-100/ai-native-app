@@ -1,4 +1,4 @@
-# Format: system/external-systems (version 6)
+# Format: system/external-systems (version 7)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The list of external systems this application coordinates with, such as a work t
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 6`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 7`. No `client` key.
 
 ## Body
 
@@ -55,7 +55,7 @@ The service-specific and role-specific steps each user completes in this system 
 | --- | --- | --- | --- |
 | What the user does, in one sentence. | `All`, or comma-separated `Active` role slugs from `system/user-roles.md`. | How the user or agent sees the step is done. | The `##` field of `system/users.md` the step's result fills, or `—`. |
 
-`setup-my-account` walks a user through every step whose Roles include their primary role. Never include a secret value.
+`setup-my-account` walks a user through every step whose Roles include any role they hold, each step once. Never include a secret value.
 
 ## Owner
 The email heading of a user in `system/users.md` who owns the shared setup, or `None`.
@@ -101,7 +101,7 @@ System Statuses:
 
 ## Checks
 
-- System header with `format: system/external-systems` and `format_version: 6`.
+- System header with `format: system/external-systems` and `format_version: 7`.
 - The body is `None`, or every `#` heading is a unique lowercase kebab-case slug and contains `## Display Name`, `## Category`, `## Status`, `## Purpose`, `## Coordination Guidance`, `## Data Mapping`, `## System Administration`, `## User Connection`, `## User Setup`, and `## Owner` in that order.
 - `## Display Name` and `## Purpose` are not `None`. `## Category` and `## Status` match their vocabularies.
 - `## Owner` is `None` or an email heading in `system/users.md`.

@@ -1,7 +1,7 @@
 ---
 title: Practice Internal Work (fictional)
 format: clients/client
-format_version: 10
+format_version: 11
 client: practice-internal-work
 created: 2026-12-18
 created_by: springer@1to100.com
@@ -31,6 +31,9 @@ America/Los_Angeles
 
 ## Owner Role
 customer-success-manager
+
+## Team
+None
 
 ## Engagement Status
 Active

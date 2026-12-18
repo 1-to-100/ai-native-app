@@ -1,4 +1,4 @@
-# Format: system/process (version 9)
+# Format: system/process (version 10)
 
 ## Purpose
 
@@ -88,7 +88,7 @@ Required for a Management process, otherwise omitted. Two bullets: `- Recipient:
 
 - A lifecycle stage file holds one or more processes. A process name is unique across all of `process/` and is referenced by its exact heading text in `system/user-roles.md` (`## Processes`), `system/question-journal.md` (`Process`), and `clients/<slug>/process-runs.md` (`Process`).
 - Every stage is governed by its process section and sized so a fresh-context agent can run it from its `Entry Criteria` to its `Graduation Criteria` and stop.
-- The first role under `#### Owner` owns the stage. Users whose `## Primary Role` is that role are the default assignees, and `find-next-steps` offers the stage to them first. Later roles are backups and are offered second. The owning role coordinates backups outside the system.
+- The first role under `#### Owner` owns the stage. Users who hold that role (anywhere in their `## Roles`) are the default assignees, and `find-next-steps` offers the stage to them first; the order of a user's roles never decides who owns a stage. Later roles are backups and are offered second. The owning role coordinates backups outside the system.
 - `## Supervisor Role` names the one role that checks the process is executed properly. It may also own stages.
 - An Automation stage is executed by an agent independently. `On-Demand` runs when a person or a preceding stage calls for it. `Recurring` runs on the schedule written in the parentheses, carried by the agent environment's scheduled task; the repository records the schedule and does not run it. `On Trigger` runs when the event written in the parentheses occurs, such as a new transcript, a new file in a client folder, or a date in a plan, carried by the agent environment; the repository records the trigger and does not run it. A Recurring or On Trigger run proposes its result for a person to review and logs itself in `system/proactive-runs.md`; it never edits a governed record unreviewed. A Recurring or On Trigger run never asks a question: where its skill would ask, it skips that client and says why in its proposed change (the pull request description, naming the client by slug only), never in `system/`. A run that skipped every client logs `Skipped` in `system/proactive-runs.md`, in a proposed change of its own whose description gives the reasons. A Management process that needs the operator is scheduled only as a reminder to run its Process Skill. An Automation stage cannot be `Manual (Gap)`.
 - A process never copies the full field list of a format or the internal step list of a skill. It names the format or skill and states the business intent.

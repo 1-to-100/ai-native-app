@@ -1,21 +1,21 @@
 ---
 name: find-next-steps
-description: Find the in-flight process steps across a user's assigned clients that match the user's role, let the user take them on, and walk each one to its graduation criteria.
+description: Find the in-flight process steps across a user's assigned clients that match any role the user holds, let the user take them on, and walk each one to its graduation criteria.
 roles: system-administrator, sales, customer-success-manager
-summary: Find the in-flight process steps that match a user's role, let them take steps on, and walk each to its graduation criteria.
+summary: Find the in-flight process steps that match a user's roles, let them take steps on, and walk each to its graduation criteria.
 ---
 
 # find-next-steps
 
 ## When to use
 
-Use this skill when a person asks what they should work on next. It reads the user's primary role and assigned clients, scans each assigned client's `process-runs.md` for in-flight process runs whose current stage that role owns or backs up, lets the user choose, records them as responsible, and then executes each chosen stage. Use `report-client-status` to see one client's whole picture without taking anything on, and `review-open-issues` to resolve a client's open issues.
+Use this skill when a person asks what they should work on next. It reads the roles the user holds and their assigned clients, scans each assigned client's `process-runs.md` for in-flight process runs whose current stage one of those roles owns or backs up, lets the user choose, records them as responsible, and then executes each chosen stage. Use `report-client-status` to see one client's whole picture without taking anything on, and `review-open-issues` to resolve a client's open issues.
 
 ## Boundaries
 
-- **Entry.** The user is an `Active` record in `system/users.md` with an `Active` primary role. At least one lifecycle stage file exists in `process/`, or the skill stops with nothing to offer.
+- **Entry.** The user is an `Active` record in `system/users.md` whose `## Roles` are `Active`. At least one lifecycle stage file exists in `process/`, or the skill stops with nothing to offer.
 - **Graduation.** Every step the user took on has been executed to its stage's graduation criteria or handed back with a status note, each touched `process-runs.md` reflects the result, and `python3 scripts/check.py <slug>` passes for every client written.
-- **Nothing matches.** No in-flight row across the user's assigned clients sits on a stage that the user's role owns or backs up, and none is already assigned to the user. Report that, mention how many open client issues each assigned client has and any ask `client-issues.py remind` flags, and stop.
+- **Nothing matches.** No in-flight row across the user's assigned clients sits on a stage that a role the user holds owns or backs up, and none is already assigned to the user. Report that, mention how many open client issues each assigned client has and any ask `client-issues.py remind` flags, and stop.
 - **Work layer disabled.** `system/work-layer.md` is `Disabled`. Stop and point the operator to `setup-application`; client work needs client issues in GitHub. This does not apply when the user named a practice client, whose issues are local.
 - **No assigned clients.** The user's `## Assigned Clients` is `None`. Stop and say the user has no client access, unless the user named a practice client.
 - **Unknown user.** The email is not in `system/users.md`. Stop and point the operator to `setup-user`.
@@ -40,14 +40,15 @@ Use this skill when a person asks what they should work on next. It reads the us
 
 ## Procedure
 
-1. **Resolve the user.** Confirm the email is an `Active` record in `system/users.md`. Note the `## Primary Role` and the `## Assigned Clients`. Stop on the Unknown user, Work layer disabled, or No assigned clients boundary; the last two do not apply when the user named a practice client (`practice-*`).
+1. **Resolve the user.** Confirm the email is an `Active` record in `system/users.md`. Note the roles in `## Roles`, in their order (the first is the primary role), and the `## Assigned Clients`. Stop on the Unknown user, Work layer disabled, or No assigned clients boundary; the last two do not apply when the user named a practice client (`practice-*`).
 2. **Scan the assigned clients.** A practice client (`clients/practice-*/`, used by `train-me practice`) is never assigned and never scanned; it is worked on only when the user names its slug, and then it is scanned alone. For each slug in `## Assigned Clients` (or the one practice slug the user named), read `clients/<slug>/process-runs.md` `# In Flight`, and run `python3 scripts/client-issues.py remind --client <slug>`. Read the client's `## Engagement Status` and `# Pause` in `client.md`. While the client is `Paused`, skip each In Flight row whose process is not listed under `## Continuing Processes`; its open client issues continue. From the pause's `## Resumes` date, offer the client's account owner the decision through `update-client-engagement` in `resume` mode: resume, extend, or exit. For each remaining row, open the cited process in `process/` and its current stage's `#### Owner`. Classify the row as:
    - **Mine** when `Responsible` is this user's email.
-   - **Owner match** when `Responsible` is a role slug and the user's primary role is the first role under `#### Owner`.
-   - **Backup match** when the user's primary role is a later role under `#### Owner`.
+   - **Owner match** when `Responsible` is a role slug and the user holds the first role under `#### Owner`.
+   - **Backup match** when the user holds a later role under `#### Owner` (and not the first).
+   Note which of the user's roles matched. The order of the user's roles never decides who owns a stage; it only orders the list.
    - **Automation** when the stage is Automation-owned.
    - Otherwise skip it.
-3. **Present the list.** Show Mine first, then Owner matches, then Backup matches, each with the client slug, the process, the stage, the `Status Notes`, and the stage's `#### Entry Criteria` in one line. List Automation rows separately as information. List each client ask that `remind` flags for its one reminder or as due, with the client slug and issue number, and offer to take it to `review-open-issues` for that client. Ask which steps the user takes on and in what order. Stop and wait for the answer. If the list is empty, stop on the Nothing matches boundary.
+3. **Present the list.** Show Mine first, then Owner matches, then Backup matches. Within Owner and Backup matches, list the rows matched by the primary role first, then by the user's other roles in their order. Give each row the client slug, the process, the stage, the matched role, the `Status Notes`, and the stage's `#### Entry Criteria` in one line. List Automation rows separately as information. List each client ask that `remind` flags for its one reminder or as due, with the client slug and issue number, and offer to take it to `review-open-issues` for that client. Ask which steps the user takes on and in what order. Stop and wait for the answer. If the list is empty, stop on the Nothing matches boundary.
 4. **Take each chosen step on.** Set the row's `Responsible` to the user's email and `Updated` to today. Set the file header's `updated` and `updated_by`. Run `python3 scripts/check.py <slug>`.
 5. **Execute the stage.** Confirm the `#### Entry Criteria` hold from the client folder; if not, say what is missing and hand the step back with a status note. Otherwise invoke the stage's `#### Stage Skill` for this client. When the stage is `Manual (Gap)`, walk the `#### Description` with the user, reading `decision-log.md` before asking a question the log may already answer, and do the work under `AGENTS.md` and the governing formats.
 6. **Graduate or branch.** When the `#### Graduation Criteria` are met, either advance the row to the next `Stage N: <Name>` with `Responsible` reset to that stage's owning role slug (or `Automation`), or, when a terminal path in `#### Branching and Terminal Paths` was reached, move the row to `# Completed` with today's date, the path name as `Outcome`, and the final note. When a branch returns the run to an earlier stage, set `Stage` to that stage and `Responsible` to its owning role. Update `Updated`, `Status Notes`, and the header. Run `python3 scripts/check.py <slug>`.
@@ -61,11 +62,11 @@ Use this skill when a person asks what they should work on next. It reads the us
 
 ## Stops when
 
-The user has no assigned clients, is unknown, or nothing matches their role; or every chosen step has been executed to its graduation criteria or handed back with a status note, the temporary report is written, and `python3 scripts/check.py` passes with zero errors.
+The user has no assigned clients, is unknown, or nothing matches their roles; or every chosen step has been executed to its graduation criteria or handed back with a status note, the temporary report is written, and `python3 scripts/check.py` passes with zero errors.
 
 ## Never
 
-- Never guess the user, the role, or which step to take on.
+- Never guess the user, a role, or which step to take on.
 - Never read or recite a client the user is not assigned, and never compare clients. The one exception is a practice client the user names, which is fictional.
 - Never offer an Automation-owned stage to a person.
 - Never advance a row past a stage whose graduation criteria are not met.

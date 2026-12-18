@@ -1,6 +1,6 @@
 ---
 name: setup-my-account
-description: Check and complete one user's own account setup, any time it is run: connect each external system, complete the User Setup steps their role needs (recording Google Calendar booking links), and schedule every recurring duty their role owns. Fixes only what is missing.
+description: Check and complete one user's own account setup, any time it is run: connect each external system, complete the User Setup steps their roles need (recording Google Calendar booking links), and schedule every recurring duty their roles own. Fixes only what is missing.
 roles: system-administrator, sales, customer-success-manager
 summary: Check your own account setup and fix only what is missing: connections, per-system setup steps, booking links, and scheduled recurring duties.
 ---
@@ -9,7 +9,7 @@ summary: Check your own account setup and fix only what is missing: connections,
 
 ## When to use
 
-Use this skill when one person sets up their own account, or at any time afterwards to check it. It covers that person's own connections and permissions in the agent environment, the per-system `## User Setup` steps their role needs, the booking links those steps produce, and the scheduled tasks that carry every recurring duty their role owns. It checks first and walks only through what is missing. Shared installation and workspace administration belong to `setup-application`.
+Use this skill when one person sets up their own account, or at any time afterwards to check it. It covers that person's own connections and permissions in the agent environment, the per-system `## User Setup` steps their roles need, the booking links those steps produce, and the scheduled tasks that carry every recurring duty their roles own, for every role the user holds. It checks first and walks only through what is missing. Shared installation and workspace administration belong to `setup-application`.
 
 ## Boundaries
 
@@ -37,11 +37,11 @@ Use this skill when one person sets up their own account, or at any time afterwa
 
 ## Procedure
 
-1. **Confirm the user.** The email must be an `Active` heading in `system/users.md`. Note the `## Primary Role`, `## Assigned Clients`, and `## Booking Links`.
+1. **Confirm the user.** The email must be an `Active` heading in `system/users.md`. Note every role in `## Roles` (the first is the primary role), `## Assigned Clients`, and `## Booking Links`.
 2. **Build the required list.** From the repository, list what this user owes:
    - **Connections.** Every `Active` system's `## User Connection`. `Planned` systems are listed as blocked; `Retired` systems are left out.
-   - **User Setup steps.** Every row of `## User Setup` in an `Active` system whose `Roles` is `All` or names the user's primary role, with the field it `Fills`.
-   - **Scheduled tasks.** Every `Automation: Recurring (<schedule>)` stage in a process whose `## Supervisor Role` is the user's primary role, run on its written schedule over the user's assigned clients; and every Management process in `process/management.md` with a stage owned by the user's primary role, as a reminder at its `## Default Cadence` to run its Process Skill, or the Stage Skill of its first stage when it names no `## Process Skill`. A process whose `## Default Cadence` is `On Demand`, and an `Automation: On-Demand` or `Automation: On Trigger` stage, is never scheduled. The default time is 09:00 in the user's time zone: Daily on business days, Weekly on Monday, and Monthly, Quarterly, and Annually on the first business day of the period. Each task is named `<repository folder>: <Process Name> — <Stage Name>` for a Recurring stage, or `<repository folder>: <Process Name> — reminder` for a Management process.
+   - **User Setup steps.** Every row of `## User Setup` in an `Active` system whose `Roles` is `All` or names any role the user holds, with the field it `Fills`. A step is listed once however many of the user's roles it names.
+   - **Scheduled tasks.** Every `Automation: Recurring (<schedule>)` stage in a process whose `## Supervisor Role` is a role the user holds, run on its written schedule over the user's assigned clients; and every Management process in `process/management.md` with a stage owned by a role the user holds, as a reminder at its `## Default Cadence` to run its Process Skill, or the Stage Skill of its first stage when it names no `## Process Skill`. A process whose `## Default Cadence` is `On Demand`, and an `Automation: On-Demand` or `Automation: On Trigger` stage, is never scheduled. The default time is 09:00 in the user's time zone: Daily on business days, Weekly on Monday, and Monthly, Quarterly, and Annually on the first business day of the period. Each task is named `<repository folder>: <Process Name> — <Stage Name>` for a Recurring stage, or `<repository folder>: <Process Name> — reminder` for a Management process. Each task is required once, however many of the user's roles call for it; list the primary role's items first.
 3. **Check first.** For each connection and step, check it with the user (the step's `Check` column), and check that each field it fills is not `None`. List the user's live scheduled tasks and match them by name against the required tasks. Mark each item `done` or `missing`. When nothing is missing, say in one line that the account is fully set up, and stop.
 4. **Walk only what is missing.** One item at a time:
    - **Connection.** Follow `## User Connection` with the user. If the user pastes a token, password, or key, do not write it down; tell them to keep it in the agent environment's own credential store.

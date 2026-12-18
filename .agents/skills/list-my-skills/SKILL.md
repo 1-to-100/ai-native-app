@@ -1,15 +1,15 @@
 ---
 name: list-my-skills
-description: Show a user the skills their role can use, by stage group, then role group, then shared, and by process within each, with each process's Process Skill marked as the place to start. Read-only.
+description: Show a user the skills their roles can use, primary role first, by stage group, then role group, then shared, and by process within each, with each process's Process Skill marked as the place to start. Read-only.
 roles: system-administrator, sales, customer-success-manager
-summary: Show the skills a role can use by stage group, role group, then shared, and by process, marking each Process Skill as the start.
+summary: Show the skills your roles can use, primary role first, by stage group, role group, then shared, marking each Process Skill as the start.
 ---
 
 # list-my-skills
 
 ## When to use
 
-Use this skill when a user wants to know which skills their role can use, most of all right after being assigned a role. Use `train-me` for the full interactive curriculum.
+Use this skill when a user wants to know which skills their roles can use, most of all right after being assigned a role. Use `train-me` for the full interactive curriculum.
 
 ## Boundaries
 
@@ -21,7 +21,7 @@ Use this skill when a user wants to know which skills their role can use, most o
 
 ## Inputs
 
-- Optional argument: nothing (the invoker's primary role), a role slug, or `all` (every `Active` role).
+- Optional argument: nothing (every role the invoker holds, primary role first), a role slug, or `all` (every `Active` role).
 - The invoker's email address, asked once if it is not known and no argument is given.
 
 ## Reads
@@ -32,9 +32,9 @@ Use this skill when a user wants to know which skills their role can use, most o
 
 ## Procedure
 
-1. **Resolve the roles.** With no argument, find the invoker's record in `system/users.md` by email and take its `## Primary Role`. With a slug, use that role. With `all`, use every `Active` role.
-2. **Collect the skills.** For each role, take every skill whose `roles` includes it.
-3. **Group them.** Put each skill under its `group`: the stage groups first (one per lifecycle stage file, in file-name order), then the role groups (one per `Active` role, in `system/user-roles.md` order), then `Shared` for a skill with no `group`. Leave out a group with no skill to show. Within each group, put each skill under the process whose stages name it, or `General` when no stage names it, and mark a process's `## Process Skill` as `start here`.
+1. **Resolve the roles.** With no argument, find the invoker's record in `system/users.md` by email and take every role in its `## Roles`, in their order: the first is the primary role. With a slug, use that role. With `all`, use every `Active` role. Name the roles shown at the top, the primary role first and marked `primary`.
+2. **Collect the skills.** For each role, take every skill whose `roles` includes it. List a skill once even when several of the roles can use it.
+3. **Group them.** Put each skill under its `group`: the stage groups first (one per lifecycle stage file, in file-name order), then the role groups (one per role shown that has a group, the user's primary role first and then the user's other roles in their order; for a slug or `all`, in `system/user-roles.md` order), then `Shared` for a skill with no `group`. Leave out a group with no skill to show. Within each group, put each skill under the process whose stages name it, or `General` when no stage names it, and mark a process's `## Process Skill` as `start here`.
 4. **Present.** For each skill give its name and its `summary`. Say how to invoke it in the target environment from `AGENTS.md`.
 
 ## Writes
@@ -49,4 +49,4 @@ The skills are presented, or the role or user cannot be resolved and the invoker
 
 - Never write, create, or edit any file.
 - Never read another user's record or any client folder.
-- Never list a skill whose `roles` does not include the role shown.
+- Never list a skill whose `roles` includes none of the roles shown.

@@ -1,8 +1,8 @@
 ---
 name: train-me
-description: Teach one recorded user the application scope, their role, and the actions and decisions that are theirs (format concepts and verification only for the System Administrator), and let them practise their role's skills on fictional practice clients with the agent playing the client.
+description: Teach one recorded user the application scope, their roles (primary first), and the actions and decisions that are theirs (format concepts and verification only for the System Administrator), and let them practise their role's skills on fictional practice clients with the agent playing the client.
 roles: system-administrator, sales, customer-success-manager
-summary: Learn what your role does in this application, then practise your role's skills on fictional practice clients.
+summary: Learn what your roles do in this application, primary first, then practise each role's skills on fictional practice clients.
 ---
 
 # train-me
@@ -10,32 +10,32 @@ summary: Learn what your role does in this application, then practise your role'
 ## When to use
 
 Use this skill when a person wants to learn how this application works, or when an operator asks to train a named user. It has three modes:
-- `teach` (the default) walks the topics below, specific to the learner's role and assigned clients.
+- `teach` (the default) walks the topics below, specific to the learner's roles and assigned clients.
 - `practice [role]` lets the learner run their role's skills on the fictional practice clients in `clients/practice-*/`, with the agent playing the client.
 - `practice reset` restores the practice clients to their committed state.
 
 ## Boundaries
 
-- **Entry.** The user exists in `system/users.md`, and the operator invokes this skill for that user's email. `setup-user` has recorded the primary role. Assigned clients may be `None`.
+- **Entry.** The user exists in `system/users.md`, and the operator invokes this skill for that user's email. `setup-user` has recorded the user's roles (the first is the primary role). Assigned clients may be `None`.
 - **Graduation.** For `teach`: the user has acknowledged every required topic or has stopped at a named topic. For `practice`: the learner finished or stopped the sequence, with progress kept. Either way, `tmp/train-me-<email-slug>.md` records it. No governed file outside `clients/practice-*/` is changed, unless the user discovered a defect, which is handed to `review-question-journal` or `add-to-backlog`.
 - **Completed.** Every required topic was acknowledged, or every practice step was done or skipped.
 - **Stopped.** The user stops early. The report names the last completed topic or practice step.
 - **Unknown user.** The email is not in `system/users.md`. Stop and point the operator to `setup-user`.
 - **No practice clients.** `clients/` holds no `practice-*` folder. Say so and stop; an application adds practice clients through `setup-application` or `improve-process`.
-- **Teach only what the learner does.** Teach each learner only the actions they take and the decisions they make. Checks, scripts, syncs, and scheduled or Automation runs are mentioned only by what they put in front of the learner (a warning to fix, a proposal to review, a reminder, a report). Format concepts, scripts, and verification are taught only when the learner's primary role is `system-administrator`.
+- **Teach only what the learner does.** Teach each learner only the actions they take and the decisions they make. Checks, scripts, syncs, and scheduled or Automation runs are mentioned only by what they put in front of the learner (a warning to fix, a proposal to review, a reminder, a report). Format concepts, scripts, and verification are taught only when the learner holds the `system-administrator` role (in any position of their `## Roles`).
 
 ## Inputs
 
 - The learner's email address. If it is omitted, list the `Active` emails in `system/users.md` and ask the operator to pick one.
-- The mode, and for `practice` an optional role (default: the learner's primary role; any `Active` role in `system/user-roles.md` may be chosen).
+- The mode, and for `practice` an optional role (default: the learner's primary role, then each other role they hold on request; any `Active` role in `system/user-roles.md` may be chosen).
 - Acknowledgement of each topic, the learner's moves in practice, or an explicit request to stop.
 
 ## Reads
 
 - Root `AGENTS.md` and `docs/build-any-ai-application.md`.
-- `system/users.md`, `system/user-roles.md`, and the learner's assigned clients.
-- `process/README.md` and the lifecycle stage files holding the processes named by the learner's role, or whose stages the learner's role owns, backs up, or supervises.
-- `.agents/skills/README.md` and the skills whose `roles` include the learner's role (or the practice role).
+- `system/users.md` (the learner's record), `system/user-roles.md`, and the learner's assigned clients.
+- `process/README.md` and the lifecycle stage files holding the processes named by the learner's roles, or whose stages a role the learner holds owns, backs up, or supervises.
+- `.agents/skills/README.md` and the skills whose `roles` include a role the learner holds (or the practice role).
 - `formats/README.md` and the format contracts, only for a System Administrator.
 - For `practice`: every file in `clients/practice-*/`, and each practice client's issues through `python3 scripts/client-issues.py list --client <practice-slug> --state all`.
 - `tmp/train-me-<email-slug>.md` when it exists, to resume.
@@ -44,12 +44,12 @@ Use this skill when a person wants to learn how this application works, or when 
 
 ### teach
 
-Teach the topics below in order, skipping every topic marked *System Administrator only* unless the learner's primary role is `system-administrator`. For each topic, explain it from the files you read in terms of what the learner does and decides, tie it to the learner's primary role and assigned clients, then ask the learner to acknowledge it or ask a question. Answer a question from the repository. If the repository cannot answer it, and the question was not one this skill requires, append it to `system/question-journal.md` as an `# Open` row and continue. Do not turn the training session into a mechanism change. Never present a `Manual (Gap)` stage as automated or an Automation stage as hand work.
+Teach the topics below in order, skipping every topic marked *System Administrator only* unless the learner holds the `system-administrator` role. For each topic, explain it from the files you read in terms of what the learner does and decides, tie it to the learner's roles (the primary role first) and assigned clients, then ask the learner to acknowledge it or ask a question. Answer a question from the repository. If the repository cannot answer it, and the question was not one this skill requires, append it to `system/question-journal.md` as an `# Open` row and continue. Do not turn the training session into a mechanism change. Never present a `Manual (Gap)` stage as automated or an Automation stage as hand work.
 
 1. **Scope.** What this application is for, and what is out of scope, from root `AGENTS.md`.
-2. **The learner's role.** Their primary role's purpose, core tasks, and processes, and the skills whose `roles` include it. Then each assigned client slug. Do not describe assigned clients for anyone else.
+2. **The learner's roles.** Their primary role's purpose, core tasks, and processes, and the skills whose `roles` include it; then the same for each other role they hold, in their order, naming only the skills not already covered. The order of their roles sets what they see first, never who owns a stage. Then each assigned client slug, and any client whose `## Team` names them in a role. Do not describe assigned clients for anyone else.
 3. **Format concepts.** *System Administrator only.* Namespaced format identifiers, the system header versus the client header, `None`, exact vocabulary display names, and record headings as references.
-4. **The learner's steps.** The processes the learner's role takes part in, the stages their role owns or backs up, and the skills they run for them. What they decide at each stage, and where a stage stops for them. `find-next-steps` puts the steps that match their role in front of them, and `report-client-status` shows them one client's picture. An Automation stage is named only by what it hands the learner, such as a proposal to review. For a System Administrator also: the lifecycle stage files in `process/`; every stage is owned by a role (the first owner's users are the default assignees, later roles back up) or by an Automation the agent runs alone; every process names a supervisor role; a stage's entry criteria, graduation criteria, and branching paths tell an agent where to stop; and shipped skills carry those rules themselves.
+4. **The learner's steps.** The processes the learner's roles take part in, the stages a role they hold owns or backs up, and the skills they run for them. What they decide at each stage, and where a stage stops for them. `find-next-steps` puts the steps that match their roles in front of them, the primary role's first, and `report-client-status` shows them one client's picture. An Automation stage is named only by what it hands the learner, such as a proposal to review. For a System Administrator also: the lifecycle stage files in `process/`; every stage is owned by a role (users who hold the first owner role are the default assignees, later roles back up) or by an Automation the agent runs alone; every process names a supervisor role; a stage's entry criteria, graduation criteria, and branching paths tell an agent where to stop; and shipped skills carry those rules themselves.
 5. **Approval gates.** A material change waits for the learner's or another person's explicit approval. Silence is not approval. For a System Administrator also: an agent is never an actor in a document header.
 6. **Source of truth.** *System Administrator only.* When files disagree, authority runs from root `AGENTS.md` to the process, then the format, then subtree rules, then the skill, then `scripts/check.py`, then the data files. The format wins on document structure.
 7. **Client isolation.** Work on one client never refers to, copies from, or compares with another client. For a System Administrator also: `system/` may name a client slug only in a user's assigned clients and never holds that client's business facts.
@@ -62,7 +62,7 @@ After the last acknowledgement, or when the learner stops, write `tmp/train-me-<
 
 ### practice
 
-1. **Pick the role and resume.** Use the role the learner named, or their primary role. Refuse a role that is not `Active` in `system/user-roles.md` and list the Active roles. Read `tmp/train-me-<email-slug>.md` for earlier practice progress, and resume after the last step recorded as done for this role unless the learner asks to repeat one.
+1. **Pick the role and resume.** Use the role the learner named, or their primary role; when they hold other roles, offer those after the primary role's sequence. Refuse a role that is not `Active` in `system/user-roles.md` and list the Active roles. Read `tmp/train-me-<email-slug>.md` for earlier practice progress, and resume after the last step recorded as done for this role unless the learner asks to repeat one.
 2. **Work out the sequence now.** From the skills whose `roles` include the role, in the order their processes use them, and from each practice client's current state (its blank fields, open issues, contracted products, and runs), list the practice steps that make sense right now: for example, filling the new client's gaps with `review-open-issues`, or reporting on the established client with `report-client-status`. Nothing is stored as a lesson script; the sequence is derived again on every run. A skill or mode that writes outside `clients/practice-*/` and the local practice issue store is walked through in chat only, with no file written: `setup-user`, `remove-user`, `setup-client`, `update-product`, `setup-my-account`, `update-client-owner` (it edits `system/users.md`), and `update-client-engagement` in `exit` mode (it moves the folder to `archive/` and edits `clients/README.md` and `system/users.md`). Reset restores only `clients/practice-*/`, so nothing a practice step writes may land anywhere else.
 3. **Run each step on a practice client.** The learner runs the real skill, naming the practice slug explicitly. Where the skill needs the client, play the client in chat, answering only from that practice client's records and saying "I don't know" for anything they do not hold; begin every such reply with `(simulated client)`. Practice client issues go to the local practice store through `scripts/client-issues.py`, never to GitHub. A Gmail draft made in practice, by this skill or any skill it drives (such as `review-open-issues` or `update-client-engagement`), has its subject start with `[PRACTICE]`, is addressed only to the practice client's `example.com` contact, is never sent, and is deleted at the end of the step.
 4. **Keep progress.** After each step, append it to `tmp/train-me-<email-slug>.md` with the role, the practice slug, the skill, and done or skipped.
@@ -86,7 +86,7 @@ The learner has acknowledged every topic, or finished or stopped the practice se
 
 - Never invent a role task, client fact, or metric to make the lesson feel complete.
 - Never teach another person's assigned clients.
-- Never teach format concepts, scripts, or verification to a learner whose primary role is not `system-administrator`.
+- Never teach format concepts, scripts, or verification to a learner who does not hold the `system-administrator` role.
 - Never use a real client in practice, assign a practice client to a user, or copy real client data into a practice client.
 - Never answer as the simulated client from anything but the practice client's records, and never without the `(simulated client)` label.
 - Never send anything in practice; a Gmail draft stays a draft and is deleted.

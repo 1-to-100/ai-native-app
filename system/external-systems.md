@@ -1,7 +1,7 @@
 ---
 title: External Systems
 format: system/external-systems
-format_version: 6
+format_version: 7
 created: 2026-10-22
 created_by: springer@1to100.com
 updated: 2026-12-18

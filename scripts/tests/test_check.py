@@ -107,6 +107,8 @@ America/New_York
 - Email: ada@example.com
 ## Owner Role
 operator
+## Team
+None
 ## Engagement Status
 Active
 ## Account Type
@@ -289,7 +291,7 @@ PROCESS_RUNS = """# In Flight
 def populate(repo: Path) -> None:
     write(
         repo / "system" / "user-roles.md",
-        system_header("User Roles", "system/user-roles", 3)
+        system_header("User Roles", "system/user-roles", fmt_version("system/user-roles"))
         + """# operator
 ## Display Name
 Operator
@@ -366,8 +368,8 @@ Active
         + f"""# {OPERATOR}
 ## Name
 Example Operator
-## Primary Role
-operator
+## Roles
+- operator
 ## Assigned Clients
 - acme
 ## Booking Links
@@ -506,6 +508,13 @@ class CheckTests(unittest.TestCase):
         out = self._set_booking("None", "operator")
         self.assertIn("no 15, 30, 60-minute booking link yet", out)
         self.assertIn("0 error(s)", out)
+
+    def test_missing_booking_link_warns_for_a_second_held_role(self) -> None:
+        out = self._set_booking("None", "reviewer")
+        self.assertNotIn("booking link yet", out)
+        users = self.repo / "system" / "users.md"
+        users.write_text(users.read_text(encoding="utf-8").replace("## Roles\n- operator\n", "## Roles\n- operator\n- reviewer\n", 1), encoding="utf-8")
+        self.assertIn("no 15, 30, 60-minute booking link yet", run_check(self.repo).stdout)
 
     def test_user_setup_roles_must_resolve_and_other_roles_are_not_warned(self) -> None:
         out = self._set_booking("None", "nobody-role")
@@ -683,7 +692,7 @@ class CheckTests(unittest.TestCase):
 
     def test_system_header_rejects_client_key(self) -> None:
         path = self.repo / "system" / "users.md"
-        path.write_text(path.read_text(encoding="utf-8").replace("format_version: 3\n", "format_version: 3\nclient: acme\n"), encoding="utf-8")
+        path.write_text(path.read_text(encoding="utf-8").replace("format: system/users\n", "format: system/users\nclient: acme\n", 1), encoding="utf-8")
         result = run_check(self.repo)
         self.assertIn("header keys must be", result.stdout)
 
@@ -1271,6 +1280,21 @@ class CheckTests(unittest.TestCase):
         result = self._sync("--dry-run")
         self.assertIn("DRY-RUN gh issue create", result.stdout)
         self.assertNotIn("issue create", log.read_text(encoding="utf-8"))
+
+    def test_backlog_owner_label_is_the_primary_role(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        users = self.repo / "system" / "users.md"
+        users.write_text(users.read_text(encoding="utf-8").replace("## Roles\n- operator\n", "## Roles\n- reviewer\n- operator\n", 1), encoding="utf-8")
+        log, _ = self._fake_gh()
+        result = self._sync()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = log.read_text(encoding="utf-8")
+        start = calls.index("--title [APP-0001] Example")
+        end = calls.find("issue create", start)
+        backlog_create = calls[start:end if end != -1 else len(calls)]
+        self.assertIn("role:reviewer", backlog_create)
+        self.assertNotIn("role:operator", backlog_create)
 
     def test_existing_issue_is_edited_and_closed_issue_is_closed(self) -> None:
         populate(self.repo)
@@ -2215,10 +2239,12 @@ None
         self.assertIn("is not a known area", run_check(self.repo).stdout)
 
     def _second_user(self, role: str = "operator", status: str = "Active") -> None:
+        """Add second@example.com assigned to acme; `role` is one slug or comma-separated slugs in priority order."""
+        held = "\n".join(f"- {slug.strip()}" for slug in role.split(","))
         path = self.repo / "system" / "users.md"
         path.write_text(
             path.read_text(encoding="utf-8")
-            + f"\n# second@example.com\n## Name\nSecond\n## Primary Role\n{role}\n## Assigned Clients\n- acme\n## Booking Links\n- 15: None\n- 30: None\n- 60: None\n## Status\n{status}\n## Notes\nNone\n",
+            + f"\n# second@example.com\n## Name\nSecond\n## Roles\n{held}\n## Assigned Clients\n- acme\n## Booking Links\n- 15: None\n- 30: None\n- 60: None\n## Status\n{status}\n## Notes\nNone\n",
             encoding="utf-8",
         )
 
@@ -2239,8 +2265,102 @@ None
     def test_no_account_owner_warns(self) -> None:
         populate(self.repo)
         out = self._edit("clients/acme/client.md", "## Owner Role\noperator", "## Owner Role\nreviewer")
-        self.assertIn("WARN  clients/acme/client.md -> ## Owner Role: client 'acme' has no Active user with primary role 'reviewer'", out)
+        self.assertIn("WARN  clients/acme/client.md -> ## Owner Role: client 'acme' has no Active user holding role 'reviewer'", out)
         self.assertEqual(run_check(self.repo).returncode, 0)
+
+    def test_a_second_role_can_own_the_client(self) -> None:
+        populate(self.repo)
+        self._second_user(role="operator, reviewer")
+        out = self._edit("system/users.md", "## Roles\n- operator\n## Assigned Clients\n- acme\n## Booking Links\n- 15: None\n- 30: None\n- 60: None\n## Status\nActive\n## Notes\nNone\n\n# second", "## Roles\n- operator\n## Assigned Clients\nNone\n## Booking Links\n- 15: None\n- 30: None\n- 60: None\n## Status\nActive\n## Notes\nNone\n\n# second")
+        self.assertNotIn("account owner", out)
+        out = self._edit("clients/acme/client.md", "## Owner Role\noperator", "## Owner Role\nreviewer")
+        self.assertNotIn("account owner", out)
+        self.assertEqual(run_check(self.repo).returncode, 0, out)
+
+    def test_two_holders_of_the_owner_role_need_a_team_row(self) -> None:
+        populate(self.repo)
+        self._second_user(role="reviewer, operator")
+        out = run_check(self.repo).stdout
+        self.assertIn("has 2 account owners with role 'operator'", out)
+        self.assertIn("name one in ## Team", out)
+        out = self._edit("clients/acme/client.md", "## Team\nNone", "## Team\n| Role | User |\n| --- | --- |\n| operator | second@example.com |")
+        self.assertNotIn("account owner", out)
+        self.assertEqual(run_check(self.repo).returncode, 0, out)
+
+    def test_team_rows_are_checked(self) -> None:
+        populate(self.repo)
+        self._second_user(role="reviewer")
+        team = "## Team\n| Role | User |\n| --- | --- |\n"
+        cases = {
+            "| reviewer | ghost@example.com |": "'ghost@example.com' is not a user heading in system/users.md",
+            "| operator | second@example.com |": "'second@example.com' does not hold the role 'operator'",
+            "| ghost-role | second@example.com |": "'ghost-role' is not a role in system/user-roles.md",
+            "| reviewer | second@example.com |\n| reviewer | second@example.com |": "role 'reviewer' has more than one row",
+        }
+        malformed = {"## Team\n| Role | Person |\n| --- | --- |\n| reviewer | second@example.com |": "table columns must be ['Role', 'User']"}
+        path = self.repo / "clients" / "acme" / "client.md"
+        original = path.read_text(encoding="utf-8")
+        for rows, message in cases.items():
+            path.write_text(original.replace("## Team\nNone", team + rows, 1), encoding="utf-8")
+            out = run_check(self.repo).stdout
+            self.assertIn(message, out)
+            self.assertNotEqual(run_check(self.repo).returncode, 0)
+        for value, message in malformed.items():
+            path.write_text(original.replace("## Team\nNone", value, 1), encoding="utf-8")
+            self.assertIn(message, run_check(self.repo).stdout)
+        roles = self.repo / "system" / "user-roles.md"
+        roles_text = roles.read_text(encoding="utf-8")
+        start = roles_text.index("# reviewer")
+        roles.write_text(roles_text[:start] + roles_text[start:].replace("## Status\nActive", "## Status\nRetired", 1), encoding="utf-8")
+        path.write_text(original.replace("## Team\nNone", team + "| reviewer | second@example.com |", 1), encoding="utf-8")
+        self.assertIn("'reviewer' is not an Active role", run_check(self.repo).stdout)
+        roles.write_text(roles_text, encoding="utf-8")
+        path.write_text(original.replace("## Team\nNone", team + "| reviewer | second@example.com |", 1), encoding="utf-8")
+        self.assertEqual(run_check(self.repo).returncode, 0, run_check(self.repo).stdout)
+
+    def test_team_must_follow_owner_role(self) -> None:
+        populate(self.repo)
+        out = self._edit("clients/acme/client.md", "## Team\nNone\n", "")
+        self.assertIn("# General Information: ## sections must be", out)
+
+    def test_retired_or_unassigned_team_user_fails(self) -> None:
+        populate(self.repo)
+        self._second_user(role="reviewer", status="Retired")
+        users = self.repo / "system" / "users.md"
+        text = users.read_text(encoding="utf-8")
+        start = text.index("# second@example.com")
+        users.write_text(text[:start] + text[start:].replace("## Assigned Clients\n- acme", "## Assigned Clients\nNone", 1), encoding="utf-8")
+        out = self._edit("clients/acme/client.md", "## Team\nNone", "## Team\n| Role | User |\n| --- | --- |\n| reviewer | second@example.com |")
+        self.assertIn("'second@example.com' is not assigned to client 'acme'", out)
+
+    def test_user_roles_are_checked(self) -> None:
+        populate(self.repo)
+        cases = {
+            "## Roles\nNone": "at least one role is required",
+            "## Roles\n- operator\n- operator": "a role is listed more than once",
+            "## Roles\n- operator\n- ghost-role": "unknown role 'ghost-role'",
+            "## Roles\noperator": "expected a bullet list or None",
+            "## Primary Role\noperator": "## sections must be ['Name', 'Roles',",
+        }
+        path = self.repo / "system" / "users.md"
+        original = path.read_text(encoding="utf-8")
+        for value, message in cases.items():
+            path.write_text(original.replace("## Roles\n- operator", value, 1), encoding="utf-8")
+            result = run_check(self.repo)
+            self.assertIn(message, result.stdout)
+            self.assertNotEqual(result.returncode, 0)
+        roles = self.repo / "system" / "user-roles.md"
+        text = roles.read_text(encoding="utf-8")
+        start = text.index("# reviewer")
+        roles.write_text(text[:start] + text[start:].replace("## Status\nActive", "## Status\nRetired", 1), encoding="utf-8")
+        path.write_text(original.replace("## Roles\n- operator", "## Roles\n- operator\n- reviewer", 1), encoding="utf-8")
+        self.assertIn("an Active user holds only Active roles, but 'reviewer' is Retired", run_check(self.repo).stdout)
+
+    def test_practice_client_team_is_none(self) -> None:
+        path = self.repo / "clients" / "practice-new-client" / "client.md"
+        team = "## Team\n| Role | User |\n| --- | --- |\n| customer-success-manager | operator@example.com |"
+        path.write_text(path.read_text(encoding="utf-8").replace("## Team\nNone", team, 1), encoding="utf-8")
+        self.assertIn("a practice client's Team is always None", run_check(self.repo, "practice-new-client").stdout)
 
     def test_owner_role_must_be_an_active_role(self) -> None:
         populate(self.repo)

@@ -38,12 +38,13 @@ def contact_detail(text: str) -> bool:
 
 
 def primary_roles() -> dict[str, str]:
+    """Each user's primary role: the first of their `## Roles`, the one role a backlog owner's label names."""
     body = check.read_system_body("users.md")
     roles: dict[str, str] = {}
     for email, subs in (check.records(body, [], "") or {}).items() if body else []:
-        fields = dict(subs)
-        if "Primary Role" in fields:
-            roles[email] = fields["Primary Role"].strip()
+        held = check.user_roles(dict(subs).get("Roles", ""))
+        if held:
+            roles[email] = held[0]
     return roles
 
 

@@ -4,7 +4,7 @@ Repository-wide records that are shared across the application live here. Client
 
 | Record | Format | Holds |
 | --- | --- | --- |
-| [`users.md`](users.md) | `system/users` | People who use the application, by email, and each person's primary role. |
+| [`users.md`](users.md) | `system/users` | People who use the application, by email, with the roles each person holds in priority order (the first is the primary role). |
 | [`user-roles.md`](user-roles.md) | `system/user-roles` | Operational roles (groups of people who do the same work, kept few), the processes each role takes part in, and the tasks that role takes on. Process stages name these roles as owners and supervisors. |
 | [`external-systems.md`](external-systems.md) | `system/external-systems` | External systems agents coordinate with, plus shared setup, the data mapping between application data and the system's concepts, and per-user connection guidance. Ships the default stack (Google Workspace Business Standard, Slack Pro, GitHub Team, and the organization's password manager) as `Planned` records naming the one default tool for each action. |
 | [`organization.md`](organization.md) | `system/organization` | The identity of the organization operating the application: legal name, entity type, formation jurisdiction, public domain, notice addresses, and support time zone. These are the only placeholders the legal documents use. |

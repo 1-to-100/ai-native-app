@@ -1,7 +1,7 @@
 ---
 title: Practice Established Client (fictional)
 format: clients/client
-format_version: 10
+format_version: 11
 client: practice-established-client
 created: 2026-12-09
 created_by: springer@1to100.com
@@ -31,6 +31,9 @@ America/Denver
 
 ## Owner Role
 customer-success-manager
+
+## Team
+None
 
 ## Engagement Status
 Active

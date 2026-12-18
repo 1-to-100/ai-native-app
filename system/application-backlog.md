@@ -3204,7 +3204,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -3263,19 +3263,38 @@ No users are recorded in this repository yet. It becomes urgent when the first p
 None
 
 ## Refined Requirement
-None
+- `system/users.md` replaces `## Primary Role` with `## Roles`: a bullet list of role headings in priority order, at least one, no repeats; the first is the primary role. An `Active` user holds only `Active` roles; a `Retired` user keeps its list. `formats/system/users` goes to version 4.
+- A user holds a role when it is anywhere in `## Roles`. Stage offers, User Setup steps, scheduled duties, the skills listed, the System Administrator test in `train-me` and `report-client-status` all mode, and account ownership use every held role. Only reporting that names one role per user (the backlog owner's `role:` label in `scripts/sync-github.py`) and the order of presentation use the primary role. The order never decides who owns a stage or a client issue.
+- `client.md` gains `## Team` after `## Owner Role`: `None`, or a table `| Role | User |` with at most one row per role, each Role an `Active` role and each User an `Active` user who holds that role and whose `## Assigned Clients` names the client. A practice client's Team is always `None`. `formats/clients/client` goes to version 11 and the three practice clients migrate with `## Team` `None`.
+- The account owner is the Team row's user for the Owner Role when there is one, otherwise the one `Active` assigned user who holds the Owner Role in any position; two or more with no Team row is an error, none a warning. `## Assigned Clients` and `## Owner Role` keep their roles; `scripts/client-issues.py` is unchanged.
+- `setup-client`, `setup-user`, `update-client-owner`, and `remove-user` write Team rows; a Team change writes no decision row.
+- Settled in planning: every role an `Active` user lists must be `Active`; a Team row naming a `Retired` user, a user without that role, or an unassigned user is an error; `system/user-roles` (4), `system/process` (10), and `system/external-systems` (7) bump for their "primary role" rules, and `process/management.md` goes to version 4.
 
 ## Acceptance Criteria
-None
+1. `formats/system/users.md` is version 4 with `## Roles`, and `check.py` errors on a missing or empty list, a repeat, an unknown role, and a non-`Active` role on an `Active` user.
+2. No reader of `## Primary Role` remains in skills, scripts, formats, process files, subtree docs, or the build guide.
+3. `list-my-skills`, `train-me`, `find-next-steps`, and `setup-my-account` cover every role a user holds, the primary role first, and `report-client-status` all mode and `train-me` test whether the user holds the `system-administrator` role.
+4. `scripts/sync-github.py` labels a backlog item with its owner's first role, covered by a test of a two-role user.
+5. `formats/clients/client.md` is version 11 with `## Team` after `## Owner Role`, the practice clients are migrated with `## Team` `None`, and `check.py` errors on a malformed Team, a repeated role, a non-`Active` role, a user who is not an `Active` assigned user holding the role, and a non-`None` Team on a practice client.
+6. A user whose second role is the Owner Role owns the client, and two assigned users holding the Owner Role is an error until `## Team` names one of them (tests in scripts/tests/test_check.py).
+7. `setup-client`, `setup-user`, `update-client-owner`, and `remove-user` write Team rows as the request describes, with no decision row.
+8. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+1. Process: `process/management.md` (version 4, reminders for each user who holds a stage-owning role) and `process/README.md`.
+2. Formats: `formats/system/users.md` (4), `formats/clients/client.md` (11), `formats/system/user-roles.md` (4), `formats/system/process.md` (10), `formats/system/external-systems.md` (7).
+3. Data: headers of `system/users.md`, `system/user-roles.md`, and `system/external-systems.md`; the three practice clients' client.md files with `## Team` `None`.
+4. Docs: `clients/AGENTS.md`, `clients/README.md`, `system/README.md`, `docs/build-any-ai-application.md`.
+5. Skills: `setup-user`, `remove-user`, `train-me`, `list-my-skills`, `find-next-steps`, `setup-my-account`, `setup-client`, `update-client-owner`, `report-client-status`, and `.agents/skills/README.md`.
+6. Scripts: `scripts/check.py` (user roles, booking-link warning, `## Team` checks, owner derivation), `scripts/sync-github.py`, scripts/tests/test_check.py (check and sync tests), and `scripts/README.md`.
+
+Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0044.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. A user record now holds `## Roles`, a bulleted list in priority order with the primary role first, in place of `## Primary Role` (`formats/system/users.md` version 4, with a migration note). `client.md` gains an optional `## Team` table of role and user for the client (`formats/clients/client.md` version 11); `## Assigned Clients` stays the only source of access. `scripts/check.py` reads every role a user holds, checks Team rows (Active role, Active user assigned to the client), and `scripts/sync-github.py` labels by the first role. `process/management.md` (version 4), the formats that name a user's role, the practice clients, the docs, and the skills that read a user's role (setup-user, remove-user, update-client-owner, setup-client, list-my-skills, train-me, find-next-steps, setup-my-account, report-client-status, setup-order-form) follow. scripts/client-issues.py is unchanged. The fresh-context review fixed the client.md format's Validation version, added the users format migration note, and added three tests for a missing Roles section, a wrong Team header, and a Team row naming a Retired role.
 
 # APP-0045
 ## Title
