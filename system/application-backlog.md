@@ -4,7 +4,7 @@ format: system/application-backlog
 format_version: 5
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-10
+updated: 2026-12-18
 updated_by: springer@1to100.com
 ---
 
@@ -2418,3 +2418,78 @@ Finalized 2026-12-10 (operator accepted all plans as proposed). system/legal-pub
 - APP-0031
 ## Resolution
 Done 2026-12-10. Each update-legal-documents publish run now also publishes every catalog product at /trust/products/<slug>/ (Name, Description, Deliverables, Client Responsibilities, Service Limits, Exclusions only), keeps a retired product's page up marked "No longer sold; governs existing orders.", and lists products under "Product Terms" and "Retired Products" on /trust/, /trust/products/, and every current page's menu (a release page links the product index instead, since it never changes). A run makes a new release only when a published legal document, the registry's Publish yes rows, or system/organization.md changed since the last release; a product-only run makes none. system/legal/publications.md # Product Pages is current state, one row per product matched by slug, refreshed only when its published content changes. update-product is System Administrator only, and update-contracted-products hands a missing product to that role. Changed: formats/system/legal-publications.md (version 2), formats/system/legal-document.md (version 3; the eight documents migrated), formats/system/product.md; system/legal/publications.md, system/legal/*.md headers, system/external-systems.md, system/README.md, system/AGENTS.md; .agents/skills/update-legal-documents/SKILL.md, update-product/SKILL.md, update-contracted-products/SKILL.md, .agents/skills/README.md; scripts/publish-trust-center.py, scripts/check.py, scripts/README.md, scripts/tests/test_check.py, scripts/tests/test_publish_trust_center.py; docs/build-any-ai-application.md. The fresh-context review judged a product change on its published content only (a price edit is not a change), ignored the Guide's status in the release decision, refused reserved slugs, and added tests.
+
+# APP-0035
+## Title
+Escaped pipes in Markdown table cells, honoured by check.py and the Trust Center publisher
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+A Markdown table cell in a governed file cannot hold a literal pipe character today. `scripts/check.py` splits every table row on each `|`, and `formats/README.md` says nothing about pipes in cells, so a cell that needs a pipe, such as the exact title of a document that contains one, cannot be written. Allow an escaped pipe (`\|`) inside a table cell: `formats/README.md` states the rule beside its table conventions, and `check.py` treats `\|` as part of the cell rather than a column break, with a test. No format gains a section, column, or vocabulary value, so no format version bump and no migration.
+
+Source: arcbound's APP-0018
+
+### Problem and Trigger
+Not yet seen in this repository; it is a gap another application on the framework hit when citing a document title that contains a pipe. Today a table cell cannot carry a literal `|`, because `scripts/check.py` (`parse_table` and `decision_numbers`) and `scripts/publish-trust-center.py` split every table row on each pipe. It affects anyone recording an exact title or string that contains one.
+
+### Desired Outcome
+- `formats/README.md` allows `\|` in a table cell beside its table conventions.
+- `scripts/check.py` reads a row holding `\|` as one cell with the right column count, and the escaped pipe stays part of the cell's value.
+- `scripts/publish-trust-center.py` splits table rows the same way and shows a plain `|` in the published HTML.
+- Tests in `scripts/tests/test_check.py` and `scripts/tests/test_publish_trust_center.py` prove each.
+
+### In Scope
+- The escaped-pipe rule in `formats/README.md`.
+- One shared table-row splitter in `scripts/check.py`, used by every place that splits a row today.
+- The same splitting, and rendering `\|` as `|`, in `scripts/publish-trust-center.py`.
+- Tests for both scripts.
+
+### Out of Scope
+- The APP-0028 rule that product Price Options labels are pipe-free, which stays as it is.
+- Any other escape sequence, such as an escaped backslash before a pipe.
+- Migrating any document; none carries a pipe in a cell today.
+- Any other change to table syntax.
+
+### Mechanisms and Records Affected
+- `formats/README.md` (rule text only).
+- `scripts/check.py` and `scripts/tests/test_check.py`.
+- `scripts/publish-trust-center.py` and `scripts/tests/test_publish_trust_center.py`.
+- No format changes shape: no `format_version` bump and no active document migrates.
+
+### Constraints
+- An unescaped pipe still separates columns.
+- Column counts are still enforced.
+- Every file that passes `python3 scripts/check.py` today still passes unchanged.
+
+### Why Held
+No file in this repository needs a pipe in a table cell yet. It becomes urgent the first time a cell must cite an exact title or string that contains one.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
