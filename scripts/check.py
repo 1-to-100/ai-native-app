@@ -167,6 +167,7 @@ CONTRACTED_COLUMNS = [
     "Unit Price",
     "Frequency",
     "Starts",
+    "Bills From",
     "Ends",
     "Renewal",
     "Notice Days",
@@ -1882,8 +1883,10 @@ def lint_organization(body: str, any_approved: bool, findings: list[str], where:
 
 
 def validate_contracted_products(
-    body: str, where: str, folder: Path, active: set[str], retired: set[str], findings: list[str]
+    body: str, where: str, folder: Path, active: set[str], retired: set[str], findings: list[str], internal: bool = False
 ) -> None:
+    """The contracted products of one folder. An Internal folder (client.md Account Type) has no signed form: every line is
+    0.00 with Source Internal and Agreement None, and no default discount row."""
     secs = parse_sections(body, 1)
     if [heading for heading, _ in secs] != CONTRACTED_SECTIONS:
         findings.append(f"ERROR {where}: # sections must be {CONTRACTED_SECTIONS}, got {[h for h, _ in secs]}")
@@ -1901,6 +1904,13 @@ def validate_contracted_products(
     included = included_product_names()
 
     def check_pdf(section: str, label: str, value: str) -> None:
+        if internal:
+            if value != INTERNAL_SOURCE:
+                findings.append(f"ERROR {where} -> # {section}: {label} {value!r} must be {INTERNAL_SOURCE!r} in an Internal folder")
+            return
+        if value == INTERNAL_SOURCE:
+            findings.append(f"ERROR {where} -> # {section}: {label} {INTERNAL_SOURCE!r} is allowed only in a folder whose Account Type is Internal")
+            return
         if not ORDER_PDF_RE.match(value):
             findings.append(f"ERROR {where} -> # {section}: {label} {value!r} must be a file name <YYYY-MM-DD>-<name>.pdf")
             return
@@ -1930,7 +1940,17 @@ def validate_contracted_products(
                 elif NUMBER_RE.match(quantity) and float(ceiling) < float(quantity):
                     findings.append(f"ERROR {label} Ceiling {ceiling} is below Quantity {quantity}")
             unit_price = values["Unit Price"]
-            if spec.startswith(DISCOUNT_SPEC_PREFIX):
+            bills_from = values["Bills From"]
+            if bills_from not in BILLS_FROM_WORDS and not valid_date(bills_from):
+                findings.append(f"ERROR {label} Bills From {bills_from!r} must be Starts, On Confirmation, or YYYY-MM-DD")
+            if internal:
+                if spec.startswith(DISCOUNT_SPEC_PREFIX):
+                    findings.append(f"ERROR {label} an Internal folder has no default discount row")
+                if not PRICE_RE.match(unit_price) or float(unit_price.split(" ")[0]) != 0:
+                    findings.append(f"ERROR {label} Unit Price {unit_price!r} must be '0.00 <CODE>' in an Internal folder")
+                if values["Agreement"] != "None":
+                    findings.append(f"ERROR {label} Agreement must be None in an Internal folder")
+            elif spec.startswith(DISCOUNT_SPEC_PREFIX):
                 if not DISCOUNT_CONDITION_RE.match(spec[len(DISCOUNT_SPEC_PREFIX):]):
                     findings.append(f"ERROR {label} default discount Specification {spec!r} must be 'Default discount: Term of at least <N> months'")
                 if product == "None":
@@ -2163,10 +2183,13 @@ def validate_client_body(body: str, where: str, findings: list[str]) -> str:
         if not value.strip():
             findings.append(f"ERROR {where} -> # {heading}: section cannot be empty (use None if unknown)")
     general = parse_sections(sec_map.get("General Information", ""), 2)
-    expected_general = ["Name", "Organization", "Website", "Time Zone", "Engagement Started", "Contact", "Owner Role", "Engagement Status"]
+    expected_general = ["Name", "Organization", "Website", "Time Zone", "Engagement Started", "Contact", "Owner Role", "Engagement Status", "Account Type"]
     if [heading for heading, _ in general] != expected_general:
         findings.append(f"ERROR {where} -> # General Information: ## sections must be {expected_general}")
     general_map = dict(general)
+    account_type = general_map.get("Account Type", "").strip()
+    if "Account Type" in general_map and account_type not in ACCOUNT_TYPES:
+        findings.append(f"ERROR {where} -> ## Account Type: {account_type!r} is not an account type (Client or Internal)")
     started = general_map.get("Engagement Started", "").strip()
     if started and started != "None" and not valid_date(started):
         findings.append(f"ERROR {where} -> ## Engagement Started: must be YYYY-MM-DD or None")
@@ -2222,6 +2245,11 @@ def validate_handling_notes(text: str, where: str, findings: list[str]) -> None:
 
 
 ENGAGEMENT_STATUSES = {"Active", "Paused"}
+ACCOUNT_TYPES = {"Client", "Internal"}
+INTERNAL_SOURCE = "Internal"
+BILLS_FROM_WORDS = {"Starts", "On Confirmation"}
+BILLING_ROW_LABELS = ("Fee change:", "Billing starts", "Third-party cost approved:")
+BILLING_STARTS_RE = re.compile(r"^Billing starts (?P<date>\d{4}-\d{2}-\d{2}): \S.*, order form (?P<pdf>\S+\.pdf)\.?$")
 BILLING_POSITIONS = {"Billing Paused", "Billing Continues", "Per Order Form"}
 EXIT_INITIATORS = {"Client", "Us"}
 EXIT_REASONS = {"Budget", "Results", "Changed Needs", "Moved In-House", "Service Concerns", "Other (as stated)", "No Reason Given"}
@@ -2385,7 +2413,7 @@ def validate_process_runs(body: str, findings: list[str], where: str, user_email
                     findings.append(f"ERROR {table_where}: row {number} names unknown process {row[3]!r}")
 
 
-def validate_decision_log(body: str, findings: list[str], where: str) -> list[tuple[str, str]]:
+def validate_decision_log(body: str, findings: list[str], where: str, folder: Path | None = None) -> list[tuple[str, str]]:
     secs = parse_sections(body, 1)
     if [heading for heading, _ in secs] != ["Decisions"]:
         findings.append(f"ERROR {where}: # sections must be ['Decisions']")
@@ -2405,8 +2433,27 @@ def validate_decision_log(body: str, findings: list[str], where: str) -> list[tu
             findings.append(f"ERROR {where}: Area {row[2]!r} is not a known area")
         if not row[3]:
             findings.append(f"ERROR {where}: Decision cannot be empty")
+        check_billing_row(row[0], row[2], row[3], folder, findings, where)
         sources.append((row[0], row[4]))
     return sources
+
+
+def check_billing_row(number: str, area: str, decision: str, folder: Path | None, findings: list[str], where: str) -> None:
+    """A Fee change, Billing starts, or Third-party cost approved row: Area Contracted Products, no amount, and for
+    Billing starts a real date and a signed PDF in order-forms/."""
+    if not decision.startswith(BILLING_ROW_LABELS):
+        return
+    label = f"{where}: decision #{number}"
+    if area != "Contracted Products":
+        findings.append(f"ERROR {label} is a billing row and must have Area 'Contracted Products'")
+    if AMOUNT_RE.search(decision) or CARD_RE.search(decision):
+        findings.append(f"ERROR {label} is a billing row and must not hold an amount, card, or bank number")
+    if decision.startswith("Billing starts"):
+        match = BILLING_STARTS_RE.match(decision)
+        if not match or not valid_date(match.group("date")):
+            findings.append(f"ERROR {label} must read 'Billing starts <YYYY-MM-DD>: <line>, order form <file>.pdf'")
+        elif folder is not None and not (folder / "order-forms" / match.group("pdf")).is_file():
+            findings.append(f"ERROR {label} names order form {match.group('pdf')!r}, which is not in order-forms/")
 
 
 def check_decision_sources(sources: list[tuple[str, str]], findings: list[str], where: str) -> None:
@@ -2454,7 +2501,7 @@ def lint_client_folder(
     if "process-runs.md" in bodies:
         validate_process_runs(bodies["process-runs.md"], findings, rel(folder / "process-runs.md"), user_emails)
     if "decision-log.md" in bodies:
-        sources = validate_decision_log(bodies["decision-log.md"], findings, rel(folder / "decision-log.md"))
+        sources = validate_decision_log(bodies["decision-log.md"], findings, rel(folder / "decision-log.md"), folder)
         check_decision_sources(sources, findings, rel(folder / "decision-log.md"))
     contracted_path = folder / "contracted-products.md"
     if contracted_path.is_file():
@@ -2462,7 +2509,8 @@ def lint_client_folder(
         header, body = header_and_body(contracted_path, "clients/contracted-products", versions, findings, slug)
         headers[rel(contracted_path)] = header
         active, retired = catalog_names()
-        validate_contracted_products(body, rel(contracted_path), folder, active, retired, findings)
+        internal = account_type(bodies.get("client.md", "")) == "Internal"
+        validate_contracted_products(body, rel(contracted_path), folder, active, retired, findings, internal)
     else:
         check_order_forms(folder, set(), findings)
     for stray in sorted(folder.glob("*.md")):
@@ -2477,6 +2525,12 @@ def lint_client_folder(
     if readme.is_file() and slug not in readme.read_text(encoding="utf-8"):
         findings.append(f"ERROR clients/README.md: inventory is missing client {slug!r}")
     return count
+
+
+def account_type(client_body: str) -> str:
+    """The Account Type in a client.md body, or '' when it is missing. Reports nothing."""
+    general = dict(parse_sections(dict(parse_sections(client_body, 1)).get("General Information", ""), 2))
+    return general.get("Account Type", "").strip()
 
 
 def practice_slugs() -> list[str]:

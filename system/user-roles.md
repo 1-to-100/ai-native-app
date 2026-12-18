@@ -4,7 +4,7 @@ format: system/user-roles
 format_version: 3
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-09
+updated: 2026-12-18
 updated_by: springer@1to100.com
 ---
 
@@ -38,8 +38,8 @@ Customer Success Manager
 ## Purpose
 Owns each client account by default: runs all ongoing account management for it and manages the delivery of the products the client purchased.
 ## Core Tasks
-Own the client account and its ongoing account management; onboard customers; keep client records current; resolve open issues; check delivery against the customer's contracted products; help the customer's team connect their systems.
+Own the client account and its ongoing account management; onboard customers; keep client records current; resolve open issues; check delivery against the customer's contracted products; help the customer's team connect their systems; prepare the monthly Billing Review for finance.
 ## Processes
-None
+- Billing Review
 ## Status
 Active

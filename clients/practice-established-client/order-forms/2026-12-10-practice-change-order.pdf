@@ -1,0 +1,68 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1514 >>
+stream
+BT
+/F1 10 Tf
+13 TL
+56 760 Td
+(FICTIONAL PRACTICE DOCUMENT) Tj
+T* (Not a real agreement. Used only for train-me practice.) Tj
+T* () Tj
+T* (Change Order) Tj
+T* (Provider: Practice Provider \(fictional\)) Tj
+T* (Customer: Practice Established Client \(fictional\)) Tj
+T* (Effective date: 2026-12-10) Tj
+T* (Lines in force under the order form of 2026-09-01 are unchanged.) Tj
+T* () Tj
+T* (Line 1: Setup workshop for the second location.) Tj
+T* (  Quantity: 1. Unit price: not stated in this practice document.) Tj
+T* (  Frequency: One Time. Term: 2027-01-05 to 2027-01-05. Does not renew.) Tj
+T* (  Billing begins on the start date.) Tj
+T* (Line 2: Guided onboarding for the second location.) Tj
+T* (  Quantity: 1. Unit price: not stated in this practice document.) Tj
+T* (  Frequency: Monthly. Term: 2027-01-05 to 2027-08-31. Renews automatically.) Tj
+T* (  Notice to end: 30 days before the end of the term.) Tj
+T* (  Billing begins when the customer confirms the second location is open.) Tj
+T* (Line 3: Monthly reporting add-on, trial term.) Tj
+T* (  Quantity: 1. Unit price: not stated in this practice document.) Tj
+T* (  Frequency: Monthly. Term: 2026-12-10 to 2027-01-09. Renews automatically.) Tj
+T* (  Notice to end: 14 days before the end of the term.) Tj
+T* (  Billing begins on the start date.) Tj
+T* () Tj
+T* (Signed for the customer: Practice Buyer \(fictional\), 2026-12-10) Tj
+T* (Signed for the provider: Practice Signer \(fictional\), 2026-12-10) Tj
+T* () Tj
+T* (FICTIONAL PRACTICE DOCUMENT) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Title (FICTIONAL PRACTICE DOCUMENT - Practice change order) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001806 00000 n 
+0000001876 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+1958
+%%EOF

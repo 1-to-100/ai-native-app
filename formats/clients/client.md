@@ -1,4 +1,4 @@
-# Format: clients/client (version 9)
+# Format: clients/client (version 10)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The authoritative record for one client or primary business entity: who they are
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 9`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 10`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -39,6 +39,9 @@ One Active role slug from `system/user-roles.md`: the role that owns this client
 
 ## Engagement Status
 A Display Name from Engagement Statuses: `Active`, or `Paused` while a recorded pause is in force. `setup-client` writes `Active`.
+
+## Account Type
+A Display Name from Account Types: `Client` for a client the organization bills, or `Internal` for the organization's own internal work run as a client folder. `setup-client` writes `Client` unless the operator says the folder is internal.
 
 # Business Overview
 Who the client is, what they do, who they serve, and the goals of this engagement, grounded in their own words. Write `None` when not yet captured (with a matching open client issue in GitHub, `system/work-layer.md`).
@@ -118,6 +121,7 @@ Internal notes on how to work with this client, such as when they answer or who 
 - `# Client Handling Notes` is internal only. A note is never used in anything the client sees (an email, a notice, an order form, a report export, or any other client deliverable), and it is never a client fact: anything factual learned is still written to the section or record it belongs in, and no other section is filled from a note. A GitHub client issue cites a note only in our own words.
 - Each note opens with the writer's role Display Name from `system/user-roles.md` (an `Active` or `Retired` role) and the date it was written, never a person's name. A source is optional and kept when known. A note never holds a person's name, a contact detail, a credential, a payment detail, an amount, a pause or exit reason the client did not state, or anything about another client. Contact details still appear only in `## Contact`.
 - The notes are carried into the handover brief when the account owner changes (`update-client-owner`). `setup-client` writes the section `None` and adds a note only from what the operator supplies.
+- An `Internal` folder is treated as any client by every process, with these exceptions: it needs no signed order form; its lines in `contracted-products.md` carry Unit Price `0.00`, Source `Internal`, and Agreement `None` (`formats/clients/contracted-products.md`); the monthly Billing Review lists it only as "Internal, not billed"; and no renewal notice or billing note to finance is drafted for it. Changing the Account Type is an edit to this field plus a `decision-log.md` row with Area `Client` and Source `operator`.
 - `setup-application` and `improve-process` may extend this format with domain-specific sections by bumping `format_version` and updating `scripts/check.py`.
 
 ## Vocabularies
@@ -128,6 +132,13 @@ Engagement Statuses:
 | --- | --- |
 | Active | The engagement is running. |
 | Paused | A recorded pause is in force; see `# Pause`. |
+
+Account Types:
+
+| Display Name | Meaning |
+| --- | --- |
+| Client | A client the organization bills under its signed order forms. |
+| Internal | The organization's own internal work run as a client folder; never billed. |
 
 Billing Positions:
 
@@ -160,11 +171,12 @@ Domain-specific vocabularies are added when `setup-application` customizes the r
 
 ## Checks
 
-- Client header with `format: clients/client`, `format_version: 9`, and `client` matching the parent folder name.
+- Client header with `format: clients/client`, `format_version: 10`, and `client` matching the parent folder name.
 - All eight `#` sections (`# General Information`, `# Business Overview`, `# Business Problem`, `# Solution`, `# Pause`, `# Exit`, `# Notes`, `# Client Handling Notes`) and their `##` subsections are present in exact order.
 - `## Contact` holds two bullets (`- Name: ...` and `- Email: ...`) with a valid email address, or `None` when tracked as an open issue.
 - `## Engagement Started` is `YYYY-MM-DD` or `None`.
 - `## Owner Role` is the slug of an `Active` role in `system/user-roles.md`. Exactly one `Active` user whose `## Assigned Clients` names this client has that primary role: two or more is an error, and none is a warning naming the client. The check reads only this client's slug in users' Assigned Clients.
+- `## Account Type` is an Account Types Display Name.
 - `## Engagement Status` is an Engagement Statuses Display Name. A `Paused` client has a `# Pause` with every field in order; an `Active` client has `# Pause` of `None`.
 - In `# Pause`: `Started` and `Resumes` are dates with `Resumes` after `Started`, `Billing` is a Billing Positions Display Name, each `Continuing Processes` bullet names a process in `process/`, and `Decision` names an existing `decision-log.md` row.
 - `# Exit` is `None` or has every field in order: `Initiated By` and `Stated Reason` are Display Names from their vocabularies, `Reason Detail` is not `None` exactly when the reason is `Other (as stated)`, `Contract End` is a date or `None`, `Last Day of Service` is a date, and `Decision` names an existing `decision-log.md` row.

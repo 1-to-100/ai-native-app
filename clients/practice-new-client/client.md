@@ -1,7 +1,7 @@
 ---
 title: Practice New Client (fictional)
 format: clients/client
-format_version: 9
+format_version: 10
 client: practice-new-client
 created: 2026-12-09
 created_by: springer@1to100.com
@@ -34,6 +34,9 @@ customer-success-manager
 
 ## Engagement Status
 Active
+
+## Account Type
+Client
 
 # Business Overview
 None

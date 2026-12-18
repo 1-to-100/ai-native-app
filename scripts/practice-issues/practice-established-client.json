@@ -90,5 +90,27 @@
     ],
     "url": "practice://issues/4",
     "comments": []
+  },
+  {
+    "number": 5,
+    "title": "[practice-established-client] Gap: Contracted Products - Change order products missing from catalog",
+    "body": "Issue: The signed change order of 2026-12-10 names a setup workshop, second-location onboarding, and a reporting add-on the catalog does not hold, so Product is None and no unit price is stated.\nNext Step: sales proposes the products for the catalog",
+    "state": "OPEN",
+    "labels": [
+      {
+        "name": "client:practice-established-client"
+      },
+      {
+        "name": "kind:gap"
+      },
+      {
+        "name": "area:contracted-products"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/5",
+    "comments": []
   }
 ]

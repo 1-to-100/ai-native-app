@@ -1,4 +1,4 @@
-# Format: system/global-context (version 4)
+# Format: system/global-context (version 5)
 
 ## Purpose
 
@@ -42,7 +42,7 @@ A numbered list giving the exact reading order an agent must follow before execu
 A bullet list of universal file, header, attribution, sentinel (`None`), reference, `tmp/`, and format-precedence rules that apply to every file in the repository. It distinguishes system records under `system/` from client records under `clients/<slug>/`.
 
 # Never
-A flat bullet list of systemic invariants that no agent or operator may ever violate (no deleting records, no rewriting history tables, no inventing facts, quotes, or terms, no storing secrets or payment details, a shared or client login kept only in the organization's password manager and never sent by email, Slack, or chat, personal data about anyone other than the client's primary contact kept out of the repository, commits, GitHub issues, and Slack and only in the client's own Drive folder under `Personal Data/` with `tmp/` working copies deleted when the run ends, no cross-client comparisons, a silent client source answered with `None` and a client issue in GitHub rather than a guess, and no client business facts in `system/`).
+A flat bullet list of systemic invariants that no agent or operator may ever violate (no deleting records, no rewriting history tables, no inventing facts, quotes, or terms, no storing secrets or payment details, a shared or client login kept only in the organization's password manager and never sent by email, Slack, or chat, personal data about anyone other than the client's primary contact kept out of the repository, commits, GitHub issues, and Slack and only in the client's own Drive folder under `Personal Data/` with `tmp/` working copies deleted when the run ends, a client's fee changed only through a signed change order or a decision row recording the client's written agreement, no third-party cost for a client incurred or passed on without the client's written approval recorded as a decision row, no cross-client comparisons, a silent client source answered with `None` and a client issue in GitHub rather than a guess, and no client business facts in `system/`).
 ```
 
 ## Rules

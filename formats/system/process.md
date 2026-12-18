@@ -1,4 +1,4 @@
-# Format: system/process (version 8)
+# Format: system/process (version 9)
 
 ## Purpose
 
@@ -94,7 +94,7 @@ Required for a Management process, otherwise omitted. Two bullets: `- Recipient:
 - A process never copies the full field list of a format or the internal step list of a skill. It names the format or skill and states the business intent.
 - When a process is modeled in `Repository Markdown`, every skill slug under `#### Stage Skill` (unless marked `Manual (Gap)`) must exist in `.agents/skills/<skill-slug>/SKILL.md` and in `.agents/skills/README.md`.
 - When a process is modeled in an `External System`, `### Location` under `## System of Record` must include an `https://` link.
-- A **Management** process (Target Scope `Management`) checks that the application as a whole is working and forces exceptions to resolution. It lives only in `process/management.md`, which holds only Management processes, names a `## Reporting` recipient and record, and is completed by exactly one skill named across its stages. `system/management-checklist.md` logs each completion and `scripts/management-checklist.py` computes which are due for the current period from `## Default Cadence`.
+- A **Management** process (Target Scope `Management`) checks on a set rhythm that the application as a whole is working, or reviews every client's records for the organization (such as the monthly Billing Review for finance), and forces exceptions to resolution. One that reads client folders reads each in its own pass, never compares clients, and records no client fact in `system/`. It lives only in `process/management.md`, which holds only Management processes, names a `## Reporting` recipient and record, and is completed by exactly one skill named across its stages. `system/management-checklist.md` logs each completion and `scripts/management-checklist.py` computes which are due for the current period from `## Default Cadence`.
 - A process may name one `## Process Skill`. Every stage names exactly one `#### Stage Skill`. A new skill is not created when an existing skill, or a new mode of one, covers the work.
 - When any process in the file changes, bump `(version N)` in the file's title line and update `process/README.md` in the same commit.
 - Fewer, well-defined roles are better. Before introducing a new role to own a stage, check whether an existing role in `system/user-roles.md` already does that work.
@@ -107,7 +107,7 @@ Target Scopes:
 | --- | --- |
 | Client | Run once per client, tracked in that client's `process-runs.md`. |
 | Prospect | Run against a prospective client before onboarding. |
-| Management | Run against the application as a whole to check it is working. |
+| Management | Run on a set rhythm against the application as a whole, or across every client's records one client at a time, to check the work is on track. |
 | Application | Run to change or maintain the application's own mechanisms. |
 
 Default Cadences:

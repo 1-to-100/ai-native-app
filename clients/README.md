@@ -10,3 +10,4 @@ Use the `setup-client` skill (`/setup-client`) to onboard a new client folder fr
 | --- | --- | --- |
 | `practice-established-client` | Practice Established Client (fictional) | Practice |
 | `practice-new-client` | Practice New Client (fictional) | Practice |
+| `practice-internal-work` | Practice Internal Work (fictional) | Practice |

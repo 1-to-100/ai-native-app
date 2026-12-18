@@ -109,6 +109,8 @@ America/New_York
 operator
 ## Engagement Status
 Active
+## Account Type
+Client
 
 # Business Overview
 None
@@ -195,14 +197,14 @@ None
 FIRST_PDF = "2026-10-01-first-order.pdf"
 CHANGE_PDF = "2026-11-01-change-order.pdf"
 CONTRACTED_BODY = """# Contracted Products
-| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source | Agreement |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Managed Onboarding | Guided onboarding, weekly check-ins. | 2 | 4 | per month | 1500.00 USD | Monthly | 2026-11-01 | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Bills From | Ends | Renewal | Notice Days | Source | Agreement |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Managed Onboarding | Guided onboarding, weekly check-ins. | 2 | 4 | per month | 1500.00 USD | Monthly | 2026-11-01 | Starts | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |
 
 # Ended Products
-| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Ends | Renewal | Notice Days | Source | Agreement | Ended | Ended By |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Managed Onboarding | Guided onboarding, weekly check-ins. | 1 | — | per month | 1500.00 USD | Monthly | 2026-10-01 | 2027-09-30 | Auto-Renew | 30 | 2026-10-01-first-order.pdf | None | 2026-11-01 | 2026-11-01-change-order.pdf |
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Bills From | Ends | Renewal | Notice Days | Source | Agreement | Ended | Ended By |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Managed Onboarding | Guided onboarding, weekly check-ins. | 1 | — | per month | 1500.00 USD | Monthly | 2026-10-01 | Starts | 2027-09-30 | Auto-Renew | 30 | 2026-10-01-first-order.pdf | None | 2026-11-01 | 2026-11-01-change-order.pdf |
 
 # Notes
 None
@@ -774,14 +776,14 @@ class CheckTests(unittest.TestCase):
     def test_standard_run_skips_unchanged_clients(self) -> None:
         self._commit_baseline()
         out = run_check(self.repo).stdout
-        self.assertIn("scope: framework and 0 of 3 client folder(s)", out)
+        self.assertIn("scope: framework and 0 of 4 client folder(s)", out)
 
     def test_standard_run_checks_changed_client_only_when_it_changes(self) -> None:
         self._commit_baseline()
         path = self.repo / "clients" / "acme" / "client.md"
         path.write_text(path.read_text(encoding="utf-8") + "\n# Stray\n", encoding="utf-8")
         standard = run_check(self.repo)
-        self.assertIn("1 of 3 client folder(s)", standard.stdout)
+        self.assertIn("1 of 4 client folder(s)", standard.stdout)
         self.assertEqual(standard.returncode, 1)
         self.assertEqual(run_check(self.repo, "--framework").returncode, 0)
         self.assertEqual(run_check(self.repo, "--all").returncode, 1)
@@ -792,7 +794,7 @@ class CheckTests(unittest.TestCase):
         path = self.repo / "formats" / "clients" / "decision-log.md"
         path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
         out = run_check(self.repo).stdout
-        self.assertIn("3 of 3 client folder(s) (formats/clients/decision-log.md changed and every client lints against it)", out)
+        self.assertIn("4 of 4 client folder(s) (formats/clients/decision-log.md changed and every client lints against it)", out)
 
     def test_all_run_prints_no_scope_line(self) -> None:
         populate(self.repo)
@@ -1187,6 +1189,11 @@ class CheckTests(unittest.TestCase):
     def test_valid_checklist_row_passes(self) -> None:
         out = self._log_completion(f"| 1 | Application Health Review | 2026-12 | 2026-12-02 | {OPERATOR} | None |")
         self.assertNotIn("ERROR", out)
+
+    def test_billing_review_is_a_management_process_with_a_checklist_row(self) -> None:
+        out = self._log_completion(f"| 1 | Billing Review | 2026-12 | 2026-12-18 | {OPERATOR} | None |")
+        self.assertNotIn("ERROR", out)
+        self.assertIn("Completed  Billing Review (Monthly, 2026-12)", self._run_checklist("--today", "2026-12-20"))
 
     def test_checklist_row_for_unknown_process_fails(self) -> None:
         out = self._log_completion(f"| 1 | Imaginary Review | 2026-12 | 2026-12-02 | {OPERATOR} | None |")
@@ -1869,8 +1876,8 @@ class CheckTests(unittest.TestCase):
         out = run_check(self.repo).stdout
         self.assertIn("at most one product may have ## Convenience Exit Flexibility Yes, got system/products/exit-flexibility.md, system/products/managed-onboarding.md", out)
 
-    DISCOUNT_ROW = "| Managed Onboarding | Default discount: Term of at least 12 months | 2 | — | per month | -150.00 USD | Monthly | 2026-11-01 | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |"
-    LINE_IN_FORCE = "| Managed Onboarding | Guided onboarding, weekly check-ins. | 2 | 4 | per month | 1500.00 USD | Monthly | 2026-11-01 | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |"
+    DISCOUNT_ROW = "| Managed Onboarding | Default discount: Term of at least 12 months | 2 | — | per month | -150.00 USD | Monthly | 2026-11-01 | Starts | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |"
+    LINE_IN_FORCE = "| Managed Onboarding | Guided onboarding, weekly check-ins. | 2 | 4 | per month | 1500.00 USD | Monthly | 2026-11-01 | Starts | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |"
 
     def _contracted_with(self, *rows: str) -> str:
         self.assertIn(self.LINE_IN_FORCE, CONTRACTED_BODY)
@@ -1912,6 +1919,85 @@ class CheckTests(unittest.TestCase):
         readme.write_text(readme.read_text(encoding="utf-8").replace("| [`managed-onboarding.md`](managed-onboarding.md) | Managed Onboarding |", "| `None` | — |"), encoding="utf-8")
         self.assertNotIn("is allowed only on an included product", run_check(self.repo).stdout)
         self.assertTrue(path.is_file())
+
+    def test_bills_from_values(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        for good in ("On Confirmation", "2026-12-01"):
+            self.assertNotIn("Bills From", self._contracted_with(self.LINE_IN_FORCE.replace("| 2026-11-01 | Starts |", f"| 2026-11-01 | {good} |").replace("Guided onboarding, weekly", "Second line, weekly")))
+        for bad in ("Later", "2026-13-01", "None"):
+            out = self._contracted_with(self.LINE_IN_FORCE.replace("| 2026-11-01 | Starts |", f"| 2026-11-01 | {bad} |"))
+            self.assertIn(f"Bills From {bad!r} must be Starts, On Confirmation, or YYYY-MM-DD", out)
+
+    INTERNAL_BODY = """# Contracted Products
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Bills From | Ends | Renewal | Notice Days | Source | Agreement |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Managed Onboarding | Internal playbook sessions. | 1 | — | per month | 0.00 USD | Monthly | 2026-11-01 | Starts | None | None | None | Internal | None |
+
+# Ended Products
+| Product | Specification | Quantity | Ceiling | Unit | Unit Price | Frequency | Starts | Bills From | Ends | Renewal | Notice Days | Source | Agreement | Ended | Ended By |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Managed Onboarding | Internal pilot sessions. | 1 | — | per month | 0.00 USD | Monthly | 2026-10-01 | Starts | None | None | None | Internal | None | 2026-11-01 | Internal |
+
+# Notes
+None
+"""
+
+    def _make_internal(self) -> None:
+        path = self.repo / "clients" / "acme" / "client.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("## Account Type\nClient", "## Account Type\nInternal", 1), encoding="utf-8")
+
+    def test_internal_folder_lines_are_zero_with_source_internal(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        self._contracted(self.INTERNAL_BODY, pdfs=())
+        out = run_check(self.repo).stdout
+        self.assertIn("Source 'Internal' is allowed only in a folder whose Account Type is Internal", out)
+        self.assertIn("is allowed only on an included product", out)
+        self._make_internal()
+        result = run_check(self.repo)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        label = "# Contracted Products: 'Managed Onboarding'"
+        line = "| 0.00 USD | Monthly | 2026-11-01 | Starts | None | None | None | Internal | None |"
+        for new, message in (
+            ("| 1500.00 USD | Monthly | 2026-11-01 | Starts | None | None | None | Internal | None |", f"{label} Unit Price '1500.00 USD' must be '0.00 <CODE>' in an Internal folder"),
+            ("| None | Monthly | 2026-11-01 | Starts | None | None | None | Internal | None |", f"{label} Unit Price 'None' must be '0.00 <CODE>' in an Internal folder"),
+            ("| 0.00 USD | Monthly | 2026-11-01 | Starts | None | None | None | 2026-11-01-change-order.pdf | None |", "Source '2026-11-01-change-order.pdf' must be 'Internal' in an Internal folder"),
+        ):
+            self._contracted(self.INTERNAL_BODY.replace(line, new, 1), pdfs=())
+            self.assertIn(message, run_check(self.repo).stdout)
+        self._contracted(self.INTERNAL_BODY, pdfs=(CHANGE_PDF,))
+        self.assertIn("no row of contracted-products.md cites this signed PDF", run_check(self.repo).stdout)
+
+    def test_account_type_is_required_and_checked(self) -> None:
+        populate(self.repo)
+        out = self._edit("clients/acme/client.md", "## Account Type\nClient", "## Account Type\nPartner")
+        self.assertIn("'Partner' is not an account type (Client or Internal)", out)
+        out = self._edit("clients/acme/client.md", "## Account Type\nPartner\n", "")
+        self.assertIn("# General Information: ## sections must be", out)
+
+    def test_billing_decision_rows(self) -> None:
+        populate(self.repo)
+        self._add_product()
+        self._contracted()
+        path = self.repo / "clients" / "acme" / "decision-log.md"
+        base = path.read_text(encoding="utf-8")
+
+        def with_row(area: str, decision: str) -> str:
+            path.write_text(base + f"| 2 | 2026-12-01 | {area} | {decision} | operator |\n", encoding="utf-8")
+            return run_check(self.repo).stdout
+
+        for good in (
+            "Fee change: onboarding is provided at no charge for December, agreed in writing 2026-11-28.",
+            "Billing starts 2026-12-05: Managed Onboarding, order form 2026-11-01-change-order.pdf.",
+            "Third-party cost approved: a translation vendor for the onboarding guide, approved in writing 2026-11-30.",
+        ):
+            out = with_row("Contracted Products", good)
+            self.assertNotIn("decision #2", out)
+        self.assertIn("decision #2 is a billing row and must have Area 'Contracted Products'", with_row("Client", "Fee change: waived, agreed in writing 2026-11-28."))
+        self.assertIn("decision #2 is a billing row and must not hold an amount", with_row("Contracted Products", "Fee change: reduced to 1200.00 USD, agreed in writing 2026-11-28."))
+        self.assertIn("must read 'Billing starts <YYYY-MM-DD>: <line>, order form <file>.pdf'", with_row("Contracted Products", "Billing starts soon for onboarding."))
+        self.assertIn("names order form '2026-12-01-missing.pdf', which is not in order-forms/", with_row("Contracted Products", "Billing starts 2026-12-05: Managed Onboarding, order form 2026-12-01-missing.pdf."))
 
     def test_product_slug_title_and_inventory_are_checked(self) -> None:
         populate(self.repo)

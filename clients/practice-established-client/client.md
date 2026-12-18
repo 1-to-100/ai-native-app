@@ -1,7 +1,7 @@
 ---
 title: Practice Established Client (fictional)
 format: clients/client
-format_version: 9
+format_version: 10
 client: practice-established-client
 created: 2026-12-09
 created_by: springer@1to100.com
@@ -34,6 +34,9 @@ customer-success-manager
 
 ## Engagement Status
 Active
+
+## Account Type
+Client
 
 # Business Overview
 A fictional regional service business used only for practice. It serves small offices and wants its client onboarding to run the same way every time.

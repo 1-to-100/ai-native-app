@@ -1,0 +1,24 @@
+[
+  {
+    "number": 1,
+    "title": "[practice-internal-work] Gap: Contracted Products - Internal playbook work is not a catalog product",
+    "body": "Issue: The internal onboarding playbook line names no product in the catalog, so Product is None.\nNext Step: customer-success-manager decides with a System Administrator whether the work becomes a catalog product",
+    "state": "OPEN",
+    "labels": [
+      {
+        "name": "client:practice-internal-work"
+      },
+      {
+        "name": "kind:gap"
+      },
+      {
+        "name": "area:contracted-products"
+      },
+      {
+        "name": "role:customer-success-manager"
+      }
+    ],
+    "url": "practice://issues/1",
+    "comments": []
+  }
+]

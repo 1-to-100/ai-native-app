@@ -171,7 +171,7 @@ In our framework, the root `AGENTS.md` is governed by `formats/system/global-con
    3. Read `formats/README.md` and the governing format contract in `formats/` before writing or editing any document.
    4. Read `scripts/README.md` before running verification scripts.
 5. **`# Every File`** — Universal data hygiene rules: standard YAML headers, human operator emails in `created_by` and `updated_by`, `None` for empty sections, resolving references, and running `python3 scripts/check.py` before finishing.
-6. **`# Never`** — The systemic hard lines no agent or operator may ever cross (never deleting records instead of archiving, never inventing facts or decisions, never storing credentials or payment details, never keeping or sending a shared or client login outside the password manager, never letting third-party personal data into the repository, never cross-referencing between isolated client folders).
+6. **`# Never`** — The systemic hard lines no agent or operator may ever cross (never deleting records instead of archiving, never inventing facts or decisions, never storing credentials or payment details, never keeping or sending a shared or client login outside the password manager, never letting third-party personal data into the repository, never changing a client's fee or passing on a third-party cost without the client's written agreement on record, never cross-referencing between isolated client folders).
 
 ### 5.3. Process Definitions (`process/` and `formats/system/process.md`)
 

@@ -4,7 +4,7 @@ Domain workflows for this repository, grouped into customer lifecycle stage file
 
 ## Lifecycle stage files
 
-A lifecycle stage is one phase of the customer lifecycle. Each one the operator defines gets a file at the root of this directory, `process/<lifecycle-slug>.md`, governed by `formats/system/process.md`. Lifecycle stages are optional and named however the operator decides; typical names are `marketing.md`, `sales.md`, `onboarding.md`, `account-management.md`, and `delivery.md`. The template ships only `management.md`, which holds the Management processes that check the application as a whole.
+A lifecycle stage is one phase of the customer lifecycle. Each one the operator defines gets a file at the root of this directory, `process/<lifecycle-slug>.md`, governed by `formats/system/process.md`. Lifecycle stages are optional and named however the operator decides; typical names are `marketing.md`, `sales.md`, `onboarding.md`, `account-management.md`, and `delivery.md`. The template ships only `management.md`, which holds the Management processes that check, on a set rhythm, the application as a whole and every client's records.
 
 Each lifecycle stage file holds one or more `# <Process Name>` sections. A process is a core activity of that lifecycle stage, and its name is unique across every file in this directory: that exact heading text is how roles, the question journal, and each client's `process-runs.md` refer to it.
 
@@ -13,6 +13,7 @@ Each lifecycle stage file holds one or more `# <Process Name>` sections. A proce
 | Lifecycle Stage | Process | Supervisor Role | Cadence | System of Record |
 | --- | --- | --- | --- | --- |
 | [`management.md`](management.md) | Application Health Review | system-administrator | Monthly | Repository Markdown |
+| [`management.md`](management.md) | Billing Review | customer-success-manager | Monthly | Repository Markdown |
 
 ## Where a process sits
 
