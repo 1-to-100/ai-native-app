@@ -3021,7 +3021,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -3076,19 +3076,26 @@ No real clients are recorded in this repository yet. It becomes urgent before th
 None
 
 ## Refined Requirement
-None
+`formats/clients/client.md` goes to version 9 with `# Client Handling Notes` after `# Notes`: `None`, or bullets each opening `<Role Display Name>, YYYY-MM-DD: ` (the writer's role from `system/user-roles.md`, Active or Retired, never a person's name) with an optional closing ` (Source: <where it was learned>)`. The notes are internal only: never used in anything the client sees, never a client fact (a fact learned still goes to the section or record it belongs in), cited in a GitHub client issue only in our own words, and never holding a person's name, a contact detail, a credential, a payment detail, an amount, a pause or exit reason the client did not state, or anything about another client. `None` is by design, not a gap, and opens no issue. `setup-client` writes `None` and adds a note only from what the operator supplies; `update-client-owner` step 3 carries the notes into the handover brief; `report-client-status` may show them in its internal overview and leaves them out of its client export; `process-meeting-notes`, `update-client-engagement`, `setup-order-form`, `update-contracted-products` (`notice` mode), and `update-client-owner` (step 5 client notice) never use them in client-facing output. `check.py` checks the section's place and shape: `None` or bullets, a known role Display Name, a valid date not after today, and no email address, credential, card or bank number, or amount. The two practice clients migrate with the section `None`; archived folders stay as they are.
 
 ## Acceptance Criteria
-None
+1. `formats/clients/client.md` is version 9 with `# Client Handling Notes` after `# Notes`: `None` or bullets opening `<Role Display Name>, YYYY-MM-DD: ` with an optional source, and rules saying the notes are internal only, never a client fact, never in client-facing output, cited in an issue only in our own words, and that `None` is not a gap.
+2. `check.py` errors when the section is missing or out of place, is not `None` or bullets, a bullet does not open with a known role Display Name and a valid date not after today, or a bullet holds an email address, a credential, a card or bank number, or an amount (scripts/tests/test_check.py).
+3. Both practice clients are at version 9 with the section `None`, and `check.py --all` passes.
+4. `setup-client` writes the section `None` with no Gap issue and adds a note only from what the operator supplies.
+5. `update-client-owner` step 3 carries the notes into the handover brief, and its client notice never uses them.
+6. `report-client-status` may show the notes in its internal overview and leaves them out of the client export.
+7. `process-meeting-notes`, `update-client-engagement`, `setup-order-form`, and `update-contracted-products` each say never to use the notes in client-facing output, and `clients/AGENTS.md` says the notes are internal only.
+8. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+No root `AGENTS.md` or process change. `formats/clients/client.md` goes to version 9 (the section, its rules, and its checks); `clients/practice-established-client/client.md` and `clients/practice-new-client/client.md` migrate with the section `None` (no practice issue seed changes, since `None` opens no issue); `clients/AGENTS.md` gains the internal-only line. Skills follow: `setup-client` (step 2), `update-client-owner` (step 3 brief, step 5 notice, Never), `report-client-status` (overview, export, Never), and a Never line in `process-meeting-notes`, `update-client-engagement`, `setup-order-form`, and `update-contracted-products`, with their rows in `.agents/skills/README.md` where a summary changes. No skill is created or renamed, so no overlap review. `scripts/check.py` checks the section, with tests in scripts/tests/test_check.py, and `scripts/README.md` describes the check. Decided in planning: the bullet shape `<Role Display Name>, YYYY-MM-DD: <note>` with an optional closing ` (Source: ...)`, that a Retired role's Display Name is accepted, that a note's date may not be after today, and that `update-contracted-products` and `update-client-owner`'s own client notice also draft client-facing text from the client record and so carry the rule. Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0042.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. `formats/clients/client.md` (version 9) adds `# Client Handling Notes` after `# Notes`: `None`, or bullets `- <Role Display Name>, YYYY-MM-DD: <note>` with an optional closing source, internal only, never a client fact, needing no Gap issue when `None`, and never holding an email address, a credential, a payment number, or an amount; both practice clients are migrated. `setup-client` writes it, `update-client-owner` carries it into the handover brief and never into the client notice, `report-client-status` shows it internally and leaves it out of every export, and `process-meeting-notes`, `update-client-engagement`, `setup-order-form`, and `update-contracted-products` never use it in client-facing text; `clients/AGENTS.md`, `.agents/skills/README.md`, and `scripts/README.md` follow. `scripts/check.py` validates the notes, with tests in scripts/tests/test_check.py. The fresh-context review added tests for the remaining shape errors, a retired role, and a credential.
 
 # APP-0043
 ## Title

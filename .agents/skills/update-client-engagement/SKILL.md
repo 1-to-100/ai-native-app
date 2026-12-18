@@ -85,6 +85,7 @@ The mode's record and decision rows are written, its notice is drafted, and `pyt
 - Never record a reason the client did not state, and never infer one.
 - Never write an amount, a payment detail, or an invoice number into `# Pause`, `# Exit`, or a decision row.
 - Never send a notice; every notice is a Gmail draft a person approves and sends.
+- Never use `# Client Handling Notes` from `client.md` in anything the client sees; the notes are internal only.
 - Never act in Slack, Drive, or Gmail beyond drafting; the operator confirms access changes.
 - Never move a paused client's folder; only an exit archives.
 - Never delete a client issue, a decision row, or a client folder.

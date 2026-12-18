@@ -2154,7 +2154,7 @@ def lint_system(versions: dict[str, int], findings: list[str], headers: dict[str
 
 
 def validate_client_body(body: str, where: str, findings: list[str]) -> str:
-    expected = ["General Information", "Business Overview", "Business Problem", "Solution", "Pause", "Exit", "Notes"]
+    expected = ["General Information", "Business Overview", "Business Problem", "Solution", "Pause", "Exit", "Notes", "Client Handling Notes"]
     secs = parse_sections(body, 1)
     if [heading for heading, _ in secs] != expected:
         findings.append(f"ERROR {where}: # sections must be {expected}, got {[heading for heading, _ in secs]}")
@@ -2180,7 +2180,45 @@ def validate_client_body(body: str, where: str, findings: list[str]) -> str:
             or not EMAIL_RE.match(lines[1][len("- Email: "):].strip())
         ):
             findings.append(f"ERROR {where} -> ## Contact: must be '- Name: ...' and '- Email: <valid-email>' or None")
+    if "Client Handling Notes" in sec_map:
+        validate_handling_notes(sec_map["Client Handling Notes"], f"{where} -> # Client Handling Notes", findings)
     return general_map.get("Owner Role", "").strip()
+
+
+HANDLING_NOTE_RE = re.compile(r"^(?P<role>[^,]+), (?P<date>\d{4}-\d{2}-\d{2}): \S")
+
+
+def role_display_names() -> set[str]:
+    """Display Names of every role in system/user-roles.md, Active or Retired."""
+    body = read_system_body("user-roles.md")
+    names: set[str] = set()
+    for _, subs in ((records(body, [], "") or {}).items() if body is not None else []):
+        name = dict(subs).get("Display Name", "").strip()
+        if name and name != "None":
+            names.add(name)
+    return names
+
+
+def validate_handling_notes(text: str, where: str, findings: list[str]) -> None:
+    """# Client Handling Notes: None or bullets '- <Role Display Name>, YYYY-MM-DD: <note>', internal only."""
+    notes = bullets(text, findings, where)
+    if not notes:
+        return
+    roles = role_display_names()
+    for note in notes:
+        match = HANDLING_NOTE_RE.match(note)
+        if not match:
+            findings.append(f"ERROR {where}: each note must open '<Role Display Name>, YYYY-MM-DD: ', got {note[:60]!r}")
+            continue
+        if match.group("role") not in roles:
+            findings.append(f"ERROR {where}: {match.group('role')!r} is not a role Display Name in system/user-roles.md")
+        date = match.group("date")
+        if not valid_date(date):
+            findings.append(f"ERROR {where}: {date!r} is not a valid YYYY-MM-DD date")
+        elif dt.date.fromisoformat(date) > today():
+            findings.append(f"ERROR {where}: {date} is after today")
+        if CONTACT_EMAIL_RE.search(note) or has_secret(note) or CARD_RE.search(note) or AMOUNT_RE.search(note):
+            findings.append(f"ERROR {where}: a note must not hold an email address, credential, card or bank number, or amount")
 
 
 ENGAGEMENT_STATUSES = {"Active", "Paused"}

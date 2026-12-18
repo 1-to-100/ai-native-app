@@ -127,6 +127,9 @@ None
 
 # Notes
 None
+
+# Client Handling Notes
+None
 """
 
 
@@ -2232,6 +2235,55 @@ class CheckTests(unittest.TestCase):
         self.assertIn("must not contain an amount", out)
         out = self._engagement("Paused", self.PAUSE.replace("## Resumes\n2027-01-15", "## Resumes\n2026-10-01"))
         self.assertIn("## Resumes: must be after Started", out)
+
+    def _handling_notes(self, notes: str) -> str:
+        populate(self.repo)
+        path = self.repo / "clients" / "acme" / "client.md"
+        text = path.read_text(encoding="utf-8").replace("# Client Handling Notes\nNone\n", f"# Client Handling Notes\n{notes}\n", 1)
+        path.write_text(text, encoding="utf-8")
+        return run_check(self.repo, "--today", "2026-12-18").stdout
+
+    def test_client_handling_notes_pass_with_role_date_and_source(self) -> None:
+        out = self._handling_notes(
+            "- Operator, 2026-12-18: Replies fastest early in the week. (Source: onboarding call)\n- Reviewer, 2026-11-02: Wants drafts a day ahead."
+        )
+        self.assertIn("0 error(s)", out, out)
+
+    def test_client_handling_notes_must_follow_notes(self) -> None:
+        populate(self.repo)
+        path = self.repo / "clients" / "acme" / "client.md"
+        text = path.read_text(encoding="utf-8").replace("\n# Client Handling Notes\nNone\n", "", 1)
+        path.write_text(text, encoding="utf-8")
+        self.assertIn("# sections must be", run_check(self.repo).stdout)
+        text = text.replace("# Notes\nNone\n", "# Client Handling Notes\nNone\n\n# Notes\nNone\n", 1)
+        path.write_text(text, encoding="utf-8")
+        self.assertIn("# sections must be", run_check(self.repo).stdout)
+
+    def test_client_handling_notes_shape_role_and_date(self) -> None:
+        self.assertIn("expected a bullet list or None", self._handling_notes("Replies fast."))
+        self.assertIn("each note must open", self._handling_notes("- Replies fast."))
+        self.assertIn("'Ada Lovelace' is not a role Display Name", self._handling_notes("- Ada Lovelace, 2026-12-01: Replies fast."))
+        self.assertIn("'2026-02-30' is not a valid YYYY-MM-DD date", self._handling_notes("- Operator, 2026-02-30: Replies fast."))
+        self.assertIn("2027-01-05 is after today", self._handling_notes("- Operator, 2027-01-05: Replies fast."))
+        self.assertIn("'2026-13-40' is not a valid YYYY-MM-DD date", self._handling_notes("- Operator, 2026-13-40: Replies fast."))
+        self.assertIn("expected a bullet list or None", self._handling_notes("None\n- Operator, 2026-12-01: Replies fast."))
+        self.assertIn("each note must open", self._handling_notes("- Operator, 2026-12-01"))
+        self.assertIn("each note must open", self._handling_notes("- Operator, 2026-12-01:"))
+        self.assertIn("each note must open", self._handling_notes("- Operator 2026-12-01: Replies fast."))
+
+    def test_client_handling_notes_accept_a_retired_role(self) -> None:
+        populate(self.repo)
+        roles = self.repo / "system" / "user-roles.md"
+        roles.write_text(roles.read_text(encoding="utf-8") + "\n# pricing-desk\n## Display Name\nPricing Desk\n## Purpose\nFixture role.\n## Core Tasks\nFixture work.\n## Processes\nNone\n## Status\nRetired\n", encoding="utf-8")
+        path = self.repo / "clients" / "acme" / "client.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("# Client Handling Notes\nNone\n", "# Client Handling Notes\n- Pricing Desk, 2026-12-01: Asks for a call before any change.\n", 1), encoding="utf-8")
+        out = run_check(self.repo, "--today", "2026-12-18").stdout
+        self.assertNotIn("Client Handling Notes", out, out)
+
+    def test_client_handling_notes_hold_no_contact_secret_card_or_amount(self) -> None:
+        for note in ("Write to ada@example.com first.", "Portal password: hunter2 works.", "Card 4111 1111 1111 1111 on file.", "Approves anything under $5,000.", "Approves up to 900 USD."):
+            out = self._handling_notes(f"- Operator, 2026-12-01: {note}")
+            self.assertIn("a note must not hold an email address", out, note)
 
     def test_exit_passes_and_reason_must_be_in_list(self) -> None:
         self.assertIn("0 error(s)", self._engagement("Active", None, self.EXIT))

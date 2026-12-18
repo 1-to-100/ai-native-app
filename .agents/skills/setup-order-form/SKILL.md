@@ -117,4 +117,5 @@ The form is confirmed and exported (by the agent, or by the user from the `googl
 - Never draft a form while no Trust Center release is recorded, never change the governing-agreement clause, and never put an override on a form that varies a section the Master Subscription Agreement's Section 3.4 does not list.
 - Never pin a product terms page to a release; only the agreement and its appendices are pinned, by the Agreement Version override.
 - Never write the customer's address, signatory, or email into the repository.
+- Never use `# Client Handling Notes` from `client.md` in anything the client sees; the notes are internal only.
 - Never read, cite, or compare another client's folder, issues, or Drive folder.

@@ -64,6 +64,7 @@ The follow-up draft is in Gmail and, for an assigned client, every outcome is ro
 ## Never
 
 - Never send the follow-up or any email.
+- Never use `# Client Handling Notes` from `client.md` in anything the client sees; the notes are internal only.
 - Never copy a transcript, notes, or recording into the repository; link them.
 - Never read another user's calendar, or a client folder outside the user's `## Assigned Clients`.
 - Never write a decision row that fails the significance test, and never open a client issue except through `review-open-issues` `log`.

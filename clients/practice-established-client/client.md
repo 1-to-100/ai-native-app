@@ -1,11 +1,11 @@
 ---
 title: Practice Established Client (fictional)
 format: clients/client
-format_version: 8
+format_version: 9
 client: practice-established-client
 created: 2026-12-09
 created_by: springer@1to100.com
-updated: 2026-12-09
+updated: 2026-12-18
 updated_by: springer@1to100.com
 ---
 
@@ -52,3 +52,6 @@ None
 
 # Notes
 A fictional practice client for `train-me practice`. It has closed issues, decision rows, a fictional signed order form, and one open Gap. Nothing here describes a real client, person, or organization.
+
+# Client Handling Notes
+None

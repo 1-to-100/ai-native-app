@@ -97,5 +97,6 @@ The PDF is stored, the confirmed changes are written, the confirmed onboarding r
 - Never open an onboarding run for a renewal or a change to a product already in force, never open a second run of a process already in flight, never delete or move a row of `process-runs.md`, and never put `## Onboarding` on an order form.
 - Never write a contact detail or a staff member's name into `contracted-products.md`, or a card or bank number into any Markdown file.
 - Never send a notice, and never put an amount, price, or total in a notice or its client issue.
+- Never use `# Client Handling Notes` from `client.md` in anything the client sees; the notes are internal only.
 - Never change `contracted-products.md` in `notice` mode; fees and terms change only through a newly signed order form.
 - Never read, cite, or compare another client's folder or issues.

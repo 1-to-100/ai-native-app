@@ -1,4 +1,4 @@
-# Format: clients/client (version 8)
+# Format: clients/client (version 9)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The authoritative record for one client or primary business entity: who they are
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 8`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 9`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -99,6 +99,9 @@ The `YYYY-MM-DD` real last day work was delivered.
 
 # Notes
 Approval rules, exclusions, and anything negotiated for this client that does not belong in another section, or in `contracted-products.md`. Write `None` when there is nothing to record.
+
+# Client Handling Notes
+Internal notes on how to work with this client, such as when they answer or who really approves. `None`, or one bullet per note: `- <Role Display Name>, YYYY-MM-DD: <note>`, optionally ending ` (Source: <where it was learned>)`, such as `- Customer Success Manager, 2026-12-18: Replies fastest early in the week. (Source: onboarding call)`.
 ```
 
 ## Rules
@@ -111,7 +114,10 @@ Approval rules, exclusions, and anything negotiated for this client that does no
 - A pause or exit is recorded only through `update-client-engagement`. A pause never starts automatically. `# Pause` and `# Exit` never hold an amount, payment detail, or invoice number, and never a reason the client did not state.
 - While `## Engagement Status` is `Paused`, `# Pause` is complete; while it is `Active`, `# Pause` is `None`. On resume, `# Pause` returns to `None`; the pause stays on record in its decision row and in Git history. A pause never moves the folder.
 - An exit fills `# Exit`, then the folder is archived to `archive/<slug>/` with an `ARCHIVED.md` giving the date, the operator email, and the stated reason. Every concession offered to keep the client is a `decision-log.md` row before the exit is written.
-- Any section left `None` during onboarding, other than `# Pause` and `# Exit` (which are `None` by design until a pause or exit), must have a matching open client issue in GitHub, opened through `scripts/client-issues.py` with Kind `Gap` and Area `Client`. `check.py` cannot see GitHub, so `setup-client` enforces this rule.
+- Any section left `None` during onboarding, other than `# Pause` and `# Exit` (which are `None` by design until a pause or exit) and `# Client Handling Notes` (which is `None` until someone records a note), must have a matching open client issue in GitHub, opened through `scripts/client-issues.py` with Kind `Gap` and Area `Client`. `check.py` cannot see GitHub, so `setup-client` enforces this rule.
+- `# Client Handling Notes` is internal only. A note is never used in anything the client sees (an email, a notice, an order form, a report export, or any other client deliverable), and it is never a client fact: anything factual learned is still written to the section or record it belongs in, and no other section is filled from a note. A GitHub client issue cites a note only in our own words.
+- Each note opens with the writer's role Display Name from `system/user-roles.md` (an `Active` or `Retired` role) and the date it was written, never a person's name. A source is optional and kept when known. A note never holds a person's name, a contact detail, a credential, a payment detail, an amount, a pause or exit reason the client did not state, or anything about another client. Contact details still appear only in `## Contact`.
+- The notes are carried into the handover brief when the account owner changes (`update-client-owner`). `setup-client` writes the section `None` and adds a note only from what the operator supplies.
 - `setup-application` and `improve-process` may extend this format with domain-specific sections by bumping `format_version` and updating `scripts/check.py`.
 
 ## Vocabularies
@@ -154,8 +160,8 @@ Domain-specific vocabularies are added when `setup-application` customizes the r
 
 ## Checks
 
-- Client header with `format: clients/client`, `format_version: 8`, and `client` matching the parent folder name.
-- All seven `#` sections (`# General Information`, `# Business Overview`, `# Business Problem`, `# Solution`, `# Pause`, `# Exit`, `# Notes`) and their `##` subsections are present in exact order.
+- Client header with `format: clients/client`, `format_version: 9`, and `client` matching the parent folder name.
+- All eight `#` sections (`# General Information`, `# Business Overview`, `# Business Problem`, `# Solution`, `# Pause`, `# Exit`, `# Notes`, `# Client Handling Notes`) and their `##` subsections are present in exact order.
 - `## Contact` holds two bullets (`- Name: ...` and `- Email: ...`) with a valid email address, or `None` when tracked as an open issue.
 - `## Engagement Started` is `YYYY-MM-DD` or `None`.
 - `## Owner Role` is the slug of an `Active` role in `system/user-roles.md`. Exactly one `Active` user whose `## Assigned Clients` names this client has that primary role: two or more is an error, and none is a warning naming the client. The check reads only this client's slug in users' Assigned Clients.
@@ -163,3 +169,4 @@ Domain-specific vocabularies are added when `setup-application` customizes the r
 - In `# Pause`: `Started` and `Resumes` are dates with `Resumes` after `Started`, `Billing` is a Billing Positions Display Name, each `Continuing Processes` bullet names a process in `process/`, and `Decision` names an existing `decision-log.md` row.
 - `# Exit` is `None` or has every field in order: `Initiated By` and `Stated Reason` are Display Names from their vocabularies, `Reason Detail` is not `None` exactly when the reason is `Other (as stated)`, `Contract End` is a date or `None`, `Last Day of Service` is a date, and `Decision` names an existing `decision-log.md` row.
 - No card or bank number, and no currency amount, appears in `# Pause` or `# Exit`.
+- `# Client Handling Notes` is `None` or a bullet list. Each bullet opens with the Display Name of a role in `system/user-roles.md`, a comma, a `YYYY-MM-DD` date not after today, a colon, and the note. No bullet holds an email address, a credential, a card or bank number, or a currency amount.

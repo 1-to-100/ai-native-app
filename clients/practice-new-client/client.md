@@ -1,11 +1,11 @@
 ---
 title: Practice New Client (fictional)
 format: clients/client
-format_version: 8
+format_version: 9
 client: practice-new-client
 created: 2026-12-09
 created_by: springer@1to100.com
-updated: 2026-12-09
+updated: 2026-12-18
 updated_by: springer@1to100.com
 ---
 
@@ -52,3 +52,6 @@ None
 
 # Notes
 A fictional practice client for `train-me practice`. It was just set up: its organization, website, engagement start, and business sections are blank, and each is an open Gap issue in the local practice store. Nothing here describes a real client, person, or organization.
+
+# Client Handling Notes
+None
