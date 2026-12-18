@@ -2508,7 +2508,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -2563,19 +2563,27 @@ No products or onboarding processes are recorded in this repository yet. It beco
 None
 
 ## Refined Requirement
-None
+When `update-contracted-products` records a signed order form, after it writes `contracted-products.md` it opens the onboarding runs of each new purchase in the client's own `process-runs.md`. A new purchase is a line this form adds whose Product is a catalog product not in `# Contracted Products` before the form; a renewal or a change of price, quantity, or term of a product in force is not one, even when the form ends the old line and adds a replacing one, while a product that has only ended is a new purchase again, and several lines of one product count once. For each new purchase whose `## Onboarding` is not `None`, one `# In Flight` row opens per bullet: a process opens at `Stage 1`, and `<Process Name>: Stage N: <Stage Name>` opens at that stage, with the next unused `#`, `Opened` and `Updated` today, `Responsible` the entry stage's owning role or `Automation`, and Status Notes `Onboarding <product name>, order form <file name>`. When a run of the same process is already in flight (or two entries on the form name one process), no second run opens: the skill reports it and the operator decides whether to add the product and form to that run's Status Notes or leave it. An entry that no longer resolves to a process or stage opens nothing and goes to a System Administrator for `update-product`. The runs to open and those skipped are shown in the before-and-after playback and written only after the operator confirms; no decision row is written. Runs open when the form is recorded whatever the line's Starts date, and the same step runs when `setup-client` hands over a PDF, since `setup-client` creates `process-runs.md` first. `formats/clients/process-runs.md` goes to version 3, allowing entry at the stage a product's Onboarding names, and the practice clients' `process-runs.md` migrate; `scripts/check.py` reads the version from the contract and has no Stage 1 check, so its code is unchanged. `formats/system/product.md` gains one sentence on the Onboarding field saying `update-contracted-products` acts on it; it adds no section, column, vocabulary, or rule, so that format keeps version 3.
 
 ## Acceptance Criteria
-None
+1. `update-contracted-products` `record` mode, after writing `contracted-products.md`, opens one `# In Flight` run per `## Onboarding` entry of each line whose catalog product was not in `# Contracted Products` before the form, in the client's own `process-runs.md` only.
+2. A process entry opens at `Stage 1`, and a `<Process Name>: Stage N: <Stage Name>` entry opens at that stage, with `Responsible` the stage's owning role or `Automation`.
+3. Each opened run's Status Notes read `Onboarding <product name>, order form <file name>`.
+4. When a run of the same process is already in flight for the client, no second run opens; the skill reports it and the operator decides.
+5. The runs to open and those skipped appear in the skill's playback, open only after the operator confirms, and write no decision row.
+6. Renewals and changes to a product in force, lines with Product `None`, and products whose Onboarding is `None` open nothing.
+7. `formats/clients/process-runs.md` is version 3 and allows entry at the named stage, both practice clients' `process-runs.md` are migrated, and `formats/system/product.md` says `update-contracted-products` acts on `## Onboarding`.
+8. Walking the skill through a form that adds a product with an Onboarding entry for an existing client yields the run, and through a renewal of a product in force yields none.
+9. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+No root `AGENTS.md` or process change. `formats/clients/process-runs.md` goes to version 3 with the entry-stage rule and `Opened` wording; `formats/system/product.md` gains one sentence on Onboarding (no version change). Both practice clients' process runs files move to version 3. `clients/AGENTS.md` notes that `update-contracted-products` opens a new purchase's onboarding runs. `.agents/skills/update-contracted-products/SKILL.md` adds the new-purchase reading to reconcile, the runs to playback, a new step 7 that opens them (later steps renumbered), and its Boundaries, Reads, Writes, Stops when, and Never; its row in `.agents/skills/README.md` and its line in `docs/build-any-ai-application.md` follow. No script code changes. Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0036.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. `update-contracted-products` record mode marks each line whose catalog product was not in force before the form as a new purchase, lists in its playback the runs that product's `## Onboarding` entries open, and after confirmation opens each in the client's `process-runs.md` at Stage 1 or at the named stage, with Status Notes naming the product and order form and no decision row; a process already in flight is not opened twice and the operator decides, and an entry naming no process opens nothing and is reported. `formats/clients/process-runs.md` moves to version 3 with the entry-stage rule, both practice clients' `process-runs.md` are migrated, and `formats/system/product.md`, `clients/AGENTS.md`, `.agents/skills/README.md`, and `docs/build-any-ai-application.md` follow. The fresh-context review found no miss. Left for later: `setup-client` step 3 still says no process run starts during onboarding, which a product with Onboarding entries now makes untrue; the row kept `setup-client` out of scope.
 
 # APP-0037
 ## Title

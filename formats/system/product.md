@@ -81,7 +81,7 @@ Text never shown to a client, or None.
 - **Floor Approver** is the slug of an `Active` role in `system/user-roles.md` when there is a Price Floor, and `None` when there is none.
 - **Deliverables** is `None` or a table with one row per item the client receives. `Item` names the item or, when the item is another product, that product's slug in backticks (the product bundles it). `Frequency` is a Display Name from Frequencies. `Quantity` is a whole number of units at that frequency, or `—` when the frequency implies one. `Definition` says what one unit is.
 - **Client Responsibilities**, **Service Limits**, and **Exclusions** are `None` or one bullet per entry.
-- **Onboarding** is `None` or one bullet per entry, each the exact `# <Process Name>` heading of a process in `process/`, or `<Process Name>: Stage N: <Stage Name>` naming one of its stages.
+- **Onboarding** is `None` or one bullet per entry, each the exact `# <Process Name>` heading of a process in `process/`, or `<Process Name>: Stage N: <Stage Name>` naming one of its stages. When a signed order form first adds the product for a client, `update-contracted-products` opens one run in that client's `process-runs.md` per entry, at `Stage 1` or at the stage the entry names.
 - **Internal Notes** is free text never shown to a client, or `None`.
 
 ## Rules

@@ -1,32 +1,35 @@
 ---
 name: update-contracted-products
-description: Store one client's signed order form PDF as signed, read it, and update clients/<slug>/contracted-products.md with the product lines it adds, changes, or ends, after the operator confirms; or, in notice mode, draft an unsent renewal or ending notice for one contracted line and track it as a Client Ask.
+description: Store one client's signed order form PDF as signed, read it, and update clients/<slug>/contracted-products.md with the product lines it adds, changes, or ends, and open the onboarding runs each newly bought product names, after the operator confirms; or, in notice mode, draft an unsent renewal or ending notice for one contracted line and track it as a Client Ask.
 roles: sales, customer-success-manager
-summary: Record a signed order form PDF in the client's contracted products, or draft a renewal notice for one line.
+summary: Record a signed order form PDF in contracted products, open a new product's onboarding runs, or draft a renewal notice for one line.
 ---
 
 # update-contracted-products
 
 ## When to use
 
-Use this skill when a client has signed an order form, whether a first sale, a renewal, or a change order, and the operator has the signed PDF. `setup-client` hands each signed PDF it is given to this skill. A signed order form exists in the repository only as its PDF; this skill stores it and translates it into the client's `contracted-products.md`. Drafting an order form is `setup-order-form`'s work, and sending or negotiating one is out of scope; when the signed PDF of a form that skill drafted comes back, this skill closes the `Client Ask` that tracked its signature.
+Use this skill when a client has signed an order form, whether a first sale, a renewal, or a change order, and the operator has the signed PDF. `setup-client` hands each signed PDF it is given to this skill. A signed order form exists in the repository only as its PDF; this skill stores it and translates it into the client's `contracted-products.md`. When the form adds a catalog product the client does not already hold, it also opens the runs that product's `## Onboarding` names in the client's `process-runs.md`, so a newly bought product is never set up ad hoc. Drafting an order form is `setup-order-form`'s work, and sending or negotiating one is out of scope; when the signed PDF of a form that skill drafted comes back, this skill closes the `Client Ask` that tracked its signature.
 
 It has two modes. `record` (the default) stores and translates a signed PDF. `notice` drafts the notice for one line that `report-client-status` flags under Renewal Notices: a line whose notice deadline is near or passed, or a line about to end without renewing.
 
 ## Boundaries
 
-- **Modes.** `record` follows steps 1 to 9 of the Procedure; `notice` follows steps N1 to N5. A `notice` run writes nothing to `contracted-products.md`: fees and terms change only through a newly signed order form.
+- **Modes.** `record` follows steps 1 to 10 of the Procedure; `notice` follows steps N1 to N5. A `notice` run writes nothing to `contracted-products.md`: fees and terms change only through a newly signed order form.
 - **Entry (`notice`).** The operator names the client and one line of its `# Contracted Products`, by Product and Specification (and Ends when that is not enough). `clients/<slug>/` exists and `system/work-layer.md` is `Enabled`. The line's Ends, Renewal, and Notice Days are not `None`; when one is, stop and point to a `Gap` for it. The line meets a Renewal Notices flag of `report-client-status` by the same arithmetic (notice deadline within today through today plus 30, or passed while Ends is today or later; or Ends within today through today plus 30 with Renewal `Manual Renewal` or `Does Not Renew`); when it meets neither, stop.
 - **Graduation (`notice`).** The operator confirmed the draft, one unsent draft is in the client's Gmail thread under its label, and one open `Client Ask` tracks the notice. Nothing in the repository changed.
 - **Notice already tracked (`notice`).** An open `Client Ask` with Area `Contracted Products` whose title begins `Renewal notice:` and names this line already covers it. Show it and stop; never open a second one. The signature ask `setup-order-form` opens (`Sign order form ...`) is not a notice ask.
 - **No thread or label (`notice`).** The client has no Gmail label, or no existing thread under it. Stop and ask the operator where the client's thread is; never start a thread under another client's label or guess an address.
 - **Entry.** In `record`, the operator names the client and gives the path of one signed order form PDF. `clients/<slug>/` exists and `system/work-layer.md` is `Enabled`.
-- **Graduation (`record`).** The PDF is stored at `clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf` exactly as signed, the operator confirmed the changes, `contracted-products.md` holds them with that PDF as Source or Ended By, every gap is an open `Gap` client issue, and `python3 scripts/check.py <slug>` passes with zero errors.
+- **Graduation (`record`).** The PDF is stored at `clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf` exactly as signed, the operator confirmed the changes, `contracted-products.md` holds them with that PDF as Source or Ended By, every confirmed onboarding run is open in `process-runs.md`, every gap is an open `Gap` client issue, and `python3 scripts/check.py <slug>` passes with zero errors.
 - **Work layer disabled.** `system/work-layer.md` is `Disabled`. Stop before storing anything and point the operator to `setup-application`: gaps are GitHub client issues.
 - **Not signed.** The PDF carries no signature or signed date. Stop and store nothing; unsigned drafts are never stored.
 - **Already stored.** A PDF with the same signed date and name, or the same bytes, is already in `order-forms/`. Stop and name it; never overwrite a stored PDF.
 - **Unreadable.** The PDF's text cannot be read. Stop and store nothing.
 - **Missing product.** A line names something the catalog does not hold. Write the line with Product `None` and the signed wording in Specification, open a `Gap` client issue, and hand the product to a System Administrator, who adds it to the catalog through `update-product`.
+- **New purchase (`record`).** A line this form adds whose Product is a catalog product that is not the Product of any row of `# Contracted Products` as it stood before this form. A renewal, or a change of price, quantity, or term, of a product in force is not a new purchase, even when the form ends the old line and adds a replacing one; a product found only in `# Ended Products` is a new purchase again; several lines of one product on one form count once. A line with Product `None`, or a product whose `## Onboarding` is `None`, opens nothing. Runs open when the form is recorded, whatever the line's Starts date.
+- **Onboarding run already in flight (`record`).** A `# In Flight` row of the same process already exists for this client, or two Onboarding entries of this form's new purchases name one process. Open no second run: report it, and on the operator's word add the product and order form to that run's `Status Notes` (with `Updated` today) or leave it.
+- **Onboarding entry does not resolve (`record`).** An Onboarding entry names no process or stage in `process/`. Open nothing for it, report it, and hand the product to a System Administrator for `update-product`.
 - One client per run. Never read, cite, or compare another client's folder or issues.
 
 ## Inputs
@@ -34,15 +37,16 @@ It has two modes. `record` (the default) stores and translates a signed PDF. `no
 - The mode: `record` (the default) or `notice`.
 - In `record`: the client slug and the path of the signed PDF.
 - In `notice`: the client slug, the line (Product and Specification), and the operator's confirmation of the draft.
-- In `record`: a short kebab-case name for the file, proposed from the form (such as its order number or `renewal`) and confirmed, and the operator's confirmation of the proposed changes, line by line.
+- In `record`: a short kebab-case name for the file, proposed from the form (such as its order number or `renewal`) and confirmed, and the operator's confirmation of the proposed changes, line by line, and of the onboarding runs to open.
 - Operator email address, asked once if it is not known.
 
 ## Reads
 
 - The signed PDF, read only to extract its text.
-- `formats/clients/contracted-products.md`, `formats/system/product.md`, and `formats/system/work-layer.md` (the Client Issue Shape).
-- `clients/<slug>/contracted-products.md` when it exists, `clients/<slug>/order-forms/`, `clients/<slug>/client.md`, and `clients/<slug>/decision-log.md`.
-- `system/products/` and the names in `archive/products/`, and the releases in `system/legal/publications.md`.
+- `formats/clients/contracted-products.md`, `formats/clients/process-runs.md`, `formats/system/product.md`, and `formats/system/work-layer.md` (the Client Issue Shape).
+- `clients/<slug>/contracted-products.md` when it exists, `clients/<slug>/order-forms/`, `clients/<slug>/client.md`, `clients/<slug>/process-runs.md`, and `clients/<slug>/decision-log.md`.
+- `system/products/` (including each new purchase's `## Onboarding`) and the names in `archive/products/`, and the releases in `system/legal/publications.md`.
+- The lifecycle stage files in `process/`, for each Onboarding entry's process, its entry stage, and that stage's `#### Owner`.
 - This client's open issues, through `python3 scripts/client-issues.py list --client <slug>`.
 - In `notice`: the `gmail` record in `system/external-systems.md`, and this client's Gmail label and existing thread only.
 
@@ -51,14 +55,15 @@ It has two modes. `record` (the default) stores and translates a signed PDF. `no
 1. **Check entry.** Confirm the client folder exists and the work layer is `Enabled`. Read the PDF's text. Stop if it is unsigned, unreadable, or already stored.
 2. **Store the PDF.** Propose the file name `<signed date>-<name>.pdf` and copy the PDF byte for byte to `clients/<slug>/order-forms/`. Never edit, crop, re-save, or rename it later.
 3. **Translate the form.** For each product line the form states, draft one row with the columns of `# Contracted Products`: the catalog Name the line names (exact, or `None` when missing), the form's wording as Specification, Quantity, Ceiling, Unit, Unit Price with currency, Frequency, Starts, Ends, Renewal, Notice Days, this PDF as Source, and the Agreement. Take the Agreement from the form's governing-agreement part: `Release N` when it names the current Master Subscription Agreement under release N, or `Release N Pinned` when it carries the Agreement Version override naming release N's URL; N must be a row of `system/legal/publications.md`. When the form names no agreement, Agreement is `None`. Split a bundled line into one row per product. Take every value from the PDF; a value it does not state is `None`. A retired product may not be added on a new line: treat it as missing.
-   - **No agreement named.** When the form names no agreement and `system/legal/publications.md` records a release published on or before the form's signed date, the form was signed after order forms began naming the agreement: Agreement is `None` and step 7 opens a `Gap`. A form signed before the first release is not flagged.
-   - **Agreement unclear.** When the form names a release that is not a row of `system/legal/publications.md`, or its release number and URL disagree (a pinned URL `/trust/v<N>/` naming another N, or a release URL without the override), Agreement is `None` and step 7 opens a `Gap` quoting the form's wording.
-4. **Reconcile with what is in force.** Compare the draft with `# Contracted Products`. A line this form replaces or cancels moves to `# Ended Products` with Ended set to the form's effective date (or signed date when it states none) and Ended By set to this PDF; it keeps its own Agreement unchanged. Lines this form does not touch stay as they are. A line past its Ends date with Renewal `Does Not Renew` moves to `# Ended Products` with Ended By `Term End`.
-5. **Play back the changes.** Show a before and after table: each line added, changed (as an end plus an add), ended, and unchanged, with the PDF wording beside each value. Wait for the operator's confirmation. Revise on the operator's word, but never to a value the PDF does not state.
+   - **No agreement named.** When the form names no agreement and `system/legal/publications.md` records a release published on or before the form's signed date, the form was signed after order forms began naming the agreement: Agreement is `None` and step 8 opens a `Gap`. A form signed before the first release is not flagged.
+   - **Agreement unclear.** When the form names a release that is not a row of `system/legal/publications.md`, or its release number and URL disagree (a pinned URL `/trust/v<N>/` naming another N, or a release URL without the override), Agreement is `None` and step 8 opens a `Gap` quoting the form's wording.
+4. **Reconcile with what is in force.** Compare the draft with `# Contracted Products`. A line this form replaces or cancels moves to `# Ended Products` with Ended set to the form's effective date (or signed date when it states none) and Ended By set to this PDF; it keeps its own Agreement unchanged. Lines this form does not touch stay as they are. A line past its Ends date with Renewal `Does Not Renew` moves to `# Ended Products` with Ended By `Term End`. Mark each **New purchase** (see Boundaries), and for each one whose product's `## Onboarding` is not `None`, draft one onboarding run per entry: an entry naming a process enters at its `Stage 1`, and an entry `<Process Name>: Stage N: <Stage Name>` enters at that stage. Set aside any entry that meets **Onboarding run already in flight** or **Onboarding entry does not resolve**.
+5. **Play back the changes.** Show a before and after table: each line added, changed (as an end plus an add), ended, and unchanged, with the PDF wording beside each value. Below it, list the onboarding runs to open (product, process, entry stage, Responsible) and each entry set aside with its reason, or say that none open. Wait for the operator's confirmation. Revise on the operator's word, but never to a value the PDF does not state.
 6. **Write.** Create or update `clients/<slug>/contracted-products.md` with the client header (`format: clients/contracted-products`, the format's current version) and the three sections in order. Set `updated` to today and `updated_by` to the operator email; on a new file also set `created` and `created_by`.
-7. **Open gaps.** For each `None` that the format requires a value for in practice (a missing product, price, quantity, or term, or a missing or unclear agreement on a form signed on or after the first release's date), open a `Gap` with `python3 scripts/client-issues.py open --client <slug> --kind Gap --area "Contracted Products" --role <owning role> --summary "<line and field>" --issue "<what the PDF does not state>" --next-step "<who does what>"`, unless an open issue already covers it. For a missing product, hand it to a System Administrator for `update-product`; only that role runs it.
-8. **Close the signature ask.** List the client's open asks with `python3 scripts/client-issues.py list --client <slug> --kind "Client Ask"`. When one with Area `Contracted Products` tracks the signature of this form (its title names the form `setup-order-form` exported), show it and, on the operator's word, close it with `python3 scripts/client-issues.py close --client <slug> --number <n> --no-decision --resolution "Signed; stored as order-forms/<file> and recorded in contracted-products.md"`. The signature is recorded in `contracted-products.md`, not as a decision row. When no open ask tracks this form, as for a form made by hand, skip this step.
-9. **Verify.** Run `python3 scripts/check.py <slug>` and fix every error. Report the stored file name, the lines added, changed, and ended, the issue numbers opened, and the ask closed.
+7. **Open onboarding runs.** For each confirmed onboarding run, add one row to `# In Flight` of `clients/<slug>/process-runs.md` (replacing `None`): `#` the next integer unused across `# In Flight` and `# Completed`, `Opened` and `Updated` today, `Process` the exact process heading, `Stage` the entry stage's `Stage N: <Name>` heading, `Responsible` that stage's owning role slug (the first role under its `#### Owner`) or `Automation` for an Automation-owned stage, and `Status Notes` `Onboarding <product name>, order form <file name>`, with the stored PDF's file name. For an entry set aside as already in flight, make only the change the operator chose. Set the file header's `updated` to today and `updated_by` to the operator email. Opening a run writes no decision row. When no run opens and nothing changes, leave the file untouched.
+8. **Open gaps.** For each `None` that the format requires a value for in practice (a missing product, price, quantity, or term, or a missing or unclear agreement on a form signed on or after the first release's date), open a `Gap` with `python3 scripts/client-issues.py open --client <slug> --kind Gap --area "Contracted Products" --role <owning role> --summary "<line and field>" --issue "<what the PDF does not state>" --next-step "<who does what>"`, unless an open issue already covers it. For a missing product, hand it to a System Administrator for `update-product`; only that role runs it.
+9. **Close the signature ask.** List the client's open asks with `python3 scripts/client-issues.py list --client <slug> --kind "Client Ask"`. When one with Area `Contracted Products` tracks the signature of this form (its title names the form `setup-order-form` exported), show it and, on the operator's word, close it with `python3 scripts/client-issues.py close --client <slug> --number <n> --no-decision --resolution "Signed; stored as order-forms/<file> and recorded in contracted-products.md"`. The signature is recorded in `contracted-products.md`, not as a decision row. When no open ask tracks this form, as for a form made by hand, skip this step.
+10. **Verify.** Run `python3 scripts/check.py <slug>` and fix every error. Report the stored file name, the lines added, changed, and ended, the onboarding runs opened and those set aside, the issue numbers opened, and the ask closed.
 
 In `notice` mode:
 
@@ -72,12 +77,13 @@ N5. **Report.** Give the draft's location in Gmail and the ask's issue number. T
 
 - `clients/<slug>/order-forms/<YYYY-MM-DD>-<name>.pdf`, once, exactly as signed.
 - `clients/<slug>/contracted-products.md`.
+- `clients/<slug>/process-runs.md`, only to open the confirmed onboarding runs of new purchases (or the Status Notes change the operator chose for a run already in flight).
 - `Gap` client issues in GitHub, and the closing of the order form's signature `Client Ask`, only through `scripts/client-issues.py`.
 - In `notice`: one Gmail draft, never sent, and one `Client Ask`; nothing in the repository.
 
 ## Stops when
 
-The PDF is stored, the confirmed changes are written, every gap is an open client issue, the order form's signature `Client Ask` is closed when one tracked it, and `python3 scripts/check.py <slug>` passes with zero errors. Or entry fails (work layer disabled, unsigned, unreadable, or already stored) with nothing written. In `notice`: the draft is in the client's Gmail thread and the ask is open, or the line is already tracked, has a `None` date or term, or the operator stops, with nothing drafted or opened.
+The PDF is stored, the confirmed changes are written, the confirmed onboarding runs are open, every gap is an open client issue, the order form's signature `Client Ask` is closed when one tracked it, and `python3 scripts/check.py <slug>` passes with zero errors. Or entry fails (work layer disabled, unsigned, unreadable, or already stored) with nothing written. In `notice`: the draft is in the client's Gmail thread and the ask is open, or the line is already tracked, has a `None` date or term, or the operator stops, with nothing drafted or opened.
 
 ## Never
 
@@ -86,6 +92,7 @@ The PDF is stored, the confirmed changes are written, every gap is an open clien
 - Never write a Markdown copy of an order form; only product lines go into `contracted-products.md`.
 - Never invent a product, price, quantity, or term. Write `None` and open a `Gap` client issue.
 - Never edit or remove a row of `# Ended Products`.
+- Never open an onboarding run for a renewal or a change to a product already in force, never open a second run of a process already in flight, never delete or move a row of `process-runs.md`, and never put `## Onboarding` on an order form.
 - Never write a contact detail or a staff member's name into `contracted-products.md`, or a card or bank number into any Markdown file.
 - Never send a notice, and never put an amount, price, or total in a notice or its client issue.
 - Never change `contracted-products.md` in `notice` mode; fees and terms change only through a newly signed order form.
