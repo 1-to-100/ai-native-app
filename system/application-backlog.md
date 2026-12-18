@@ -2493,3 +2493,83 @@ None
 
 ## Resolution
 None
+
+# APP-0036
+## Title
+A new product purchase opens the onboarding runs its catalog entry names
+
+## Kind
+Feature
+
+## Owner
+springer@1to100.com
+
+## Status
+Proposed
+
+## Opened
+2026-12-18
+
+## Request
+### Statement
+Every purchase of a catalog product a client does not already hold, by a new or an existing client, opens the onboarding runs that product's `## Onboarding` field names, so a newly bought product is never set up ad hoc. The field already exists on each product in `formats/system/product.md`, but no skill acts on it.
+
+Source: arcbound's APP-0049
+
+### Problem and Trigger
+A product's `## Onboarding` field names the processes or stages its purchase should start, but no skill reads it: `update-product` writes it and `setup-order-form` keeps it off the form, and nothing opens the runs. Setting up a newly bought product, for a new client or for an existing client adding one, is left to memory. Not yet seen in this repository, which records no products; it affects the account owner and the roles that own those processes.
+
+### Desired Outcome
+- After it records a signed order form, `update-contracted-products` opens, for each line whose catalog product is not already in force for the client, one `# In Flight` run in `clients/<slug>/process-runs.md` per `## Onboarding` entry of that product.
+- An entry naming a process opens its run at Stage 1; an entry naming `<Process Name>: Stage N: <Stage Name>` opens the run at that stage.
+- Each run's Status Notes name the product and the order form, such as `Onboarding <product name>, order form <file name>`.
+- When a run of the same process is already in flight for the client, no second run opens; the skill reports it and the operator decides.
+- The runs to open appear in the skill's before-and-after playback and open only after the operator confirms.
+- Checked by recording an order form that adds a product with an Onboarding entry for an existing client and finding the run, and by recording a renewal of a product in force and finding none.
+
+### In Scope
+- A step in `update-contracted-products` that opens the runs after the contracted products are written, shown in its playback.
+- What counts as a new purchase: a form line whose catalog product is not already in force for the client.
+- Opening a run at a named stage, and the rule change in `formats/clients/process-runs.md` that allows it.
+- Naming the product and order form in each run's Status Notes.
+- Skipping and reporting a run whose process is already in flight for the client.
+
+### Out of Scope
+- What any onboarding process contains; this repository ships none.
+- Products whose `## Onboarding` is `None`, and lines whose product is `None`.
+- Renewals and changes of price, quantity, or term for a product already in force.
+- Closing or changing runs when a product line ends.
+- Any change to `setup-client` or `setup-order-form`.
+- A separate trigger for products sold to begin later.
+
+### Mechanisms and Records Affected
+- `.agents/skills/update-contracted-products/SKILL.md` and its row in `.agents/skills/README.md`.
+- `formats/clients/process-runs.md`: the rule that a run enters at Stage 1 also allows the stage a product's Onboarding names, with a `format_version` bump, `scripts/check.py` following, and the practice clients' `process-runs.md` files migrated to the new version.
+- `formats/system/product.md`: one sentence that `update-contracted-products` acts on `## Onboarding`.
+
+### Constraints
+- Client isolation holds: a run is opened only in the client's own folder.
+- Process run rows are never deleted.
+- `## Onboarding` never appears on an order form.
+- Opening a run needs no decision row.
+
+### Why Held
+No products or onboarding processes are recorded in this repository yet. It becomes urgent when the first product with an `## Onboarding` entry is sold.
+
+### Open Points
+None
+
+## Refined Requirement
+None
+
+## Acceptance Criteria
+None
+
+## Plan
+None
+
+## Dependencies
+None
+
+## Resolution
+None
