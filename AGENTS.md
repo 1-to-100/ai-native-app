@@ -1,4 +1,4 @@
-# AGENTS.md — global context (version 3)
+# AGENTS.md — global context (version 4)
 
 # Application Overview
 This repository is an AI-native application built on the 1 to 100 repeatable factory framework defined in `docs/build-any-ai-application.md`. People and agents read and write the same structured Markdown documents under explicit process contracts (`process/`), document schemas (`formats/`), procedural skills (`.agents/skills/`), and deterministic verification scripts (`scripts/`). Shared application data lives in `system/`. Client-specific data lives in `clients/<slug>/`. In its starting state, this repository is ready for the operator to run `setup-application` to configure it, or to run `setup-client` and `improve-process` directly.
@@ -53,5 +53,7 @@ Optimized for Claude Code slash commands, fresh-context subagents for verificati
 - Never remove or reword a row in a `# Decisions`, `# Closed`, or other history table. A reversal is a new row.
 - Never invent a fact, a metric, a quote, a reason to believe, a client reaction, or a commercial term. Write `None` and open a client issue in GitHub through `scripts/client-issues.py` when a client source is silent.
 - Never store credentials, API keys, passwords, or unredacted payment card or bank numbers anywhere in this repository.
+- Never keep or send a shared or client login anywhere but the organization's password manager (the `password-manager` record in `system/external-systems.md`). A login is never sent by email, Slack, or chat, and the agent never reads or handles one.
+- Never let personal data about anyone other than the client's primary contact in `client.md` (the client's own customers, leads, or attendees) enter this repository, a commit, a GitHub issue, or Slack. It lives only in the client's own Drive folder, under `Personal Data/` (the `google-drive` record), and a working copy in `tmp/` is deleted when the run ends.
 - Never let one client folder under `clients/<slug>/` reference, copy from, or compare against another client folder.
 - Never store a client business fact in `system/`. A client slug in a user's `## Assigned Clients` is routing metadata only.

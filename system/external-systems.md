@@ -1,7 +1,7 @@
 ---
 title: External Systems
 format: system/external-systems
-format_version: 5
+format_version: 6
 created: 2026-10-22
 created_by: springer@1to100.com
 updated: 2026-12-18
@@ -140,7 +140,8 @@ The default store for files and client-facing documents that live outside this r
 ## Coordination Guidance
 - Store files in Google Drive: one shared drive or folder per client, never shared across clients.
 - Repository records link to a Drive file and never copy its content into the repository. One exception: a client's signed order form PDF is stored as signed in `clients/<slug>/order-forms/`; the client's own Drive folder may keep the same file under `Order Forms/`.
-- Client folder layout: each client's own folder holds `Reports/YYYY-MM/` and `Presentations/YYYY-MM/`, one subfolder per month named `YYYY-MM`, and `Order Forms/`. A client deliverable is exported there as a PDF and sent from a Gmail draft by a person. The folder never holds another client's file.
+- Client folder layout: each client's own folder holds `Reports/YYYY-MM/` and `Presentations/YYYY-MM/`, one subfolder per month named `YYYY-MM`, `Order Forms/`, and `Personal Data/`. A client deliverable is exported there as a PDF and sent from a Gmail draft by a person. The folder never holds another client's file.
+- Personal data: `Personal Data/` is the one place for personal data about anyone other than the client's primary contact in `client.md`, such as the client's own customers, leads, or event attendees. The repository links to a file there and never copies it; that data never enters a commit, a GitHub issue, or Slack, and a working copy in `tmp/` is deleted when the run ends.
 - Order forms: `setup-order-form` is the standard route. It exports each confirmed form, unsigned, to the client's own folder as `Order Forms/<YYYY-MM-DD>-<name>.pdf` (`formats/external/order-form.md`); the unsigned PDF lives only in Drive, never in the repository.
 - Refused upload: when an upload is refused because the file was given as a file reference (the app running the session refuses it before it reaches Drive), retry once with the file inline if it is at most 20 MB. When that retry is refused, the file is larger, or the agent cannot write to the folder at all, do not retry by another route (no copy, no access request) and do not stop silently: tell the user the file not uploaded, its local path, and the exact client folder and file name to save it under, then carry on; a skill that drafts an email still saves the draft under the `gmail` record's Attached wording and Refused attachment rules. A skill that uploads or attaches a file follows this record and the `gmail` record rather than carrying its own fallback.
 - Client-facing documents, models, and decks are Google Docs, Sheets, and Slides. Where a `formats/external/` contract governs a document, follow that contract.
@@ -272,6 +273,42 @@ None
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
 | Accept the organization invitation, confirm access to this repository and the Client Issues project, and watch issues labelled with the user's role. | All | The repository and project open, and notifications are on. | — |
+
+## Owner
+None
+
+# password-manager
+## Display Name
+Password manager (vendor chosen in setup-application)
+
+## Category
+Identity
+
+## Status
+Planned
+
+## Purpose
+The one place shared and client logins live, so a login is never kept or sent anywhere else.
+
+## Coordination Guidance
+- Shared and client logins live only in the organization's password manager, kept per client and never shared across clients.
+- A login is never sent by email, Slack, or chat, and is never written into this repository, a commit, a GitHub issue, a skill, a scheduled task, or `tmp/`. Share a login only through the password manager's own sharing.
+- The agent never reads, copies, or handles a login and has no connector or command-line access to the password manager. When work needs a login, a person signs in.
+- Records name the setup step, never a login, a vault item, or its value.
+
+## Data Mapping
+None
+
+## System Administration
+None
+
+## User Connection
+None
+
+## User Setup
+| Step | Roles | Check | Fills |
+| --- | --- | --- | --- |
+| Keep every login used for the work in a password manager, with two-step login turned on. | All | The user confirms it. | — |
 
 ## Owner
 None

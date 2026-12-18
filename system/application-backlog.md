@@ -3419,7 +3419,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -3480,19 +3480,28 @@ No client logins or third-party personal data are handled through this repositor
 None
 
 ## Refined Requirement
-None
+Shared and client logins live only in the organization's password manager, a `Planned` `# password-manager` record (Category `Identity`) in `system/external-systems.md` whose placeholder Display Name `setup-application` step 5 replaces with the vendor the operator names; its Data Mapping, System Administration, User Connection, and Owner ship `None`, its Coordination Guidance says logins live only there, kept per client and never shared across clients, never sent by email, Slack, or chat, and that the agent never reads or handles a login, and its one `All` User Setup row asks each person to keep every work login in a password manager with two-step login on, checked on the person's word, which `setup-my-account` walks unchanged once the record is `Active`. Personal data about anyone other than the client's primary contact in `client.md` never enters the repository, a commit, a GitHub issue, or Slack; it lives only in the client's own Drive folder under `Personal Data/`, and a working copy in `tmp/` is deleted when the run ends. Both are root `AGENTS.md` `# Never` rules. Planning settled the subfolder name `Personal Data/`, beside `Reports/`, `Presentations/`, and `Order Forms/`, with no month subfolders, and a `google-drive` guidance bullet saying what it holds and that the repository links to it and never copies it. `formats/system/global-context.md` goes to version 4 and `formats/system/external-systems.md` to version 6 (Purpose and Rules only, no section, column, or vocabulary change), so `scripts/check.py` needs no new logic and only `system/external-systems.md` and the root `AGENTS.md` first line follow. The `setup-application` change only extends the default records it walks and asks for an existing record's Display Name, adding no mode, stage, or written record, so no overlap review is needed. No client format or practice client changes.
 
 ## Acceptance Criteria
-None
+1. Root `AGENTS.md` `# Never` holds a rule that a shared or client login lives only in the organization's password manager and is never sent by email, Slack, or chat.
+2. Root `AGENTS.md` `# Never` holds a rule that personal data about anyone other than the client's primary contact in `client.md` never enters the repository, a commit, a GitHub issue, or Slack, lives only in the client's own Drive folder under `Personal Data/`, and that a working copy in `tmp/` is deleted when the run ends.
+3. `formats/system/global-context.md` is version 4, its `# Never` description names both rules, and the root `AGENTS.md` first line says version 4.
+4. `system/external-systems.md` holds a `Planned` `# password-manager` record, Category `Identity`, whose Coordination Guidance says shared and client logins live only there, kept per client and never shared across clients, never sent by email, Slack, or chat, and that the agent never reads or handles a login; its User Setup holds one `All` row checked on the person's word.
+5. The `google-drive` record's client folder layout names `Personal Data/` as the one subfolder for third-party personal data.
+6. `formats/system/external-systems.md` is version 6 and names the password manager in the default stack, and `system/external-systems.md` is migrated to `format_version: 6`.
+7. `setup-application` step 5 lists `password-manager` among the default records and asks for the vendor, and its row in `.agents/skills/README.md`, `system/README.md`, and `docs/build-any-ai-application.md` list the password manager in the default stack.
+8. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+1. Root `AGENTS.md`: first line version 4 and the two `# Never` rules. 2. No process changes. 3. `formats/system/global-context.md` to version 4, its `# Never` description naming both rules; `formats/system/external-systems.md` to version 6, Purpose naming the password manager in the default stack and one Rules bullet on the placeholder record. 4. `system/external-systems.md` migrated to `format_version: 6`, the new `# password-manager` record after `github`, and the `google-drive` layout naming the Personal Data subfolder with its guidance bullet; no client file or practice client changes. 5. No subtree `AGENTS.md` changes. 6. `.agents/skills/setup-application/SKILL.md` step 5 and its row in `.agents/skills/README.md`; `setup-my-account` unchanged. 7. `system/README.md` and `docs/build-any-ai-application.md` where they list the default stack, and the latter's summary of `# Never`. 8. No script change: `scripts/check.py` reads both versions from the format titles, and scripts/tests/test_check.py builds external systems with `fmt_version`.
+
+Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0047.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. Root `AGENTS.md` (version 4, with `formats/system/global-context.md` version 4) gains two Never rules: shared and client logins live only in the organization's password manager and are never sent by email, Slack, or chat; and personal data about anyone other than the client's primary contact never enters the repository, a commit, a GitHub issue, or Slack, lives only in the client's own Drive folder under a Personal Data subfolder, and working copies in tmp/ are deleted when the run ends. `formats/system/external-systems.md` moves to version 6 and `system/external-systems.md` gains a Planned `password-manager` record (Category Identity, vendor chosen in `setup-application`) with an `All` User Setup row for a password manager with two-step login, confirmed on the person's word, and the Personal Data folder in the `google-drive` layout. `setup-application`, `.agents/skills/README.md`, `system/README.md`, and `docs/build-any-ai-application.md` follow. The fresh-context review found no miss.
 
 # APP-0048
 ## Title

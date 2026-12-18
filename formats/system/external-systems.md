@@ -1,8 +1,8 @@
-# Format: system/external-systems (version 5)
+# Format: system/external-systems (version 6)
 
 ## Purpose
 
-The list of external systems this application coordinates with, such as a work tracker, CRM, email system, or calendar. Each record says what the system is for and how agents should coordinate with it. It does not store credentials or per-user grants. The template ships a minimum default stack: Google Workspace Business Standard (Gmail, Google Calendar, Google Meet, Google Drive, and Google Docs eSignature), Slack Pro, and GitHub Team. Each record's `## Coordination Guidance` names the one default tool for each action, so agents do not improvise how to send email, schedule, request a signature, take notes, or track work.
+The list of external systems this application coordinates with, such as a work tracker, CRM, email system, or calendar. Each record says what the system is for and how agents should coordinate with it. It does not store credentials or per-user grants. The template ships a minimum default stack: Google Workspace Business Standard (Gmail, Google Calendar, Google Meet, Google Drive, and Google Docs eSignature), Slack Pro, GitHub Team, and the organization's password manager. Each record's `## Coordination Guidance` names the one default tool for each action, so agents do not improvise how to send email, schedule, request a signature, take notes, track work, or keep a login.
 
 ## Location
 
@@ -10,7 +10,7 @@ The list of external systems this application coordinates with, such as a work t
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 5`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 6`. No `client` key.
 
 ## Body
 
@@ -64,6 +64,7 @@ The email heading of a user in `system/users.md` who owns the shared setup, or `
 ## Rules
 
 - The template ships the default stack as `Planned` records with `## Data Mapping`, `## System Administration`, `## User Connection`, and `## Owner` set to `None`, and with `## User Setup` drafted for the default stack. `setup-application` starts from them: the operator confirms each one (and later activates it), retires one the deployment does not use, or adds another system.
+- The `password-manager` record (Category `Identity`) ships with a placeholder `## Display Name` that `setup-application` replaces with the vendor the operator chooses. Shared and client logins live only there, kept per client. No record names a login, a vault item, or a credential-like value, and no record gives the agent a connector, CLI, or other access to the password manager.
 - `setup-application` records the systems the operator wants and completes `## System Administration` for shared setup.
 - `setup-application` interviews the operator for `## Data Mapping` when it records a system, and refines it whenever the operator describes a new mapped concept. The mapping names formats and fields exactly, so a format change that renames a mapped field also updates this section.
 - `setup-user` and `remove-user` use `## Purpose`, `## Coordination Guidance`, and `## User Connection` to decide which accounts a user needs or no longer needs.
@@ -100,7 +101,7 @@ System Statuses:
 
 ## Checks
 
-- System header with `format: system/external-systems` and `format_version: 5`.
+- System header with `format: system/external-systems` and `format_version: 6`.
 - The body is `None`, or every `#` heading is a unique lowercase kebab-case slug and contains `## Display Name`, `## Category`, `## Status`, `## Purpose`, `## Coordination Guidance`, `## Data Mapping`, `## System Administration`, `## User Connection`, `## User Setup`, and `## Owner` in that order.
 - `## Display Name` and `## Purpose` are not `None`. `## Category` and `## Status` match their vocabularies.
 - `## Owner` is `None` or an email heading in `system/users.md`.
