@@ -165,6 +165,9 @@ None
 ## Default Discounts
 None
 
+## Convenience Exit Flexibility
+No
+
 ## Deliverables
 | Item | Frequency | Quantity | Definition |
 | --- | --- | --- | --- |
@@ -1825,6 +1828,43 @@ class CheckTests(unittest.TestCase):
         )
         self.assertIn("## Price Options: Annual prepay: '0.00 USD Monthly' must not be 0.00; only an included product's Standard Price is 0.00", out)
         self.assertIn("## Price Floor: '0.00 USD Monthly' must not be 0.00", out)
+
+    FLEXIBLE = ("## Convenience Exit Flexibility\nNo", "## Convenience Exit Flexibility\nYes")
+
+    def test_flexibility_product_passes(self) -> None:
+        out = self._price_gate_errors(self.FLEXIBLE)
+        self.assertNotIn("ERROR", out)
+        self.assertNotIn("Convenience Exit", out)
+
+    def test_flexibility_mark_is_yes_or_no(self) -> None:
+        out = self._price_gate_errors(("## Convenience Exit Flexibility\nNo", "## Convenience Exit Flexibility\nMaybe"))
+        self.assertIn("## Convenience Exit Flexibility: 'Maybe' must be Yes or No", out)
+
+    def test_flexibility_product_needs_a_set_price_a_floor_and_no_discounts(self) -> None:
+        populate(self.repo)
+        body = PRODUCT_BODY.replace(*self.FLEXIBLE).replace("## Default Discounts\nNone", self.DISCOUNTS)
+        self._add_product(body.replace("## Standard Price\n1500.00 USD Monthly", "## Standard Price\n1500.00 USD Monthly (placeholder)"))
+        out = run_check(self.repo).stdout
+        self.assertIn("## Standard Price: the convenience exit flexibility product needs a set Standard Price that is not a placeholder or 0.00", out)
+        self.assertIn("## Price Floor: is required on the convenience exit flexibility product", out)
+        self.assertIn("## Default Discounts: must be None on the convenience exit flexibility product", out)
+        for price in ("None", "0.00 USD Monthly"):
+            self._add_product(PRODUCT_BODY.replace(*self.FLEXIBLE).replace("## Standard Price\n1500.00 USD Monthly", f"## Standard Price\n{price}"))
+            self.assertIn("the convenience exit flexibility product needs a set Standard Price", run_check(self.repo).stdout)
+
+    def test_at_most_one_active_flexibility_product(self) -> None:
+        body = PRODUCT_BODY.replace(self.NO_PRICE_GATE, self.PRICE_GATE).replace(*self.FLEXIBLE)
+        populate(self.repo)
+        self._add_product(body)
+        archived = body.replace("## Slug\nmanaged-onboarding", "## Slug\nold-flexibility")
+        self._add_product(archived, "old-flexibility", "Old Flexibility", "archive/products")
+        result = run_check(self.repo)
+        self.assertNotIn("at most one product", result.stdout)
+        self._add_product(body.replace("## Slug\nmanaged-onboarding", "## Slug\nexit-flexibility"), "exit-flexibility", "Exit Flexibility")
+        readme = self.repo / "system" / "products" / "README.md"
+        readme.write_text(readme.read_text(encoding="utf-8").replace("| Managed Onboarding |\n", "| Managed Onboarding |\n| [`exit-flexibility.md`](exit-flexibility.md) | Exit Flexibility |\n"), encoding="utf-8")
+        out = run_check(self.repo).stdout
+        self.assertIn("at most one product may have ## Convenience Exit Flexibility Yes, got system/products/exit-flexibility.md, system/products/managed-onboarding.md", out)
 
     DISCOUNT_ROW = "| Managed Onboarding | Default discount: Term of at least 12 months | 2 | — | per month | -150.00 USD | Monthly | 2026-11-01 | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |"
     LINE_IN_FORCE = "| Managed Onboarding | Guided onboarding, weekly check-ins. | 2 | 4 | per month | 1500.00 USD | Monthly | 2026-11-01 | 2027-10-31 | Auto-Renew | 30 | 2026-11-01-change-order.pdf | None |"

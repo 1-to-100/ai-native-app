@@ -2936,7 +2936,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -2990,19 +2990,25 @@ No products or order forms are recorded in this repository yet. It becomes urgen
 None
 
 ## Refined Requirement
-None
+When an order form overrides Section 9.2 or 9.3 of the Master Subscription Agreement so the client may end a `Subscription Software` or `Subscription Services` line before the end of its Subscription Term for convenience, the form carries a priced flexibility line or a recorded pricing exception. `formats/system/product.md` goes to version 5 with `## Convenience Exit Flexibility` (`Yes` or `No`) after `## Default Discounts`; `Yes` marks the flexibility product, whose Standard Price is the policy price and is set (not `None`, a placeholder, or `0.00`), whose Price Floor (and so Floor Approver) is set, and whose Default Discounts is `None`; at most one product in `system/products/` is `Yes` (archived products are not counted); the field is internal and never published. In step 3, `setup-order-form` asks of each override of Section 9.2 or 9.3, on any form kind, whether its wording lets the client end such a line (on the form, or for a Change Order on the earlier form it changes) early for convenience; when it does, it stops if no active product is marked, and otherwise proposes the flexibility product as its own line through the existing price gate. Leaving the line out, or pricing it below the flexibility product's Price Floor, is allowed only as a pricing exception: one row in `clients/<slug>/decision-log.md` with Area `Contracted Products` and Source `operator` opening `Pricing exception: convenience exit:` and naming the form, the override, the approval in so many words of a user holding the Floor Approver role, and the reason; for a below-floor line it is also the floor approval row, and the price row is still written. Step 8 refuses to export a form with a convenience-exit override and neither a flexibility line at or above its floor nor the exception row. Signed forms are untouched, and Section 9.4 alone (One-Time Services) does not trigger the question. `formats/external/order-form.md` goes to version 4 with the flexibility line; `update-product` interviews the field, `report-product-catalog` marks it Internal, and the WordPress record lists it as unmapped. `check.py` enforces the field and the at-most-one rule. No product file exists, so none migrates.
 
 ## Acceptance Criteria
-None
+1. `formats/system/product.md` is version 5 with `## Convenience Exit Flexibility` (`Yes` or `No`) after `## Default Discounts`; `check.py` errors on another value, on a `Yes` product whose Standard Price is `None`, a placeholder, or `0.00`, whose Price Floor is `None`, or whose Default Discounts is not `None`, and on two products in `system/products/` marked `Yes`; an archived `Yes` product is not counted (scripts/tests/test_check.py).
+2. `setup-order-form` step 3 asks of each override of Section 9.2 or 9.3 whether it lets the client end a subscription line early for convenience, and on yes proposes the flexibility product as its own line at its Standard Price through the price gate; it stops when no active product is marked.
+3. Leaving the line out or pricing it below its floor is allowed only with one `Pricing exception: convenience exit:` decision row (Area `Contracted Products`, Source `operator`) naming the form, the override, the Floor Approver's approval in so many words, and the reason.
+4. `setup-order-form` refuses to export a form carrying a convenience-exit override with neither the line nor the exception row; signed forms are untouched; an override of Section 9.4 alone does not trigger the question.
+5. `formats/external/order-form.md` is version 4 with the flexibility line and its rule.
+6. `update-product` interviews the field and checks its rules, `report-product-catalog` marks it Internal, and the Trust Center publish never shows it (scripts/tests/test_publish_trust_center.py).
+7. `python3 scripts/setup-scripts.py --check`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+No root `AGENTS.md` or process change. `formats/system/product.md` goes to version 5 (`## Convenience Exit Flexibility` and its rules) and `formats/external/order-form.md` to version 4 (the flexibility line and the export rule); `system/products/` holds no product, so none migrates, and the WordPress record in `system/external-systems.md` lists the field as unmapped. `setup-order-form` (step 3 question, proposed line, exception row in step 7, export refusal in step 8, Boundaries, Writes, and Never), `update-product` (interview and checks), and `report-product-catalog` (Internal field) follow, with their rows in `.agents/skills/README.md`. `scripts/check.py` checks the field and the at-most-one rule, with tests in scripts/tests/test_check.py and a not-published check in scripts/tests/test_publish_trust_center.py; `scripts/README.md` describes the check. Decided in planning: the field name and `Yes`/`No` values, that the flexibility product's Standard Price is set and not a placeholder and its Default Discounts is `None`, and that a Change Order adding the right to lines on its earlier form also triggers the question. Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0041.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. `formats/system/product.md` (version 5) adds `## Convenience Exit Flexibility` (`Yes` or `No`, never published): at most one active product is marked `Yes`, with a set Standard Price, a Price Floor, and no Default Discounts. `formats/external/order-form.md` (version 4) defines a convenience-exit override (one that lets the client end Subscription Software or Subscription Services lines early under Sections 9.2 or 9.3) and requires a form carrying one to hold the flexibility line or a `Pricing exception: convenience exit:` decision row approved by the product's Floor Approver role. `setup-order-form` asks about it, proposes the line through the price gate, writes the exception row, and refuses the export otherwise; `update-product`, `report-product-catalog`, `system/external-systems.md`, `.agents/skills/README.md`, and `scripts/README.md` follow. `scripts/check.py` enforces the product rules, with tests in scripts/tests/test_check.py and scripts/tests/test_publish_trust_center.py. The fresh-context review found no miss.
 
 # APP-0042
 ## Title

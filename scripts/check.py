@@ -146,6 +146,7 @@ PRODUCT_FIELDS = [
     "Price Floor",
     "Floor Approver",
     "Default Discounts",
+    "Convenience Exit Flexibility",
     "Deliverables",
     "Client Responsibilities",
     "Service Limits",
@@ -1525,6 +1526,23 @@ def lint_included_and_discounts(got: dict[str, str], standard, findings: list[st
             findings.append(f"ERROR {where} -> ## Default Discounts: Discount {discount!r} must be a whole-number percentage from 1% to 99%")
 
 
+def lint_flexibility(got: dict[str, str], standard, findings: list[str], where: str) -> bool:
+    """The Convenience Exit Flexibility mark. Returns True when the product is marked Yes."""
+    mark = got["Convenience Exit Flexibility"]
+    if mark not in {"Yes", "No"}:
+        findings.append(f"ERROR {where} -> ## Convenience Exit Flexibility: {mark!r} must be Yes or No")
+        return False
+    if mark == "No":
+        return False
+    if not standard or standard.group("placeholder") or got["Standard Price"].startswith("0.00 "):
+        findings.append(f"ERROR {where} -> ## Standard Price: the convenience exit flexibility product needs a set Standard Price that is not a placeholder or 0.00")
+    if got["Price Floor"] == "None":
+        findings.append(f"ERROR {where} -> ## Price Floor: is required on the convenience exit flexibility product")
+    if got["Default Discounts"] != "None":
+        findings.append(f"ERROR {where} -> ## Default Discounts: must be None on the convenience exit flexibility product")
+    return True
+
+
 def lint_price_gate(got: dict[str, str], standard, roles: dict[str, str], findings: list[str], where: str) -> None:
     """Price Options, Price Floor, and Floor Approver: syntax, one currency and Frequency, nothing below the floor."""
 
@@ -1587,6 +1605,7 @@ def lint_product_catalog(versions: dict[str, int], findings: list[str], headers:
     roles = role_statuses()
     all_slugs = {path.stem for path in files} | {path.stem for path in archived}
     seen_names: dict[str, str] = {}
+    flexibility: list[str] = []
     for path in archived:
         name = product_name(path)
         if name:
@@ -1632,6 +1651,8 @@ def lint_product_catalog(versions: dict[str, int], findings: list[str], headers:
             findings.append(f"WARN  {where} -> ## Standard Price: is a placeholder on an active product")
         lint_price_gate(got, match, roles, findings, where)
         lint_included_and_discounts(got, match if match and match.group("frequency") in FREQUENCIES else None, findings, where)
+        if lint_flexibility(got, match if match and match.group("frequency") in FREQUENCIES else None, findings, where):
+            flexibility.append(where)
         if got["Deliverables"] != "None":
             for row in parse_table(got["Deliverables"], DELIVERABLE_COLUMNS, findings, f"{where} -> ## Deliverables") or []:
                 item, frequency, quantity, _ = row
@@ -1648,6 +1669,8 @@ def lint_product_catalog(versions: dict[str, int], findings: list[str], headers:
             process, _, stage = entry.partition(": ")
             if process not in processes or (stage and stage not in processes[process]):
                 findings.append(f"ERROR {where} -> ## Onboarding: {entry!r} is not a process or process stage in process/")
+    if len(flexibility) > 1:
+        findings.append(f"ERROR {rel(folder)}: at most one product may have ## Convenience Exit Flexibility Yes, got {', '.join(flexibility)}")
     return len(files)
 
 
