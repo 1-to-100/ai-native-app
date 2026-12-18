@@ -97,6 +97,7 @@ A format may add `status` only when its Header section says so. Actor values (`c
 - No headings beyond those the format lists, except where the format says a heading is a record's or stage's own name.
 - A required section with nothing to say holds the single line `None`. Never delete a required section.
 - Short repeated items use a Markdown table with the exact column headers the format gives. An empty table cell is `—`.
+- A table cell may hold a literal pipe written as `\|`; only an unescaped `|` separates columns, and the cell's value holds a plain `|`.
 - Dates are `YYYY-MM-DD`. Months are `YYYY-MM`. Yes/no in a table cell is `yes` or `no`.
 
 ## References

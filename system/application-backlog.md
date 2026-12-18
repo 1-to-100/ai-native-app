@@ -2430,7 +2430,7 @@ Feature
 springer@1to100.com
 
 ## Status
-Proposed
+Done
 
 ## Opened
 2026-12-18
@@ -2480,19 +2480,22 @@ No file in this repository needs a pipe in a table cell yet. It becomes urgent t
 None
 
 ## Refined Requirement
-None
+A table cell in a governed file may carry a literal pipe written as `\|`. Every script that splits a Markdown table row splits on an unescaped `|` only and turns each `\|` into a plain `|` in the cell's value. An unescaped pipe still separates columns, column counts are still enforced, every file that passes today still passes, and APP-0028's pipe-free Price Options labels stay pipe-free: an escaped pipe in a label is still refused, since its value holds `|`.
 
 ## Acceptance Criteria
-None
+1. `formats/README.md` states the escaped-pipe rule beside its table conventions.
+2. `scripts/check.py` and `scripts/publish-trust-center.py` split table rows only on unescaped pipes through one shared helper and unescape `\|`; no split on every pipe remains in `scripts/`.
+3. Tests show a row with `\|` parses to the right column count with `|` in the value, an unescaped extra pipe is still a malformed row, a Price Options label with `\|` is still refused, and the Trust Center renders `\|` as one cell holding `|`.
+4. `python3 scripts/check.py --all`, `python3 scripts/setup-scripts.py --check`, and `python3 scripts/run-tests.py --full` pass.
 
 ## Plan
-None
+`formats/README.md` gains the rule. `scripts/check.py` gains `split_table_row`, used by `parse_table` and `decision_numbers`; `scripts/publish-trust-center.py` imports it for `table_rows` and its HTML table renderer. Tests in scripts/tests/test_check.py and scripts/tests/test_publish_trust_center.py. Finalised 2026-12-18. Working file tmp/backlog-plan-APP-0035.md (untracked).
 
 ## Dependencies
 None
 
 ## Resolution
-None
+Done 2026-12-18. `formats/README.md` allows a literal pipe in a table cell as `\|`. `scripts/check.py` gains `split_table_row`, which splits on unescaped pipes and unescapes `\|`, used by `parse_table` and `decision_numbers`, and now refuses a pipe in a Price Options label explicitly, since the parser no longer does. `scripts/publish-trust-center.py` uses the same helper for its tables and HTML rendering. Tests in scripts/tests/test_check.py and scripts/tests/test_publish_trust_center.py. The fresh-context review added a test that `table_rows` returns a plain `|` in a cell's value.
 
 # APP-0036
 ## Title

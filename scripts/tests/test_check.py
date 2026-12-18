@@ -14,6 +14,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "scripts" / "check.py"
+
+
+def load_check():
+    import importlib.util
+    import sys
+    sys.path.insert(0, str(CHECK.parent))
+    spec = importlib.util.spec_from_file_location("check", CHECK)
+    loaded = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    return loaded
 OPERATOR = "operator@example.com"
 
 
@@ -1562,6 +1572,31 @@ class CheckTests(unittest.TestCase):
         )
         self.assertIn("## Price Options: Annual prepay: '1350.00 USD Monthly (placeholder)' must be '<amount> <CODE> <Frequency>' with no placeholder", out)
         self.assertIn("## Price Floor: '1200.00 USD Monthly (placeholder)' must be '<amount> <CODE> <Frequency>' with no placeholder", out)
+
+    def test_escaped_pipe_in_a_price_option_label_is_still_an_error(self) -> None:
+        out = self._price_gate_errors(("| Annual prepay | 1350.00 USD Monthly |", "| Annual \\| prepay | 1350.00 USD Monthly |"))
+        self.assertIn("## Price Options: Label 'Annual | prepay' must not hold a pipe", out)
+        self.assertNotIn("malformed row", out)
+
+    def test_split_table_row_honours_escaped_pipes(self) -> None:
+        check = load_check()
+        self.assertEqual(check.split_table_row("| a \\| b | c |"), ["a | b", "c"])
+        self.assertEqual(check.split_table_row("| a | b |"), ["a", "b"])
+        self.assertEqual(check.split_table_row("| a | ends \\| |"), ["a", "ends |"])
+
+    def test_unescaped_extra_pipe_is_still_a_malformed_row(self) -> None:
+        check = load_check()
+        findings: list[str] = []
+        rows = check.parse_table("| A | B |\n| --- | --- |\n| x | y | z |", ["A", "B"], findings, "t")
+        self.assertEqual(rows, [])
+        self.assertTrue(any("malformed row" in f for f in findings))
+
+    def test_escaped_pipe_keeps_the_column_count(self) -> None:
+        check = load_check()
+        findings: list[str] = []
+        rows = check.parse_table("| A | B |\n| --- | --- |\n| x \\| y | z |", ["A", "B"], findings, "t")
+        self.assertEqual(rows, [["x | y", "z"]])
+        self.assertEqual(findings, [])
 
     def test_malformed_price_option_is_an_error(self) -> None:
         out = self._price_gate_errors(("| Annual prepay | 1350.00 USD Monthly |", "| Annual prepay | 1,350 USD Monthly |"))

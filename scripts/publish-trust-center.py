@@ -35,6 +35,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check import split_table_row  # noqa: E402
+
 ORGANIZATION_FIELDS = [
     "Operating Entity Name",
     "Operating Entity Type",
@@ -81,10 +84,10 @@ def table_rows(text: str, columns: list[str]) -> list[dict[str, str]]:
     lines = [line.strip() for line in text.splitlines() if line.strip().startswith("|")]
     if not lines:
         return []
-    header = [cell.strip() for cell in lines[0].strip("|").split("|")]
+    header = split_table_row(lines[0])
     if header != columns:
         raise PublishError(f"table columns must be {columns}, got {header}")
-    return [dict(zip(columns, [cell.strip() for cell in line.strip("|").split("|")])) for line in lines[2:]]
+    return [dict(zip(columns, split_table_row(line))) for line in lines[2:]]
 
 
 def sections(body: str, level: int) -> dict[str, str]:
@@ -292,7 +295,7 @@ def markdown_to_html(text: str) -> str:
             while index < len(lines) and lines[index].strip().startswith("|"):
                 block.append(lines[index].strip())
                 index += 1
-            cells = [[cell.strip() for cell in row.strip("|").split("|")] for row in block]
+            cells = [split_table_row(row) for row in block]
             head, body = cells[0], [row for row in cells[1:] if not all(re.fullmatch(r":?-+:?", c) for c in row)]
             out.append("<table>")
             out.append("<thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead>")

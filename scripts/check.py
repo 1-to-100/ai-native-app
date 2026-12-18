@@ -372,6 +372,19 @@ def has_secret(text: str) -> bool:
     return bool(SECRET_RE.search(text) or PEM_RE.search(text))
 
 
+TABLE_PIPE_RE = re.compile(r"(?<!\\)\|")
+
+
+def split_table_row(line: str) -> list[str]:
+    """Split one Markdown table row on unescaped pipes, stripping the outer pipes and turning each `\\|` into `|`."""
+    inner = line.strip()
+    if inner.startswith("|"):
+        inner = inner[1:]
+    if inner.endswith("|") and not inner.endswith("\\|"):
+        inner = inner[:-1]
+    return [cell.strip().replace("\\|", "|") for cell in TABLE_PIPE_RE.split(inner)]
+
+
 def parse_table(val: str, expected_cols: list[str], findings: list[str], where: str) -> list[list[str]] | None:
     if val.strip() == "None":
         return []
@@ -379,13 +392,13 @@ def parse_table(val: str, expected_cols: list[str], findings: list[str], where: 
     if len(lines) < 2:
         findings.append(f"ERROR {where}: must be None or a Markdown table")
         return None
-    cols = [cell.strip() for cell in lines[0].strip("|").split("|")]
+    cols = split_table_row(lines[0])
     if cols != expected_cols:
         findings.append(f"ERROR {where}: table columns must be {expected_cols}, got {cols}")
         return None
     rows: list[list[str]] = []
     for row_line in lines[2:]:
-        cells = [cell.strip() for cell in row_line.strip("|").split("|")]
+        cells = split_table_row(row_line)
         if len(cells) != len(expected_cols):
             findings.append(f"ERROR {where}: malformed row {row_line!r}")
             continue
@@ -1407,6 +1420,8 @@ def lint_price_gate(got: dict[str, str], standard, roles: dict[str, str], findin
         for label, price in parse_table(got["Price Options"], PRICE_OPTION_COLUMNS, findings, f"{where} -> ## Price Options") or []:
             if label in labels or not label or label == "None":
                 findings.append(f"ERROR {where} -> ## Price Options: Label {label!r} must be present and unique")
+            if "|" in label:
+                findings.append(f"ERROR {where} -> ## Price Options: Label {label!r} must not hold a pipe")
             labels.add(label)
             parsed = parse(price, f"## Price Options: {label}")
             if parsed:
@@ -2019,7 +2034,7 @@ AMOUNT_RE = re.compile(r"(?:[$€£¥]\s?\d|\b\d[\d,]*(?:\.\d+)?\s?(?:USD|EUR|GB
 def decision_numbers(body: str | None) -> set[int]:
     numbers: set[int] = set()
     for line in (body or "").splitlines():
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        cells = split_table_row(line)
         if line.startswith("|") and cells and cells[0].isdigit():
             numbers.add(int(cells[0]))
     return numbers

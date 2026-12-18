@@ -210,6 +210,13 @@ class PublishTrustCenterTests(unittest.TestCase):
         self.assertIn("<td>x &amp; y</td><td><code>z</code></td>", rendered)
         self.assertIn("<hr>", rendered)
 
+    def test_escaped_pipe_renders_as_one_cell(self) -> None:
+        module = load_module()
+        rendered = module.markdown_to_html("| A | B |\n| --- | --- |\n| x \\| y | z |\n")
+        self.assertIn("<td>x | y</td><td>z</td>", rendered)
+        rows = module.table_rows("| A | B |\n| --- | --- |\n| x \\| y | z |\n", ["A", "B"])
+        self.assertEqual(rows, [{"A": "x | y", "B": "z"}])
+
     # -- dry run -------------------------------------------------------------------
 
     def test_dry_run_builds_every_page(self) -> None:
