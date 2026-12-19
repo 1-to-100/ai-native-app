@@ -1437,7 +1437,28 @@ PERM_PRINTING_COMMANDS = {
     "env", "printenv", "set", "export", "declare", "typeset", "echo", "printf", "cat", "less", "more", "head", "tail",
 }
 PERM_PASSWORD_CLIS = {"op", "bw", "lpass", "keeper", "dcli"}
-PERM_BARE_INTERPRETERS = {"bash", "sh", "zsh", "python", "python3", "node", "eval", "exec", "sudo", "xargs"}
+# An interpreter may start a prefix only when its next word is a repository script path; these words and the
+# inline-code flags are refused anywhere in a prefix.
+PERM_INTERPRETERS = {
+    "bash", "sh", "zsh", "dash", "ksh", "csh", "tcsh", "fish", "pwsh", "powershell",
+    "python", "python2", "python3", "pypy", "pypy3", "ipython", "node", "nodejs", "deno", "bun", "ts-node", "tsx",
+    "ruby", "irb", "perl", "php", "lua", "luajit", "tclsh", "wish", "Rscript", "osascript", "awk", "gawk",
+}
+PERM_INTERPRETER_RE = re.compile(r"^(?:python|pypy|ruby|perl|php|lua|node)[0-9.]*$")
+PERM_REFUSED_WORDS = {"sudo", "eval", "exec", "xargs", "env"}
+PERM_INLINE_CODE_FLAGS = {"-c", "-e", "--eval", "--command"}
+PERM_SCRIPT_PATH_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)+$")
+
+
+def perm_interpreter(word: str) -> bool:
+    """True when a command word names a shell or language interpreter, whatever its directory or version suffix."""
+    name = word.rsplit("/", 1)[-1]
+    return name in PERM_INTERPRETERS or bool(PERM_INTERPRETER_RE.match(name))
+
+
+def perm_script_path(word: str) -> bool:
+    """True when a word is a relative path to a file inside the repository, such as scripts/client-issues.py."""
+    return bool(PERM_SCRIPT_PATH_RE.match(word)) and ".." not in word.split("/")
 CLAUDE_DENY = [
     "Bash(env)",
     "Bash(env:*)",
@@ -1485,8 +1506,22 @@ def agent_permissions(text: str, findings: list[str], where: str) -> list[tuple[
                 findings.append(f"ERROR {where}: {item!r}: a command that can print the environment or a file is never granted")
             elif words[0] in PERM_PASSWORD_CLIS:
                 findings.append(f"ERROR {where}: {item!r}: the agent has no command-line access to a password manager")
-            elif len(words) == 1 and words[0] in PERM_BARE_INTERPRETERS:
-                findings.append(f"ERROR {where}: {item!r}: a bare shell or interpreter is never granted")
+            elif (refused := next((w for w in words if w.rsplit("/", 1)[-1] in PERM_REFUSED_WORDS), None)):
+                findings.append(
+                    f"ERROR {where}: {item!r}: {refused!r} is never granted anywhere in a command prefix "
+                    f"(refused: {', '.join(sorted(PERM_REFUSED_WORDS))})"
+                )
+            elif (flag := next((w for w in words if w in PERM_INLINE_CODE_FLAGS), None)):
+                findings.append(
+                    f"ERROR {where}: {item!r}: {flag!r} is an inline-code flag and is never granted anywhere in a "
+                    f"command prefix (refused: {', '.join(sorted(PERM_INLINE_CODE_FLAGS))})"
+                )
+            elif perm_interpreter(words[0]) and (len(words) == 1 or not perm_script_path(words[1])):
+                findings.append(
+                    f"ERROR {where}: {item!r}: an interpreter is granted only with a repository script path as its "
+                    f"next word, such as 'python3 scripts/client-issues.py'"
+                    + ("" if len(words) == 1 else f"; {words[1]!r} is not one")
+                )
             else:
                 entry = ("command", prefix)
         elif (match := PERM_FETCH_RE.match(item)):

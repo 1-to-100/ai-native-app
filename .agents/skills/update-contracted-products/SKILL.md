@@ -1,7 +1,7 @@
 ---
 name: update-contracted-products
 description: Store one client's signed order form PDF as signed, read it, and update clients/<slug>/contracted-products.md with the product lines it adds, changes, or ends, and open the onboarding runs each newly bought product names, after the operator confirms; or, in notice mode, draft an unsent renewal or ending notice for one contracted line and track it as a Client Ask.
-roles: sales, customer-success-manager
+roles: sales, customer-success-manager, onboarding
 summary: Record a signed order form PDF in contracted products, open a new product's onboarding runs, or draft a renewal notice for one line.
 ---
 

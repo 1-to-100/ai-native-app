@@ -1,4 +1,4 @@
-# Format: system/management-checklist (version 1)
+# Format: system/management-checklist (version 2)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The log of completed management reviews. Management processes in `process/manage
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/management-checklist` and `format_version: 1`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/management-checklist` and `format_version: 2`. No `client` key.
 
 ## Body
 
@@ -19,7 +19,7 @@ The system header defined in `formats/README.md` with `format: system/management
 | # | Process | Period | Completed | Completed By | Report |
 | --- | --- | --- | --- | --- | --- |
 
-One row per completed review, or the single line `None`. `#` is a positive integer, unique and never reused. `Process` is the exact `# <Process Name>` heading of a process in `process/management.md`. `Period` is the period the review covers, written as the process's `## Default Cadence` requires: `YYYY-MM-DD` for Daily and On Demand, `YYYY-Www` (ISO week) for Weekly, `YYYY-MM` for Monthly, `YYYY-Qn` for Quarterly, and `YYYY` for Annually. `Completed` is the `YYYY-MM-DD` date the review was completed. `Completed By` is the email of the person who completed it. `Report` is the repository path of the review's report, or `None`.
+One row per completed review, or the single line `None`. `#` is a positive integer, unique and never reused. `Process` is the exact `# <Process Name>` heading of a process in `process/management.md`. `Period` is the period the process names: the period the review covers unless the process says otherwise, written as the process's `## Default Cadence` requires: `YYYY-MM-DD` for Daily and On Demand, `YYYY-Www` (ISO week) for Weekly, `YYYY-MM` for Monthly, `YYYY-Qn` for Quarterly, and `YYYY` for Annually. `Completed` is the `YYYY-MM-DD` date the review was completed. `Completed By` is the email of the person who completed it. `Report` is the repository path of the review's report, or `None`.
 ```
 
 ## Rules
@@ -35,6 +35,6 @@ None.
 
 ## Checks
 
-- System header with `format: system/management-checklist` and `format_version: 1`.
+- System header with `format: system/management-checklist` and `format_version: 2`.
 - The only `#` section is `# Completions`, containing `None` or a table with the exact columns above.
 - Every `#` is a unique positive integer. `Process` names a Management process in `process/management.md`. `Period` matches that process's cadence. `Completed` is `YYYY-MM-DD`. `Completed By` is an email address. `Report` is `None` or a path that exists.

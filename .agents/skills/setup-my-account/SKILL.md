@@ -1,7 +1,7 @@
 ---
 name: setup-my-account
 description: Check and complete one user's own account setup, any time it is run: connect each external system, complete the User Setup steps their roles need (recording Google Calendar booking links), and schedule every recurring duty their roles own. Fixes only what is missing.
-roles: system-administrator, sales, customer-success-manager
+roles: system-administrator, sales, customer-success-manager, onboarding
 summary: Check your own account setup and fix only what is missing: connections, per-system setup steps, booking links, and scheduled recurring duties.
 ---
 

@@ -1,4 +1,4 @@
-# Format: system/external-systems (version 9)
+# Format: system/external-systems (version 10)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The list of external systems this application coordinates with, such as a work t
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 9`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 10`. No `client` key.
 
 ## Body
 
@@ -73,7 +73,7 @@ The email heading of a user in `system/users.md` who owns the shared setup, or `
 
 - `## Agent Permissions` entries are one of four kinds, one per bullet:
   - `MCP server: <server>` grants every tool of that connector; `MCP server: <server>; tools: <tool>, <tool>` grants only the named tools. Server and tool names are written exactly as the agent environment exposes them (letters, digits, `_`, and `-`).
-  - ``Command: `<prefix>` `` grants shell commands that start with the prefix. A prefix holds no shell metacharacter (`;`, `&`, `|`, `$`, backtick, `<`, `>`, parentheses, braces), never starts with a command that prints the environment or a file (`env`, `printenv`, `set`, `export`, `declare`, `typeset`, `echo`, `printf`, `cat`, `less`, `more`, `head`, `tail`) or with a password-manager command line (`op`, `bw`, `lpass`, `keeper`, `dcli`), and is never a bare shell or interpreter (`bash`, `sh`, `zsh`, `python`, `python3`, `node`, `eval`, `exec`, `sudo`, `xargs`).
+  - ``Command: `<prefix>` `` grants shell commands that start with the prefix. A prefix holds no shell metacharacter (`;`, `&`, `|`, `$`, backtick, `<`, `>`, parentheses, braces), never starts with a command that prints the environment or a file (`env`, `printenv`, `set`, `export`, `declare`, `typeset`, `echo`, `printf`, `cat`, `less`, `more`, `head`, `tail`) or with a password-manager command line (`op`, `bw`, `lpass`, `keeper`, `dcli`), may start with an interpreter (a shell or language runtime such as `python`, `python3`, `node`, `bash`, `sh`, `zsh`, `ruby`, `perl`, and similar) only when its next word is a repository script path, a relative path inside the repository such as `python3 scripts/client-issues.py`, so a bare interpreter or one given a module or inline code is refused. `sudo`, `eval`, `exec`, `xargs`, `env`, and the inline-code flags `-c`, `-e`, `--eval`, and `--command` are refused anywhere in the prefix.
   - `Web fetch: <host>` grants fetching pages from one exact host.
   - `Web search` grants web search.
 - Grant only what the system's Coordination Guidance needs. Prefer named tools that read or draft; leave a tool that sends, shares, publishes, or deletes on its permission prompt. No entry may read a credential, and the `password-manager` record's `## Agent Permissions` is always `None`.
@@ -119,7 +119,7 @@ System Statuses:
 
 ## Checks
 
-- System header with `format: system/external-systems` and `format_version: 9`.
+- System header with `format: system/external-systems` and `format_version: 10`.
 - The body is `None`, or every `#` heading is a unique lowercase kebab-case slug and contains `## Display Name`, `## Category`, `## Status`, `## Purpose`, `## Coordination Guidance`, `## Data Mapping`, `## System Administration`, `## User Connection`, `## Agent Permissions`, `## User Setup`, and `## Owner` in that order.
 - `## Display Name` and `## Purpose` are not `None`. `## Category` and `## Status` match their vocabularies.
 - `## Owner` is `None` or an email heading in `system/users.md`.

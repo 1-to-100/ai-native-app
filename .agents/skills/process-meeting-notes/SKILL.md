@@ -1,7 +1,7 @@
 ---
 name: process-meeting-notes
 description: After a client or external call, find the meeting on the user's Google Calendar, read its Meet transcript (or the Meet notes, or a pasted transcript), draft an organized follow-up in the existing Gmail thread, and route what was decided or asked to the client's issues and decision log.
-roles: system-administrator, sales, customer-success-manager
+roles: system-administrator, sales, customer-success-manager, onboarding
 summary: Turn a finished call's transcript into an unsent Gmail follow-up and route its decisions and asks to the client's records.
 ---
 
@@ -17,7 +17,7 @@ Use this skill after any call with someone outside the organization, whether wit
 - **Graduation.** The user confirmed the meeting, a follow-up draft is in Gmail, never sent, and for an assigned client every routed item is handed to `review-open-issues` `log` or recorded as a decision row the user confirmed. `python3 scripts/check.py <slug>` passes when a client file changed.
 - **No transcript.** The meeting has no Meet transcript. Use the Meet (Gemini) notes and mark every point drawn from them as notes, not the attendees' words. When there are neither, ask the user to paste a transcript or their notes. Without one, stop.
 - **No client.** None of the user's assigned clients matches the call (a prospect, partner, vendor, or a client the user is not assigned). Draft the follow-up only, and route nothing. Client folders outside the user's `## Assigned Clients` are never searched.
-- **Not a Customer Success Manager.** `review-open-issues` belongs to the `customer-success-manager` role. When the user does not hold it, list the routed asks, gaps, and issues in the report with the transcript link, and name the `Active` Customer Success Manager assigned to the client in `system/users.md` (the account owner when that is their role) to run `review-open-issues` `log` with them. Open nothing yourself. Decision rows the user confirms are still written.
+- **Not a Customer Success Manager or Onboarding Specialist.** `review-open-issues` belongs to the `customer-success-manager` and `onboarding` roles. When the user holds neither, list the routed asks, gaps, and issues in the report with the transcript link, and name the `Active` Customer Success Manager assigned to the client in `system/users.md` (the account owner when that is their role) to run `review-open-issues` `log` with them. Open nothing yourself. Decision rows the user confirms are still written.
 - **Work layer disabled.** `system/work-layer.md` is `Disabled`. Draft the follow-up and propose decision rows, but hand nothing to `review-open-issues`; say why.
 - **Stopped.** The user does not confirm the meeting or the draft text. Nothing is drafted in Gmail or routed.
 - One meeting per run.

@@ -15,6 +15,8 @@ Each lifecycle stage file holds one or more `# <Process Name>` sections. A proce
 | [`management.md`](management.md) | Application Health Review | system-administrator | Monthly | Repository Markdown |
 | [`management.md`](management.md) | Billing Review | customer-success-manager | Monthly | Repository Markdown |
 
+Each Management process logs every completion as a row in `system/management-checklist.md`. Neither keeps its report in the repository, so the row's `Report` is `None`: the Application Health Review report stays in `tmp/` once the operator confirms the review, and the Billing Review report lives in Gmail and a private Claude artifact.
+
 ## Where a process sits
 
 ```text

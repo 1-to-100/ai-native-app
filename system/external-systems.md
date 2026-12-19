@@ -1,7 +1,7 @@
 ---
 title: External Systems
 format: system/external-systems
-format_version: 9
+format_version: 10
 created: 2026-10-22
 created_by: springer@1to100.com
 updated: 2026-12-19
@@ -50,7 +50,7 @@ None
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
 | Create a Gmail label for each assigned client and file that client's existing threads under it. | All | Each assigned client has its own label. | — |
-| Add the booking footer to the Gmail signature: the last line is the booking footer from Coordination Guidance (Book time, then the labels 15, 30, and Hour), each label linked to your own booking page from `## Booking Links`, leaving out a length you have no page for. | sales, customer-success-manager | A new message's signature ends with the footer and each label opens your booking page. | — |
+| Add the booking footer to the Gmail signature: the last line is the booking footer from Coordination Guidance (Book time, then the labels 15, 30, and Hour), each label linked to your own booking page from `## Booking Links`, leaving out a length you have no page for. | sales, customer-success-manager, onboarding | A new message's signature ends with the footer and each label opens your booking page. | — |
 
 ## Owner
 None
@@ -88,7 +88,7 @@ None
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
 | Set working hours and the time zone in Calendar settings. | All | Calendar settings show working hours in the user's time zone. | — |
-| Create three appointment booking pages of 15, 30, and 60 minutes, each adding a Google Meet link. | sales, customer-success-manager | Each page opens and offers slots. | Booking Links |
+| Create three appointment booking pages of 15, 30, and 60 minutes, each adding a Google Meet link. | sales, customer-success-manager, onboarding | Each page opens and offers slots. | Booking Links |
 
 ## Owner
 None
@@ -212,7 +212,7 @@ None
 ## User Setup
 | Step | Roles | Check | Fills |
 | --- | --- | --- | --- |
-| Confirm eSignature requests can be sent from the user's account. | sales, customer-success-manager | The eSignature option appears on a test Doc. | — |
+| Confirm eSignature requests can be sent from the user's account. | sales, customer-success-manager, onboarding | The eSignature option appears on a test Doc. | — |
 
 ## Owner
 None

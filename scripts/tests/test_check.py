@@ -355,6 +355,18 @@ Fixture work.
 None
 ## Status
 Active
+
+# onboarding
+## Display Name
+onboarding
+## Purpose
+Fixture role.
+## Core Tasks
+Fixture work.
+## Processes
+None
+## Status
+Active
 """,
     )
     write(repo / "process" / "sales.md", LIFECYCLE)
@@ -445,6 +457,13 @@ None
     )
     readme = repo / "clients" / "README.md"
     readme.write_text(readme.read_text(encoding="utf-8").replace("| --- | --- | --- |\n", "| --- | --- | --- |\n| `acme` | Acme | Active |\n", 1), encoding="utf-8")
+    # The fixture's process/sales.md names the shared setup-client as its only Stage Skill, so under the Skill
+    # groups rule the fixture's copy takes the stage group `sales`.
+    skill = repo / ".agents" / "skills" / "setup-client" / "SKILL.md"
+    if skill.is_file():
+        text = skill.read_text(encoding="utf-8")
+        if "\ngroup:" not in text.split("\n---\n", 1)[0]:
+            skill.write_text(re.sub(r"(\nroles: [^\n]*\n)", r"\1group: sales\n", text, count=1), encoding="utf-8")
 
 
 class CheckTests(unittest.TestCase):
@@ -971,6 +990,8 @@ class CheckTests(unittest.TestCase):
         shutil.copytree(source, target)
         skill = target / "SKILL.md"
         text = skill.read_text(encoding="utf-8").replace("name: setup-client", f"name: {name}", 1)
+        if "\ngroup:" not in text.split("\n---\n", 1)[0]:
+            text = re.sub(r"(\nroles: [^\n]*\n)", r"\1group: placeholder\n", text, count=1)
         text = re.sub(r"\ngroup: [^\n]*\n", "\n" + (f"group: {group}\n" if group is not None else ""), text, count=1)
         if roles is not None:
             text = re.sub(r"\nroles: [^\n]*\n", f"\nroles: {roles}\n", text, count=1)
@@ -1083,8 +1104,8 @@ class CheckTests(unittest.TestCase):
 
     def test_existing_role_group_skill_without_its_role_warns(self) -> None:
         populate(self.repo)
-        out = self._set_skill_roles("roles: operator")
-        self.assertIn("WARN  .agents/skills/setup-client/SKILL.md: in role group 'customer-success-manager' but its roles do not hold", out)
+        out = self._set_skill_roles("roles: operator", name="update-product")
+        self.assertIn("WARN  .agents/skills/update-product/SKILL.md: in role group 'system-administrator' but its roles do not hold", out)
         self.assertNotIn("ERROR", out)
 
     def test_new_grouped_skill_without_prefix_fails(self) -> None:
@@ -1129,7 +1150,8 @@ class CheckTests(unittest.TestCase):
 
     def test_ungrouped_skill_fitting_stage_and_role_takes_the_stage_group(self) -> None:
         populate(self.repo)
-        # setup-client is the Stage Skill of process/sales.md and holds only customer-success-manager.
+        # setup-client is the Stage Skill of process/sales.md; give it one role so it also fits a role group.
+        self._set_skill_roles("roles: customer-success-manager")
         out = self._set_skill_group(None)
         self.assertIn("WARN  .agents/skills/setup-client/SKILL.md: ungrouped, but fits the stage group 'sales'", out)
         self.assertNotIn("fits the role group", out)
@@ -3154,10 +3176,42 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("server and tool names are letters", out)
         self.assertIn("can print the environment or a file is never granted", out)
         self.assertIn("holds no shell metacharacter", out)
-        self.assertIn("a bare shell or interpreter is never granted", out)
+        self.assertIn("an interpreter is granted only with a repository script path", out)
         self.assertIn("no command-line access to a password manager", out)
         self.assertIn("Web fetch names one exact lowercase host", out)
         self.assertIn("'Shell: ls' is not an entry", out)
+
+    def test_interpreter_and_inline_code_prefixes_are_refused(self) -> None:
+        refused = {
+            "python3": "an interpreter is granted only with a repository script path",
+            "node app": "'app' is not one",
+            "python3 -m http.server": "'-m' is not one",
+            "python3 /etc/x.py": "an interpreter is granted only with a repository script path",
+            "python3 ../x.py": "an interpreter is granted only with a repository script path",
+            "python3 -c": "'-c' is an inline-code flag",
+            "bash -c": "'-c' is an inline-code flag",
+            "node -e": "'-e' is an inline-code flag",
+            "gh --eval x": "'--eval' is an inline-code flag",
+            "gh --command x": "'--command' is an inline-code flag",
+            "sudo gh": "'sudo' is never granted anywhere",
+            "gh sudo x": "'sudo' is never granted anywhere",
+            "gh eval x": "'eval' is never granted anywhere",
+            "gh exec x": "'exec' is never granted anywhere",
+            "gh xargs rm": "'xargs' is never granted anywhere",
+            "python3 scripts/client-issues.py env": "'env' is never granted anywhere",
+        }
+        allowed = ("python3 scripts/client-issues.py", "gh issue list")
+        self._set_permissions("google-calendar", "\n".join(f"- Command: `{prefix}`" for prefix in (*refused, *allowed)))
+        out = run_check(self.repo).stdout.splitlines()
+        for prefix, message in refused.items():
+            with self.subTest(prefix=prefix):
+                lines = [line for line in out if repr(f"Command: `{prefix}`") in line]
+                self.assertTrue(lines, prefix)
+                self.assertIn("ERROR", lines[0])
+                self.assertIn(message, lines[0])
+        for prefix in allowed:
+            with self.subTest(prefix=prefix):
+                self.assertFalse([line for line in out if repr(f"Command: `{prefix}`") in line])
 
     def test_valid_entry_kinds_pass_and_map_to_claude(self) -> None:
         shipped = set(json.loads(self.settings.read_text(encoding="utf-8"))["permissions"]["allow"])

@@ -1,7 +1,7 @@
 ---
 name: find-next-steps
 description: Find the in-flight process steps across a user's assigned clients that match any role the user holds, let the user take them on, and walk each one to its graduation criteria.
-roles: system-administrator, sales, customer-success-manager
+roles: system-administrator, sales, customer-success-manager, onboarding
 summary: Find the in-flight process steps that match a user's roles, let them take steps on, and walk each to its graduation criteria.
 ---
 

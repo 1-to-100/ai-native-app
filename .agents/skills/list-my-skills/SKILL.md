@@ -1,7 +1,7 @@
 ---
 name: list-my-skills
 description: Show a user the skills their roles can use, primary role first, by stage group, then role group, then shared, and by process within each, with each process's Process Skill marked as the place to start. Read-only.
-roles: system-administrator, sales, customer-success-manager
+roles: system-administrator, sales, customer-success-manager, onboarding
 summary: Show the skills your roles can use, primary role first, by stage group, role group, then shared, marking each Process Skill as the start.
 ---
 

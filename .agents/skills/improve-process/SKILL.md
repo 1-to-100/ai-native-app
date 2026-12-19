@@ -1,8 +1,7 @@
 ---
 name: improve-process
 description: Refine a mechanism change until it can be planned, then implement the approved plan and have an independent subagent review the result.
-roles: system-administrator
-group: system-administrator
+roles: system-administrator, sales, customer-success-manager, onboarding
 summary: Refine a mechanism change, implement the approved plan, and have a fresh-context reviewer check the result.
 ---
 

@@ -1,7 +1,7 @@
 ---
 name: report-client-status
 description: Report everything in flight, open, waiting on the client, at risk, and recently completed for one client from its process-runs.md and its GitHub client issues, or one uncompared line per client in all mode, without changing any governed file.
-roles: system-administrator, sales, customer-success-manager
+roles: system-administrator, sales, customer-success-manager, onboarding
 summary: Report what is in flight, open, at risk, and recently completed for one client, or one line per client, changing no governed file.
 ---
 

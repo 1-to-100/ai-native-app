@@ -1,7 +1,7 @@
 ---
 name: report-product-catalog
 description: Render the product catalog in system/products/ as one private, browsable Claude artifact (an overview, a catalog-at-a-glance list, and one page per product with every field), republished at the same stable URL on each run, without changing any product.
-roles: system-administrator, sales, customer-success-manager
+roles: system-administrator, sales, customer-success-manager, onboarding
 summary: Publish the product catalog as one private, browsable internal page, republished at the same URL on each run.
 ---
 

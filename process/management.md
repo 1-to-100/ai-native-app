@@ -1,4 +1,4 @@
-# Lifecycle Stage: management (version 4)
+# Lifecycle Stage: management (version 5)
 
 # Application Health Review
 ## Purpose
@@ -59,7 +59,7 @@ Stage 1 graduated for the period.
 - system-administrator
 
 #### Description
-Append one row to `system/management-checklist.md` naming this process, the period, the completion date, the person who completed it, and the report path.
+After the operator confirms the review is complete, append one row to `system/management-checklist.md` naming this process, the period, the completion date, the person who completed it, and `None` for the report, which stays in `tmp/` as a working file and is never committed.
 
 #### Graduation Criteria
 The checklist row exists and `python3 scripts/check.py` passes.
