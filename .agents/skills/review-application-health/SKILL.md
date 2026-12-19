@@ -18,7 +18,7 @@ Use this skill when `python3 scripts/management-checklist.py` shows the Applicat
 - **Graduation.** Every exception has a recorded resolution, `python3 scripts/check.py --all` exits 0, the operator confirms the review is complete, and one new row is in `system/management-checklist.md`.
 - **Already completed.** The checklist already shows the period as completed. Say so and ask whether to log a repeat review. A repeat is a new row, never an edit.
 - **Exception.** An exception is anything the checks or records show that is wrong or aging. Each is fixed now, added to the backlog through `add-to-backlog`, or accepted with the operator's word. None is skipped.
-- Never record a client fact. This review looks at mechanisms and shared records only.
+- Never record a client fact. This review looks at mechanisms and shared records, and in client folders only at the run stages, dates, and statuses in each `process-runs.md`.
 
 ## Inputs
 
@@ -31,13 +31,14 @@ Use this skill when `python3 scripts/management-checklist.py` shows the Applicat
 
 - `process/management.md`, `formats/system/management-checklist.md`, and `system/management-checklist.md`.
 - `system/application-backlog.md` and `system/question-journal.md`.
+- Each client's `clients/<slug>/process-runs.md`, `# In Flight` dates and status only (the run's process, stage, `Updated` date, and status), to find in-flight runs with no recent update.
 - The output of `python3 scripts/management-checklist.py`, `python3 scripts/check.py --all`, and `python3 scripts/run-tests.py`.
 
 ## Procedure
 
 1. **Confirm it is due.** Run `python3 scripts/management-checklist.py` and read the status of Application Health Review.
 2. **Run the checks.** Run `python3 scripts/check.py --all` and `python3 scripts/run-tests.py`. Each error, warning, or failing test is an exception.
-3. **Find aging items.** List `Proposed`, `Ready`, and `In Progress` backlog items and open question-journal rows that have waited longer than a period without a change, and in-flight runs with no recent update. Each is an exception.
+3. **Find aging items.** List `Proposed`, `Ready`, and `In Progress` backlog items and open question-journal rows that have waited longer than a period without a change, and, from each client's `process-runs.md` `# In Flight` (its stages, dates, and statuses only), in-flight runs with no recent update. Each is an exception. Record a run exception by client slug, process, stage, and date, never with a client fact.
 4. **Resolve each exception.** Present each one, recommend fix, backlog, or accept, and wait for the operator's decision. Make the fix or add the backlog item as decided, and note the decision.
 5. **Write the report.** Write a short report of what was checked, each exception, and its resolution to `tmp/review-application-health-<period>.md`. Run `python3 scripts/check.py --all` until it exits 0, present the report, and ask the operator to confirm the review is complete. Stop and wait; do not record completion until the operator confirms.
 6. **Record completion.** Append one row to `# Completions` in `system/management-checklist.md` with the next unused `#`, the process name, the period, today's date, the operator email, and `None` for `Report` (the report stays in `tmp/`). Update the file header.
@@ -57,5 +58,5 @@ The review is recorded and `python3 scripts/check.py` passes, or the operator st
 
 - Never log a completion while an exception has no recorded resolution.
 - Never edit or delete an earlier checklist row.
-- Never read or record a client fact.
+- In a client folder, read only the run stages, dates, and statuses in `process-runs.md`, and never record a client fact.
 - Never fix an exception the operator has not agreed to.

@@ -1,4 +1,4 @@
-# Format: clients/client (version 11)
+# Format: clients/client (version 12)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The authoritative record for one client or primary business entity: who they are
 
 ## Header
 
-The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 11`, and `client` equal to the folder slug.
+The client header defined in `formats/README.md` with `format: clients/client`, `format_version: 12`, and `client` equal to the folder slug.
 
 ## Body
 
@@ -35,7 +35,7 @@ The date the engagement began, written `YYYY-MM-DD`, or `None` if not yet starte
 The primary point of contact as exactly two bullets in this order: `- Name: ...` and `- Email: ...`.
 
 ## Owner Role
-One Active role slug from `system/user-roles.md`: the role that owns this client account. `setup-client` proposes `customer-success-manager` by default; that role is not required to exist (the application may rename or retire it).
+One Active role slug from `system/user-roles.md`: the role that owns this client account. It must be a role that can run the owner skills: one named in the `roles` front matter of both `.agents/skills/update-client-owner/SKILL.md` and `.agents/skills/update-client-engagement/SKILL.md`. `setup-client` proposes `customer-success-manager` by default; that role is not required to exist (the application may rename or retire it).
 
 ## Team
 `None`, or a table `| Role | User |` naming who serves this client in a role: at most one row per role, each Role an `Active` role slug from `system/user-roles.md` and each User the `#` heading (email address) of an `Active` user in `system/users.md` who holds that role and whose `## Assigned Clients` names this client. Optional: no role requires a row. A practice client's Team is always `None`.
@@ -117,7 +117,8 @@ Internal notes on how to work with this client, such as when they answer or who 
 - `## Owner Role` holds a role slug, never a person's name or email. No staff member is named in the client folder except in `## Team`, which names users only by their `system/users.md` email heading and nothing else about them.
 - The account owner is the user in the `## Team` row for the Owner Role when there is one; otherwise it is derived: the one `Active` user in `system/users.md` whose `## Assigned Clients` names this client and who holds the Owner Role anywhere in their `## Roles`. Two or more such users with no Team row is an error, resolved by naming one of them in `## Team`. The owner is the client's one point of ownership inside the organization, and the Owner Role is the default owning role of its client issues. The order of a user's roles never decides ownership.
 - `## Team` complements, and never replaces, users' `## Assigned Clients` (the one source of client access) and `## Owner Role`. It is written by `setup-client` (none is allowed), `setup-user` when it assigns or unassigns a client, `update-client-owner` (the Owner Role row on a handover), and `remove-user` (the user's rows when their assigned clients are cleared). A Team change writes no `decision-log.md` row.
-- Changing the Owner Role after onboarding is an edit to this field plus a `decision-log.md` row with Area `Client` and Source `operator`.
+- `## Owner Role` is limited to the roles that can run the owner skills: an `Active` role in `system/user-roles.md` that appears in the `roles` front matter of both `update-client-owner` and `update-client-engagement` (`.agents/skills/<name>/SKILL.md`). The allowed set is derived from those two skills, never a fixed list, so a change to either skill's roles changes the allowed Owner Roles with it.
+- Changing the Owner Role after onboarding is an edit to this field, to another allowed role, plus a `decision-log.md` row with Area `Client` and Source `operator`.
 - Payment card or bank numbers must never appear in `client.md`.
 - A pause or exit is recorded only through `update-client-engagement`. A pause never starts automatically. `# Pause` and `# Exit` never hold an amount, payment detail, or invoice number, and never a reason the client did not state.
 - While `## Engagement Status` is `Paused`, `# Pause` is complete; while it is `Active`, `# Pause` is `None`. On resume, `# Pause` returns to `None`; the pause stays on record in its decision row and in Git history. A pause never moves the folder.
@@ -176,11 +177,11 @@ Domain-specific vocabularies are added when `setup-application` customizes the r
 
 ## Checks
 
-- Client header with `format: clients/client`, `format_version: 11`, and `client` matching the parent folder name.
+- Client header with `format: clients/client`, `format_version: 12`, and `client` matching the parent folder name.
 - All eight `#` sections (`# General Information`, `# Business Overview`, `# Business Problem`, `# Solution`, `# Pause`, `# Exit`, `# Notes`, `# Client Handling Notes`) and their `##` subsections are present in exact order.
 - `## Contact` holds two bullets (`- Name: ...` and `- Email: ...`) with a valid email address, or `None` when tracked as an open issue.
 - `## Engagement Started` is `YYYY-MM-DD` or `None`.
-- `## Owner Role` is the slug of an `Active` role in `system/user-roles.md`. When `## Team` has no row for it, exactly one `Active` user whose `## Assigned Clients` names this client holds that role: two or more is an error, and none is a warning naming the client (not for a practice client). The check reads only this client's slug in users' Assigned Clients.
+- `## Owner Role` is the slug of an `Active` role in `system/user-roles.md` that appears in the `roles` front matter of both `update-client-owner` and `update-client-engagement`; otherwise an error names the allowed roles. When `## Team` has no row for it, exactly one `Active` user whose `## Assigned Clients` names this client holds that role: two or more is an error, and none is a warning naming the client (not for a practice client). The check reads only this client's slug in users' Assigned Clients.
 - `## Team` is `None` or a `| Role | User |` table with at most one row per role; each Role is an `Active` role, and each User is a user heading in `system/users.md` that is `Active`, holds that role, and has this client in its `## Assigned Clients`. A practice client's Team is `None`.
 - `## Account Type` is an Account Types Display Name.
 - `## Engagement Status` is an Engagement Statuses Display Name. A `Paused` client has a `# Pause` with every field in order; an `Active` client has `# Pause` of `None`.

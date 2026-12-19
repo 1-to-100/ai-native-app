@@ -1,11 +1,11 @@
 ---
 title: Practice Internal Work (fictional)
 format: clients/client
-format_version: 11
+format_version: 12
 client: practice-internal-work
 created: 2026-12-18
 created_by: springer@1to100.com
-updated: 2026-12-18
+updated: 2026-12-19
 updated_by: springer@1to100.com
 ---
 

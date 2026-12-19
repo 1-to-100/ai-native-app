@@ -457,6 +457,13 @@ None
     )
     readme = repo / "clients" / "README.md"
     readme.write_text(readme.read_text(encoding="utf-8").replace("| --- | --- | --- |\n", "| --- | --- | --- |\n| `acme` | Acme | Active |\n", 1), encoding="utf-8")
+    # The fixture's clients are owned by operator or reviewer, so both owner skills list them among their roles
+    # (formats/clients/client.md derives the allowed Owner Roles from those skills' front matter).
+    for name in ("update-client-owner", "update-client-engagement"):
+        owner_skill = repo / ".agents" / "skills" / name / "SKILL.md"
+        if owner_skill.is_file():
+            text = owner_skill.read_text(encoding="utf-8")
+            owner_skill.write_text(re.sub(r"\nroles: ([^\n]*)\n", r"\nroles: \1, operator, reviewer\n", text, count=1), encoding="utf-8")
     # The fixture's process/sales.md names the shared setup-client as its only Stage Skill, so under the Skill
     # groups rule the fixture's copy takes the stage group `sales`.
     skill = repo / ".agents" / "skills" / "setup-client" / "SKILL.md"
@@ -2406,6 +2413,24 @@ None
         roles.write_text(text[:start] + text[start:].replace("## Status\nActive", "## Status\nRetired", 1), encoding="utf-8")
         out = self._edit("clients/acme/client.md", "## Owner Role\naccount-owner", "## Owner Role\nreviewer")
         self.assertIn("'reviewer' is not an Active role", out)
+
+    def test_owner_role_must_run_the_owner_skills(self) -> None:
+        populate(self.repo)
+        out = self._edit("clients/acme/client.md", "## Owner Role\noperator", "## Owner Role\nsales")
+        self.assertIn("ERROR clients/acme/client.md -> ## Owner Role: 'sales' cannot run update-client-owner and update-client-engagement", out)
+        self.assertIn("allowed owner roles: customer-success-manager, operator, reviewer, system-administrator", out)
+        self.assertNotEqual(run_check(self.repo).returncode, 0)
+        out = self._edit("clients/acme/client.md", "## Owner Role\nsales", "## Owner Role\ncustomer-success-manager")
+        self.assertNotIn("cannot run update-client-owner", out)
+        self.assertEqual(run_check(self.repo).returncode, 0, out)
+
+    def test_allowed_owner_roles_follow_the_owner_skills(self) -> None:
+        populate(self.repo)
+        skill = self.repo / ".agents" / "skills" / "update-client-engagement" / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8").replace(", operator, reviewer\n", ", reviewer\n", 1), encoding="utf-8")
+        out = run_check(self.repo).stdout
+        self.assertIn("'operator' cannot run update-client-owner and update-client-engagement", out)
+        self.assertIn("allowed owner roles: customer-success-manager, reviewer, system-administrator", out)
 
     def test_owner_role_is_required(self) -> None:
         populate(self.repo)

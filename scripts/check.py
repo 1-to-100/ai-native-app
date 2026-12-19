@@ -2629,6 +2629,31 @@ def account_owners(slug: str, owner_role: str) -> list[str]:
     return sorted(email for email, (status, roles) in assigned_users(slug).items() if status == "Active" and owner_role in roles)
 
 
+OWNER_SKILLS = ("update-client-owner", "update-client-engagement")
+
+
+def skill_front_roles(name: str) -> set[str]:
+    """The role slugs in a skill's front matter `roles`, or an empty set when the skill or its roles are missing."""
+    path = SKILLS_DIR / name / "SKILL.md"
+    if not path.is_file():
+        return set()
+    match = FRONT_MATTER_RE.match(path.read_text(encoding="utf-8"))
+    if not match:
+        return set()
+    for line in match.group(1).splitlines():
+        key, _, value = line.partition(":")
+        if key.strip() == "roles":
+            return {slug.strip() for slug in value.split(",") if slug.strip()}
+    return set()
+
+
+def allowed_owner_roles() -> list[str]:
+    """Active roles in the front matter roles of every owner skill (formats/clients/client.md, ## Owner Role)."""
+    statuses = role_statuses()
+    allowed = set.intersection(*(skill_front_roles(name) for name in OWNER_SKILLS))
+    return sorted(slug for slug in allowed if statuses.get(slug) == "Active")
+
+
 def check_account_owner(slug: str, owner_role: str, where: str, findings: list[str], team: dict[str, str] | None = None) -> None:
     if not owner_role:
         return
@@ -2638,6 +2663,13 @@ def check_account_owner(slug: str, owner_role: str, where: str, findings: list[s
         return
     if status != "Active":
         findings.append(f"ERROR {where} -> ## Owner Role: {owner_role!r} is not an Active role")
+        return
+    allowed = allowed_owner_roles()
+    if owner_role not in allowed:
+        findings.append(
+            f"ERROR {where} -> ## Owner Role: {owner_role!r} cannot run {' and '.join(OWNER_SKILLS)}; "
+            f"allowed owner roles: {', '.join(allowed) or 'None'}"
+        )
         return
     if team and owner_role in team:
         return  # the Team row names the account owner; team_rows() validated it
