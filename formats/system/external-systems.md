@@ -1,4 +1,4 @@
-# Format: system/external-systems (version 8)
+# Format: system/external-systems (version 9)
 
 ## Purpose
 
@@ -10,7 +10,7 @@ The list of external systems this application coordinates with, such as a work t
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 8`. No `client` key.
+The system header defined in `formats/README.md` with `format: system/external-systems` and `format_version: 9`. No `client` key.
 
 ## Body
 
@@ -80,7 +80,7 @@ The email heading of a user in `system/users.md` who owns the shared setup, or `
 - `scripts/setup-scripts.py --env <vendor>` writes the permission settings of the vendor `AGENTS.md` -> `## Vendor` names, and only that vendor's (for Claude, `.claude/settings.json`): the allow list is the union of the `Active` records' entries, plus any allow entry that is not registry-owned, and the deny list holds the fixed entries in `scripts/check.py` that stop the agent printing the environment or a secret. A `Planned` or `Retired` record contributes nothing. For Claude, an entry maps to `mcp__<server>`, `mcp__<server>__<tool>`, `Bash(<prefix>:*)`, `WebFetch(domain:<host>)`, or `WebSearch`; every `mcp__`, `WebFetch`, and `WebSearch` entry, and every entry a record maps to, is registry-owned. Settings for OpenAI and Gemini are not built yet.
 - A change that adds a system, changes a record's `## Agent Permissions`, or changes its `## Status` reruns the script and updates the vendor's settings file in the same change. The grant removes the permission prompt for the whole repository; it does not connect anyone's account, which each user still does through `setup-my-account`.
 - Category `AI` registers every service that receives client material to generate or process it. Agents send client material only to an `Active` `AI` record. The template ships a `claude` record (`Planned`, Agent Permissions `None`) for the model provider; `setup-application` confirms it, or retires it and records the provider of the chosen vendor, and sets an `AI` record `Active` only when the operator confirms the review `system/legal/ai-usage-policy.md` Section 10 requires is done.
-- The template ships the default stack as `Planned` records with `## Data Mapping`, `## System Administration`, `## User Connection`, and `## Owner` set to `None`, and with `## User Setup` and `## Agent Permissions` drafted for the default stack (`None` where the agent environment has no connector for the system). `setup-application` starts from them: the operator confirms each one (and later activates it), retires one the deployment does not use, or adds another system. Drafted MCP server names are the ones one agent environment exposes; before a record becomes `Active`, `setup-application` confirms each server name against the tool names the deployment's agent environment shows (`mcp__<server>__<tool>`) and corrects it.
+- The template ships the default stack with `## Data Mapping`, `## System Administration`, `## User Connection`, and `## Owner` set to `None`, and with `## User Setup` and `## Agent Permissions` drafted for the default stack (`None` where the agent environment has no connector for the system). The records that need no shared setup ship `Active`: `google-calendar`, `google-meet`, `google-drive`, `google-docs-esignature`, `slack`, and `github`. The records that need shared setup or an operator confirmation first ship `Planned`: `gmail` (its role addresses are created as Google Groups), `password-manager` (the vendor is chosen), `wordpress` (the site, publishing user, and Application Password), and `claude` (the Section 10 review). `setup-application` starts from them: the operator confirms each one (keeping an `Active` one, and activating a `Planned` one once its shared setup is done), retires one the deployment does not use, or adds another system. Drafted MCP server names are the ones one agent environment exposes; before a record becomes `Active`, and for each record that ships `Active`, `setup-application` confirms each server name against the tool names the deployment's agent environment shows (`mcp__<server>__<tool>`) and corrects it.
 - The `password-manager` record (Category `Identity`) ships with a placeholder `## Display Name` that `setup-application` replaces with the vendor the operator chooses. Shared and client logins live only there, kept per client. No record names a login, a vault item, or a credential-like value, and no record gives the agent a connector, CLI, or other access to the password manager.
 - `setup-application` records the systems the operator wants and completes `## System Administration` for shared setup.
 - `setup-application` interviews the operator for `## Data Mapping` when it records a system, and refines it whenever the operator describes a new mapped concept. The mapping names formats and fields exactly, so a format change that renames a mapped field also updates this section.
@@ -119,7 +119,7 @@ System Statuses:
 
 ## Checks
 
-- System header with `format: system/external-systems` and `format_version: 8`.
+- System header with `format: system/external-systems` and `format_version: 9`.
 - The body is `None`, or every `#` heading is a unique lowercase kebab-case slug and contains `## Display Name`, `## Category`, `## Status`, `## Purpose`, `## Coordination Guidance`, `## Data Mapping`, `## System Administration`, `## User Connection`, `## Agent Permissions`, `## User Setup`, and `## Owner` in that order.
 - `## Display Name` and `## Purpose` are not `None`. `## Category` and `## Status` match their vocabularies.
 - `## Owner` is `None` or an email heading in `system/users.md`.

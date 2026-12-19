@@ -1,10 +1,10 @@
 ---
 title: External Systems
 format: system/external-systems
-format_version: 8
+format_version: 9
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-18
+updated: 2026-12-19
 updated_by: springer@1to100.com
 ---
 
@@ -63,7 +63,7 @@ Google Calendar (Google Workspace Business Standard)
 Calendar
 
 ## Status
-Planned
+Active
 
 ## Purpose
 The default system for scheduling. Agents book meetings and give out appointment request links through Google Calendar.
@@ -101,7 +101,7 @@ Google Meet (Google Workspace Business Standard)
 Meetings
 
 ## Status
-Planned
+Active
 
 ## Purpose
 The default system for video meetings and meeting notes.
@@ -141,7 +141,7 @@ Google Drive, Docs, Sheets, Slides, and Forms (Google Workspace Business Standar
 Files
 
 ## Status
-Planned
+Active
 
 ## Purpose
 The default store for files and client-facing documents that live outside this repository.
@@ -186,7 +186,7 @@ Google Docs eSignature (Google Workspace Business Standard)
 Signatures
 
 ## Status
-Planned
+Active
 
 ## Purpose
 The default system for getting signatures.
@@ -225,7 +225,7 @@ Slack Pro
 Messaging
 
 ## Status
-Planned
+Active
 
 ## Purpose
 The default system for internal coordination and notifications, and for shared channels with clients.
@@ -267,7 +267,7 @@ GitHub Team
 Work Management
 
 ## Status
-Planned
+Active
 
 ## Purpose
 The system of record for this repository and the work layer for tracking work.

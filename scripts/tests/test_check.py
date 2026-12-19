@@ -416,6 +416,12 @@ None
 {OPERATOR}
 """,
     )
+    # The fixture registry grants nothing, so its settings keep the shipped deny list and an empty allow list.
+    settings_path = repo / ".claude" / "settings.json"
+    if settings_path.is_file():
+        settings = json.loads(settings_path.read_text(encoding="utf-8"))
+        settings["permissions"]["allow"] = []
+        write(settings_path, json.dumps(settings, indent=2) + "\n")
     write(
         repo / "system" / "application-backlog.md",
         backlog_file(backlog_row("APP-0001", "Proposed")),
@@ -3075,7 +3081,13 @@ class AgentPermissionTests(unittest.TestCase):
         out = run_check(self.repo).stdout
         self.assertIn(" 0 error(s)", out, out)
         settings = json.loads(self.settings.read_text(encoding="utf-8"))
-        self.assertEqual(settings["permissions"]["allow"], [])
+        allow = settings["permissions"]["allow"]
+        for entry in ("mcp__Google_Drive__read_file_content", "mcp__Google_Docs__read_doc", "mcp__Slack__slack_read_channel", "Bash(gh issue list:*)"):
+            self.assertIn(entry, allow)
+        for prefix in ("mcp__Gmail", "Bash(python3 scripts/publish-trust-center.py"):
+            self.assertFalse([e for e in allow if e.startswith(prefix)], allow)
+        for entry in ("mcp__Google_Drive__share_file", "mcp__Google_Drive__trash_file", "mcp__Slack__slack_send_message"):
+            self.assertNotIn(entry, allow)
 
     def test_activate_then_retire_reports_drift(self) -> None:
         self._edit_record("gmail", "## Status\nPlanned\n", "## Status\nActive\n")
@@ -3084,7 +3096,7 @@ class AgentPermissionTests(unittest.TestCase):
         settings = json.loads(self.settings.read_text(encoding="utf-8"))
         self.assertIn("mcp__Gmail__create_draft", settings["permissions"]["allow"])
         self.assertNotIn("mcp__Gmail__send_message", settings["permissions"]["allow"])
-        self.assertNotIn("mcp__Slack__slack_read_channel", settings["permissions"]["allow"])
+        self.assertNotIn("Bash(python3 scripts/publish-trust-center.py --dry-run:*)", settings["permissions"]["allow"])
         for entry in ("Bash(env)", "Bash(printenv)", "Bash(echo $WORDPRESS:*)"):
             self.assertIn(entry, settings["permissions"]["deny"])
         self.assertIn(" 0 error(s)", run_check(self.repo).stdout)
@@ -3098,9 +3110,9 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn(" 0 error(s)", run_check(self.repo).stdout)
 
     def test_active_grant_missing_from_settings_is_an_error(self) -> None:
-        self._edit_record("github", "## Status\nPlanned\n", "## Status\nActive\n")
+        self._edit_record("wordpress", "## Status\nPlanned\n", "## Status\nActive\n")
         out = run_check(self.repo).stdout
-        self.assertIn("allow lacks 'Bash(gh issue list:*)'", out)
+        self.assertIn("allow lacks 'Bash(python3 scripts/publish-trust-center.py --dry-run:*)'", out)
 
     def test_writer_keeps_other_allow_entries_and_deny_entries(self) -> None:
         self.settings.write_text(json.dumps({
@@ -3114,10 +3126,10 @@ class AgentPermissionTests(unittest.TestCase):
         self._setup_scripts()
         settings = json.loads(self.settings.read_text(encoding="utf-8"))
         self.assertEqual(settings["model"], "opus")
-        self.assertEqual(
-            settings["permissions"]["allow"],
-            ["Bash(python3 scripts/check.py:*)", "Bash(python3 scripts/publish-trust-center.py --dry-run:*)"],
-        )
+        allow = settings["permissions"]["allow"]
+        for entry in ("Bash(python3 scripts/check.py:*)", "Bash(python3 scripts/publish-trust-center.py --dry-run:*)", "Bash(gh issue list:*)"):
+            self.assertIn(entry, allow)
+        self.assertNotIn("mcp__Stale__tool", allow)
         self.assertEqual(settings["permissions"]["deny"][0], "Bash(rm -rf:*)")
         self.assertIn("Read(./.env)", settings["permissions"]["deny"])
         self.assertIn(" 0 error(s)", run_check(self.repo).stdout)
@@ -3148,11 +3160,11 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("'Shell: ls' is not an entry", out)
 
     def test_valid_entry_kinds_pass_and_map_to_claude(self) -> None:
+        shipped = set(json.loads(self.settings.read_text(encoding="utf-8"))["permissions"]["allow"])
         self._set_permissions("google-calendar", "- MCP server: Calendar\n- Web fetch: docs.example.com\n- Web search")
-        self._edit_record("google-calendar", "## Status\nPlanned\n", "## Status\nActive\n")
         self._setup_scripts("--env", "claude")
         allow = json.loads(self.settings.read_text(encoding="utf-8"))["permissions"]["allow"]
-        self.assertEqual(allow, ["WebFetch(domain:docs.example.com)", "WebSearch", "mcp__Calendar"])
+        self.assertEqual(sorted(set(allow) - shipped), ["WebFetch(domain:docs.example.com)", "WebSearch", "mcp__Calendar"])
         self.assertIn(" 0 error(s)", run_check(self.repo).stdout)
 
     def test_password_manager_grants_nothing(self) -> None:
@@ -3165,7 +3177,7 @@ class AgentPermissionTests(unittest.TestCase):
             self.assertIn("permission settings are not built for", result.stdout)
         agents = self.repo / "AGENTS.md"
         agents.write_text(agents.read_text(encoding="utf-8").replace("## Vendor\nClaude\n", "## Vendor\nOpenAI\n", 1), encoding="utf-8")
-        self._edit_record("github", "## Status\nPlanned\n", "## Status\nActive\n")
+        self._edit_record("wordpress", "## Status\nPlanned\n", "## Status\nActive\n")
         out = run_check(self.repo).stdout
         self.assertIn("permission settings are not built for OpenAI yet", out)
         self.assertNotIn("allow lacks", out)
