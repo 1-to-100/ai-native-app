@@ -4,7 +4,7 @@ format: system/application-backlog
 format_version: 5
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-18
+updated: 2026-12-23
 updated_by: springer@1to100.com
 ---
 
@@ -3678,3 +3678,155 @@ None
 
 ## Resolution
 Done 2026-12-18. `.agents/skills/AGENTS.md` defines skill groups: one stage group per lifecycle file in `process/` and one role group per `Active` role, stage before role (a slug that names both is the stage group), declared in an optional `group` front-matter key, no group meaning shared, and a new grouped skill named `<group>-<verb>-<object>`; the 25 existing names are frozen and keep their names. The overlap and conformance review in `add-to-backlog`, `improve-process`, `setup-application`, and `upgrade-app` checks the group and prefix. 14 skills carry `group` (management: review-application-health; system-administrator: 11; customer-success-manager: review-open-issues, setup-client); 11 stay shared. `.agents/skills/README.md` and `list-my-skills` show skills by stage group, role group, then shared. `scripts/check.py` checks groups (ERROR for a new skill, WARN for an existing one) and reads the verb after a prefix, with tests in scripts/tests/test_check.py; `scripts/README.md` and `docs/build-any-ai-application.md` follow. The fresh-context review moved the folder-name rule back into the naming bullet.
+
+# APP-0049
+## Title
+Processes are made of typed tasks: Type, Owner Role, and a GitHub issue only where a person may act
+## Kind
+Feature
+## Owner
+springer@1to100.com
+## Status
+Proposed
+## Opened
+2026-12-15
+## Request
+### Statement
+Make a process a flat, ordered list of **tasks**, replacing stages.
+- Each task declares a **Type**: who or what does the work, and whether a person is involved.
+- Each task declares an **Owner Role**.
+- Each task names its implementing skill or code.
+- A run opens a GitHub issue only when it could need a person.
+- Drop the retired and deprecated stage fields, and convert every process in the same change.
+### Problem and Trigger
+`formats/system/process.md` models a process as stages with six fields: Entry Criteria, Owner, Description, Graduation Criteria, Branching and Terminal Paths, and Stage Skill.
+- **Who does the work is unclear.** A stage's Owner is either a role or an `Automation: On-Demand`, `Automation: Recurring (<schedule>)`, or `Automation: On Trigger (<trigger>)` line. Nothing tells apart a person working by hand; a person running a skill with the agent; an agent working alone on request, on a schedule, or on a trigger; a fresh-context agent reviewing another agent's work; and deterministic code. Most real stages are a person running a skill interactively, and the model has no name for that case.
+- **Ownership gaps.** Automation stages have no owning role, so no one is named to trigger them or to receive their failures.
+- **Duplicated stage starts.** Entry Criteria mostly restate the previous stage's Graduation Criteria. The real conditions (skips, mid-process entry from a trigger) are scattered across fields.
+- **Overloaded skill field.** `Stage Skill` mixes skill slugs with the markers `Manual (Gap)` and `External (<System>)`. The deprecated `#### Implementing Skills` still has rules and checks attached.
+- **Schedules sit in process prose.** A schedule or trigger is written in the stage's owner line, not next to the skill that runs it, so `setup-my-account` and the scheduler have no structured place to read it from.
+- **Unattended runs can never finish.** Every Recurring or On Trigger run may only propose, and waits for review and a 3-Accepted-runs eligibility gate, even when the person who defined the task fully trusts the agent to execute it.
+- **Record-only issues.** `scripts/sync-github.py` mirrors every in-flight run as a GitHub issue, even when no person needs to act on it.
+### Desired Outcome
+**Two levels only.** A process is an ordered list of tasks, `## Tasks` / `### Task N: <Name>`. There is no stage level. A process that grows too large is split into several processes.
+
+**Task fields.** Each task has these fields, in order:
+1. `#### Type`, one of:
+   - `Manual`: a person does the whole task by hand from the Description's instructions. It names no skill.
+   - `Agent Interactive`: a person runs the task's skill with the agent and takes the decisions it puts to them. This is the most common case. A skill is required.
+   - `Agent On Demand`: the agent completes the task with no person once a person or an earlier task triggers it. A skill is required.
+   - `Agent Scheduled`: the agent completes the task with no person, on its skill's front-matter `schedule`. The skill and mode are required.
+   - `Agent Triggered`: the agent completes the task with no person when the event named in its skill's front matter occurs. The skill and mode are required.
+   - `Agent Review`: a fresh-context agent reviews an earlier agent task's work, which its Description names. A skill is required.
+   - `Code`: deterministic code does the work. `#### Code` is required and `#### Skill` is `None`.
+2. `#### Owner Role`: required on every Type, a bullet list of `Active` role slugs. The first role owns the task and later roles are backups. On an agent or code task, the owner is who triggers it, or whose scheduled task runs it, and who receives it when it fails.
+3. `#### Description`: on a `Manual` task, the instructions a person follows, including any external system the work is done in.
+4. `#### Graduation Criteria`
+5. `#### Branching and Terminal Paths`: every branch, including any skip to a later task.
+6. `#### Skill`: one backticked slug, optionally followed by a backticked mode, or `None`.
+7. `#### Code`: only on a `Code` task, naming `scripts/<file>.py <subcommand>` or `.github/workflows/<file>.yml`.
+
+**Unattended means fully trusted.** An `Agent On Demand`, `Agent Scheduled`, or `Agent Triggered` task finishes and commits its result with no person. Its skill never asks a question and never skips a client for lack of input. Whether a task may run unattended is decided when the task and its skill are defined: a task whose skill could need a person's input or review is typed `Agent Interactive`. A scheduled or triggered run that only proposes, for a person to apply, is named in the Description of the `Agent Interactive` task that applies it; it is not a task of its own.
+
+**How a task starts.** A task starts when the one before it graduates. Task 1 starts as the process's Cadence and Inputs say. A skip, or a trigger that enters mid-process, is named in the earlier task's Branching or in the Cadence. Entry Criteria are gone.
+
+**Schedules and triggers live in the skill.** A skill gains front-matter `schedule` and `trigger` keys per mode, each with its owner role; that is their only home. `setup-my-account` schedules recurring duties from them.
+
+**Proactive runs.**
+- `system/proactive-runs.md` logs every `Agent Scheduled` and `Agent Triggered` run in the same commit as its result.
+- A new Run Outcome, `Completed`, means the run finished and committed its result; `Proposal` holds the commit hash.
+- A failure is logged `Failed` and raises one Open Item for the task's first Owner Role (a client issue through `scripts/client-issues.py`, or a line on an existing issue).
+- The propose-only rule, the Proposed/Accepted/Corrected/Rejected review cycle, `Skipped`, and the 3-Accepted-runs eligibility gate are retired for new runs. `scripts/proactive-runs.py` reports these tasks and their recent runs without judging eligibility.
+
+**Run issues.**
+- `scripts/sync-github.py` mirrors an In Flight row of `clients/<slug>/process-runs.md` as an `In Flight Run` issue only when its process has a `Manual` or `Agent Interactive` task, or a branch that hands it to a person. A process made only of agent and code tasks gets no run issue.
+- The issue title names `Task N: <Name>`, and it is assigned from the current task's Owner Role.
+- No issue is ever opened and closed only as a record.
+- Existing mirrored issues are retitled on the next normal sync.
+
+**Task view.** `check.py --tasks` prints every task with its Type, Owner Role, Skill or Code, and schedule or trigger.
+### In Scope
+**`formats/system/process.md` (version bump):**
+- The task template, and a Task Types vocabulary with columns for Human Attention, Skill, and Code requirement.
+- Rules for Types, Owner Role, unattended tasks, run issues, and the task view.
+- Checks:
+  - the seven fields in order, none empty;
+  - retired fields and stage headings are errors;
+  - the Type is from the vocabulary;
+  - a skill is required on every agent Type and is `None` on `Manual` and `Code`;
+  - a `Code` task's path exists;
+  - an `Agent Scheduled` or `Agent Triggered` task's skill and mode match a `schedule` or `trigger` entry whose owner is the task's first Owner Role (error);
+  - a `schedule` or `trigger` entry whose skill no task names, in its Skill or backticked in its Description, is a warning (entries owned by all users are exempt);
+  - the skill's roles hold the task's roles (warning);
+  - a Management process names exactly one skill across its tasks.
+
+**Skill front matter:** `schedule` and `trigger` keys per mode, each with an owner role, defined in `.agents/skills/AGENTS.md` and checked by `check.py`.
+
+**Every process file:** migrated in the same change, with file versions bumped.
+- Types are classified by these rules:
+  - an old `Automation` owner becomes `Agent On Demand`, `Agent Scheduled`, or `Agent Triggered` by its mode, or `Agent Review` for review steps;
+  - `Manual (Gap)` and `External (…)` become `Manual`, unless a skill walks the person through the work, in which case `Agent Interactive`;
+  - an unattended skill that asks a question or needs review becomes `Agent Interactive`;
+  - everything else becomes `Agent Interactive`.
+- An old Automation stage's Owner Role becomes the process's Supervisor Role.
+- Entry Criteria are dropped. Each real condition moves, without loss, into the previous task's Branching, the task's own Description ("Runs only when …; otherwise …"), or the Cadence or Inputs.
+- Application Health Review migrates as two `Agent Interactive` tasks.
+
+**Wording across the framework:** `process/README.md`, `process/AGENTS.md`, root `AGENTS.md` (version bump), `.agents/skills/AGENTS.md`, `.agents/skills/README.md`, every skill, `formats/README.md`, `docs/build-any-ai-application.md`, and every format, system record, and seed that names a process stage:
+- `Stage N` becomes `Task N`;
+- `Stage Skill` becomes `Task Skill` in prose and `#### Skill` as the field;
+- "stage owner" becomes "task owner";
+- `Manual (Gap)` becomes a `Manual` task.
+
+**Formats with a stage column** (version bumps, active data migrated):
+- `formats/clients/process-runs.md`: `Stage` becomes `Task`, and `Automation` becomes `Agent` in Responsible.
+- `formats/system/question-journal.md`: `Stage` becomes `Task`; closed rows keep their values.
+- `formats/system/proactive-runs.md`: `Stage` becomes `Task`, the `Completed` outcome is added, and the rules above apply.
+- `formats/system/work-layer.md` and `system/work-layer.md`: the In Flight Run issue type and the mirror-only-where-a-person-may-act rule.
+
+**Scripts:**
+- `check.py`: the task parser and checks, `--tasks`, the front-matter schedule and trigger checks, column and version expectations, and messages reworded to tasks.
+- `sync-github.py`: task titles, owner assignment, and the mirror rule.
+- `proactive-runs.py` and `management-checklist.py`: read tasks.
+- Tests and `scripts/README.md`.
+### Out of Scope
+- A sub-issue per task: runs keep one issue.
+- Changing client issue (`client-issues.py`) or Backlog Item issue models.
+- New GitHub project fields.
+- Calibrating capacity from per-task hours.
+- A separate live migration of GitHub issues: the next normal sync retitles them.
+- An account-owner token in Owner Role.
+- Rewriting frozen history: archives, prior plans, transcripts, decision rows, closed journal rows, completed run rows, existing proactive-run rows, Done backlog items, and upgrade plans.
+- Renaming unrelated uses of "stage": the lifecycle stage file grouping (`# Lifecycle Stage:`), and domain vocabularies such as a sales pipeline's deal stage.
+- Changing any client-facing product terms text.
+### Mechanisms and Records Affected
+- **Global context:** root `AGENTS.md`.
+- **Processes:** `process/management.md`, `process/README.md`, and `process/AGENTS.md`.
+- **Formats:** `formats/system/process.md`, `formats/clients/process-runs.md`, `formats/system/question-journal.md`, `formats/system/proactive-runs.md`, `formats/system/work-layer.md`, `formats/system/global-context.md`, `formats/README.md`, and every format whose prose names a process stage.
+- **Skills:** `.agents/skills/AGENTS.md`, `.agents/skills/README.md`, and every SKILL.md naming a stage, in particular `find-next-steps`, `list-my-skills`, `train-me`, `setup-my-account`, `improve-process`, `setup-application`, `upgrade-app`, `review-application-health`, `report-client-status`, and `update-client-engagement`.
+- **Scripts:** `scripts/check.py`, `sync-github.py`, `proactive-runs.py`, `management-checklist.py`, `scripts/tests/`, and `scripts/README.md`.
+- **Data and docs:** every client's and practice client's `process-runs.md`; the headers of `system/question-journal.md`, `system/proactive-runs.md`, and `system/work-layer.md`; practice and training seeds; `docs/build-any-ai-application.md`.
+### Constraints
+- **One change.** The format, every process, every skill, the scripts, and all active data move together. A version bump requires migrating active documents and updating `check.py` in the same change.
+- **No lost conditions.** No condition carried by a dropped Entry Criteria may be lost.
+- **One home for schedules and triggers.** Each lives only in its skill's front matter, never in a process.
+- **Unattended means no input.** An unattended task's skill never asks a question and never skips for lack of input.
+- **One meaning for Manual.** It means purely by hand. A person working through a skill is `Agent Interactive`.
+- **Client isolation and the existing `Never` rules hold.**
+- **Full checks.** `check.py --all` and the full test suite pass at merge.
+### Why Held
+None
+### Open Points
+- **Per-task hours.** Whether a later item should add per-task hours (a handoff comment, or sub-issues) for capacity calibration by role.
+- **Later changes.** Written 2026-12-15 against the repository as it stood before APP-0035 to APP-0048, on another branch, and renumbered from APP-0035 on adding. The plan accounts for those items: Billing Review in process/management.md, the stage group in the skill-groups rule, the process-first wording that names a skill's process stage, users with several roles and the onboarding role, and the onboarding runs that update-contracted-products opens.
+- **Migration order.** Each downstream application migrates on its next template upgrade (`upgrade-app`). Applications whose processes still carry `#### Implementing Skills` convert straight to tasks.
+## Refined Requirement
+None
+## Acceptance Criteria
+None
+## Plan
+None
+## Dependencies
+None
+## Resolution
+None
