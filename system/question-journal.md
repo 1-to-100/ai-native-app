@@ -1,10 +1,10 @@
 ---
 title: Question Journal
 format: system/question-journal
-format_version: 3
+format_version: 4
 created: 2026-10-22
 created_by: springer@1to100.com
-updated: 2026-12-09
+updated: 2026-12-23
 updated_by: springer@1to100.com
 ---
 

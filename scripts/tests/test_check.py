@@ -194,7 +194,7 @@ None
 - Data migration.
 
 ## Onboarding
-- Lead Qualification: Stage 1: Qualify
+- Lead Qualification: Task 1: Qualify
 
 ## Internal Notes
 None
@@ -251,20 +251,23 @@ def backlog_file(*rows: str) -> str:
     return system_header("Application Backlog", "system/application-backlog", fmt_version("system/application-backlog")) + "\n".join(rows)
 
 
-def stage(number: int, name: str, owner: str, skills: str = "`setup-client`") -> str:
-    return (
-        f"### Stage {number}: {name}\n#### Entry Criteria\nThe client folder exists.\n"
-        f"#### Owner\n{owner}\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n"
-        f"#### Branching and Terminal Paths\nDone: the run completes.\n#### Stage Skill\n{skills}\n"
+def task(
+    number: int, name: str, owner: str, kind: str = "Agent Interactive", skills: str = "`setup-client`", code: str | None = None,
+) -> str:
+    text = (
+        f"### Task {number}: {name}\n#### Type\n{kind}\n"
+        f"#### Owner Role\n{owner}\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n"
+        f"#### Branching and Terminal Paths\nDone: the run completes.\n#### Skill\n{skills}\n"
     )
+    return text + (f"#### Code\n{code}\n" if code is not None else "")
 
 
-def process(name: str, stages: str, supervisor: str = "operator") -> str:
+def process(name: str, tasks: str, supervisor: str = "operator") -> str:
     return (
         f"# {name}\n## Purpose\nQualify work.\n## Scope\nFrom lead to order.\n## Target Scope\nClient\n## Supervisor Role\n{supervisor}\n"
         "## Cadence\nOn demand.\n## Default Cadence\nOn Demand\n## System of Record\n### Mode\nRepository Markdown\n### Location\n"
-        "`clients/<slug>/process-runs.md`\n## Inputs\n- client.md\n## Stages\n"
-        f"{stages}## Outputs\n- contracted-products.md\n## Rules\n- None invented.\n## Related\n- `clients/process-runs`\n"
+        "`clients/<slug>/process-runs.md`\n## Inputs\n- client.md\n## Tasks\n"
+        f"{tasks}## Outputs\n- contracted-products.md\n## Rules\n- None invented.\n## Related\n- `clients/process-runs`\n"
     )
 
 
@@ -272,18 +275,18 @@ LIFECYCLE = (
     "# Lifecycle Stage: sales (version 1)\n\n"
     + process(
         "Lead Qualification",
-        stage(1, "Qualify", "- operator") + stage(2, "Confirm", "Automation: On-Demand"),
+        task(1, "Qualify", "- operator") + task(2, "Confirm", "- operator", "Agent On Demand"),
     )
     + "\n"
-    + process("Order Preparation", stage(1, "Draft", "- operator\n- reviewer"))
+    + process("Order Preparation", task(1, "Draft", "- operator\n- reviewer"))
 )
 
 PROCESS_RUNS = """# In Flight
-| # | Opened | Process | Stage | Responsible | Updated | Status Notes |
+| # | Opened | Process | Task | Responsible | Updated | Status Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2 | 2026-10-22 | Lead Qualification | Stage 1: Qualify | operator | 2026-10-22 | Started. |
-| 3 | 2026-10-22 | Lead Qualification | Stage 2: Confirm | Automation | 2026-10-22 | Queued. |
-| 4 | 2026-10-22 | Order Preparation | Stage 1: Draft | operator@example.com | 2026-10-22 | Drafting. |
+| 2 | 2026-10-22 | Lead Qualification | Task 1: Qualify | operator | 2026-10-22 | Started. |
+| 3 | 2026-10-22 | Lead Qualification | Task 2: Confirm | Agent | 2026-10-22 | Queued. |
+| 4 | 2026-10-22 | Order Preparation | Task 1: Draft | operator@example.com | 2026-10-22 | Drafting. |
 
 # Completed
 | # | Opened | Completed | Process | Outcome | Status Notes |
@@ -464,7 +467,7 @@ None
         if owner_skill.is_file():
             text = owner_skill.read_text(encoding="utf-8")
             owner_skill.write_text(re.sub(r"\nroles: ([^\n]*)\n", r"\nroles: \1, operator, reviewer\n", text, count=1), encoding="utf-8")
-    # The fixture's process/sales.md names the shared setup-client as its only Stage Skill, so under the Skill
+    # The fixture's process/sales.md names the shared setup-client as its only Task Skill, so under the Skill
     # groups rule the fixture's copy takes the stage group `sales`.
     skill = repo / ".agents" / "skills" / "setup-client" / "SKILL.md"
     if skill.is_file():
@@ -707,8 +710,8 @@ class CheckTests(unittest.TestCase):
         runs = self.repo / "clients" / "practice-new-client" / "process-runs.md"
         runs.write_text(runs.read_text(encoding="utf-8").replace(
             "# In Flight\nNone",
-            "# In Flight\n| # | Opened | Process | Stage | Responsible | Updated | Status Notes |\n| --- | --- | --- | --- | --- | --- | --- |\n"
-            "| 1 | 2026-12-09 | Lead Qualification | Stage 1: Qualify | operator | 2026-12-09 | Practice. |", 1), encoding="utf-8")
+            "# In Flight\n| # | Opened | Process | Task | Responsible | Updated | Status Notes |\n| --- | --- | --- | --- | --- | --- | --- |\n"
+            "| 1 | 2026-12-09 | Lead Qualification | Task 1: Qualify | operator | 2026-12-09 | Practice. |", 1), encoding="utf-8")
         self.assertIn("0 error(s)", run_check(self.repo, "practice-new-client").stdout)
         log, _ = self._fake_gh()
         result = self._sync()
@@ -919,18 +922,88 @@ class CheckTests(unittest.TestCase):
     def test_skill_without_owning_role_warns(self) -> None:
         populate(self.repo)
         out = self._set_skill_roles("roles: sales")
-        self.assertIn("none of the stage owners", out)
+        self.assertIn("Lead Qualification -> 'Task 1: Qualify' names it, but its Owner Role 'operator' is not in its roles", out)
 
-    def test_deprecated_implementing_skills_warns(self) -> None:
+    def test_every_task_owner_role_is_checked_against_skill_roles(self) -> None:
         populate(self.repo)
-        out = self._edit("process/sales.md", "#### Stage Skill\n`setup-client`", "#### Implementing Skills\n`setup-client`")
-        self.assertIn("'#### Implementing Skills' is deprecated", out)
+        out = self._set_skill_roles("roles: sales, operator")
+        self.assertIn("Order Preparation -> 'Task 1: Draft' names it, but its Owner Role 'reviewer' is not in its roles", out)
+        self.assertNotIn("Owner Role 'operator' is not in its roles", out)
+
+    def test_retired_stage_fields_fail(self) -> None:
+        populate(self.repo)
+        retired = [
+            ("#### Skill\n`setup-client`", "#### Implementing Skills\n`setup-client`", "'#### Implementing Skills' is retired"),
+            ("#### Skill\n`setup-client`", "#### Stage Skill\n`setup-client`", "'#### Stage Skill' is retired"),
+            ("#### Type\nAgent Interactive\n", "#### Entry Criteria\nThe folder exists.\n#### Type\nAgent Interactive\n", "'#### Entry Criteria' is retired"),
+            ("#### Owner Role\n- operator\n", "#### Owner\n- operator\n", "'#### Owner' is retired"),
+            ("#### Owner Role\n- operator\n", "#### Owner Role\nAutomation: On-Demand\n", "an 'Automation:' owner is retired"),
+            ("#### Skill\n`setup-client`", "#### Skill\nManual (Gap)", "'Manual (Gap)' and 'External (...)' are retired"),
+            ("### Task 1: Qualify", "### Stage 1: Qualify", "'### Stage N:' is retired"),
+            ("## Tasks\n", "## Stages\n", "## Stages: retired; convert the process to '## Tasks'"),
+        ]
+        original = (self.repo / "process" / "sales.md").read_text(encoding="utf-8")
+        for old, new, message in retired:
+            with self.subTest(message=message):
+                (self.repo / "process" / "sales.md").write_text(original, encoding="utf-8")
+                out = self._edit("process/sales.md", old, new)
+                self.assertIn(message, out)
+                self.assertIn("ERROR", out)
+
+    def test_task_skill_must_name_one_skill(self) -> None:
+        populate(self.repo)
+        out = self._edit("process/sales.md", "#### Skill\n`setup-client`", "#### Skill\n`setup-client` `train-me` `extra`")
+        self.assertIn("names exactly one skill in backticks", out)
+
+    def _set_task(self, old_type: str, new_type: str, skill: str, code: str | None = None) -> str:
+        """Retype the fixture's Lead Qualification -> Task 2: Confirm and set its #### Skill (and #### Code)."""
+        populate(self.repo)
+        old = task(2, "Confirm", "- operator", old_type)
+        self.assertIn(old, LIFECYCLE)
+        path = self.repo / "process" / "sales.md"
+        path.write_text(path.read_text(encoding="utf-8").replace(old, task(2, "Confirm", "- operator", new_type, skill, code), 1), encoding="utf-8")
+        runs = self.repo / "clients" / "acme" / "process-runs.md"
+        if new_type in ("Manual", "Agent Interactive"):
+            runs.write_text(runs.read_text(encoding="utf-8").replace("| Task 2: Confirm | Agent |", "| Task 2: Confirm | operator |"), encoding="utf-8")
+        return run_check(self.repo).stdout
+
+    def test_each_task_type_skill_and_code_rule(self) -> None:
+        cases = [
+            ("Manual", "`setup-client`", None, "a Manual task names no skill; write None"),
+            ("Code", "`setup-client`", "`scripts/check.py`", "a Code task names no skill; write None"),
+            ("Agent Interactive", "None", None, "an Agent Interactive task names exactly one skill"),
+            ("Agent On Demand", "None", None, "an Agent On Demand task names exactly one skill"),
+            ("Agent Review", "None", None, "an Agent Review task names exactly one skill"),
+            ("Agent Scheduled", "`setup-client`", None, "an Agent Scheduled task names its skill's mode"),
+            ("Agent Triggered", "`setup-client`", None, "an Agent Triggered task names its skill's mode"),
+            ("Code", "None", None, "#### sections must be"),
+            ("Agent On Demand", "`setup-client`", "`scripts/check.py`", "only a Code task has '#### Code'"),
+            ("Whenever", "`setup-client`", None, "'Whenever' is not a task type"),
+        ]
+        for kind, skill, code, message in cases:
+            with self.subTest(kind=kind, message=message):
+                out = self._set_task("Agent On Demand", kind, skill, code)
+                self.assertIn(message, out)
+                self.assertIn("ERROR", out)
+        for kind, skill, code in (
+            ("Manual", "None", None), ("Agent Review", "`setup-client`", None), ("Agent Interactive", "`setup-client`", None),
+            ("Code", "None", "`scripts/check.py --tasks`"), ("Code", "None", "`.github/workflows/sync-github.yml`"),
+        ):
+            with self.subTest(kind=kind, valid=True):
+                out = self._set_task("Agent On Demand", kind, skill, code)
+                self.assertNotIn("ERROR", out)
+
+    def test_code_task_path_must_exist(self) -> None:
+        out = self._set_task("Agent On Demand", "Code", "None", "`scripts/missing.py run`")
+        self.assertIn("'scripts/missing.py' does not exist", out)
+        out = self._set_task("Agent On Demand", "Code", "None", "`run the thing`")
+        self.assertIn("#### Code: must be `scripts/<file>.py <subcommand>`", out)
+
+    def test_task_mode_the_skill_never_names_warns(self) -> None:
+        out = self._set_task("Agent On Demand", "Agent Interactive", "`setup-client` `zz-unnamed-mode`")
+        self.assertIn("WARN", out)
+        self.assertIn("mode 'zz-unnamed-mode' does not appear in backticks in setup-client/SKILL.md", out)
         self.assertNotIn("ERROR", out)
-
-    def test_stage_skill_must_name_one_skill(self) -> None:
-        populate(self.repo)
-        out = self._edit("process/sales.md", "#### Stage Skill\n`setup-client`", "#### Stage Skill\n`setup-client` `train-me`")
-        self.assertIn("name exactly one skill", out)
 
     def _make_process_skill(self, body: str) -> None:
         name = "run-lead-qualification"
@@ -1086,15 +1159,15 @@ class CheckTests(unittest.TestCase):
     def test_new_stage_group_skill_named_outside_its_stage_file_fails(self) -> None:
         populate(self.repo)
         self._add_skill_named("management-review-notes", group="management", roles="operator")
-        out = self._edit("process/sales.md", "#### Stage Skill\n`setup-client`", "#### Stage Skill\n`management-review-notes`")
+        out = self._edit("process/sales.md", "#### Skill\n`setup-client`", "#### Skill\n`management-review-notes`")
         self.assertIn(
-            "ERROR .agents/skills/management-review-notes/SKILL.md: in stage group 'management' but named as a Stage Skill or Process Skill by process/sales.md",
+            "ERROR .agents/skills/management-review-notes/SKILL.md: in stage group 'management' but named as a Task Skill or Process Skill by process/sales.md",
             out,
         )
 
     def test_existing_stage_group_skill_named_outside_its_stage_file_warns(self) -> None:
         populate(self.repo)
-        out = self._edit("process/sales.md", "#### Stage Skill\n`setup-client`", "#### Stage Skill\n`review-application-health`")
+        out = self._edit("process/sales.md", "#### Skill\n`setup-client`", "#### Skill\n`review-application-health`")
         self.assertIn("WARN  .agents/skills/review-application-health/SKILL.md: in stage group 'management' but named", out)
         self.assertNotIn("ERROR", out)
 
@@ -1102,7 +1175,13 @@ class CheckTests(unittest.TestCase):
         populate(self.repo)
         self._make_process_skill("## Modes\n`open`, `resume`, and `status`.\n## Progress Record\nIn process-runs.md.\n")
         out = self._set_skill_group("group: management", name="run-lead-qualification")
-        self.assertIn("in stage group 'management' but named as a Stage Skill or Process Skill by process/sales.md", out)
+        self.assertIn("in stage group 'management' but named as a Task Skill or Process Skill by process/sales.md", out)
+
+    def test_stage_group_ignores_a_skill_backticked_in_a_description(self) -> None:
+        populate(self.repo)
+        self._add_skill_named("management-review-notes", group="management", roles="operator")
+        out = self._edit("process/sales.md", "#### Description\nDo the work.", "#### Description\nDo the work, as `management-review-notes` explains.")
+        self.assertNotIn("management-review-notes/SKILL.md: in stage group", out)
 
     def test_new_role_group_skill_without_its_role_fails(self) -> None:
         populate(self.repo)
@@ -1157,7 +1236,7 @@ class CheckTests(unittest.TestCase):
 
     def test_ungrouped_skill_fitting_stage_and_role_takes_the_stage_group(self) -> None:
         populate(self.repo)
-        # setup-client is the Stage Skill of process/sales.md; give it one role so it also fits a role group.
+        # setup-client is the Task Skill of process/sales.md; give it one role so it also fits a role group.
         self._set_skill_roles("roles: customer-success-manager")
         out = self._set_skill_group(None)
         self.assertIn("WARN  .agents/skills/setup-client/SKILL.md: ungrouped, but fits the stage group 'sales'", out)
@@ -1225,8 +1304,25 @@ class CheckTests(unittest.TestCase):
         self.assertIn("record 'system/missing.md' does not exist", out)
 
     def test_management_process_needs_exactly_one_skill(self) -> None:
-        out = self._edit_management("#### Stage Skill\n`review-application-health`\n\n## Outputs", "#### Stage Skill\n`train-me`\n\n## Outputs")
+        out = self._edit_management("#### Skill\n`review-application-health`\n\n## Outputs", "#### Skill\n`train-me`\n\n## Outputs")
         self.assertIn("completed by exactly one skill", out)
+
+    def test_management_reminders_are_skill_front_matter_entries(self) -> None:
+        populate(self.repo)
+        out = run_check(self.repo).stdout
+        self.assertNotIn("ERROR", out)
+        for name, owner in (("review-application-health", "system-administrator"), ("management-review-billing", "customer-success-manager")):
+            front = self._skill_path(name).read_text(encoding="utf-8").split("\n---\n", 1)[0]
+            self.assertIn(f"schedule:\n  - mode: ", front)
+            self.assertIn(f"    cadence: Monthly\n    action: Remind\n    owner: {owner}", front)
+        self.assertNotIn("Automation", (self.repo / "process" / "management.md").read_text(encoding="utf-8"))
+
+    def test_management_remind_cadence_must_match_default_cadence(self) -> None:
+        populate(self.repo)
+        path = self._skill_path("review-application-health")
+        path.write_text(path.read_text(encoding="utf-8").replace("    cadence: Monthly\n", "    cadence: Weekly\n", 1), encoding="utf-8")
+        out = run_check(self.repo).stdout
+        self.assertIn("reminds about a Management process whose Default Cadence is Monthly, not 'Weekly'", out)
 
     def _log_completion(self, row: str) -> str:
         populate(self.repo)
@@ -1313,6 +1409,72 @@ class CheckTests(unittest.TestCase):
         self.assertIn("[APP-0001] Example", calls)
         self.assertNotIn("delete", calls)
         self.assertIn("created  run:acme:2", result.stdout)
+
+    def test_run_issue_is_titled_and_labelled_by_its_task(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        log, _ = self._fake_gh()
+        result = self._sync()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = log.read_text(encoding="utf-8")
+        # The fake gh logs each call's arguments joined by spaces, so a multi-line body spans log lines.
+        create = {chunk.split(" --body")[0]: chunk for chunk in calls.split("issue create --repo acme-org/work --title ")[1:]}
+        qualify = create["[acme #2] Lead Qualification: Task 1: Qualify"]
+        self.assertIn("Task: Task 1: Qualify", qualify)
+        self.assertIn("--label role:operator", qualify)
+        # An Agent On Demand task is labelled with its first Owner Role too; role:automation is retired.
+        confirm = create["[acme #3] Lead Qualification: Task 2: Confirm"]
+        self.assertIn("--label role:operator", confirm)
+        self.assertNotIn("role:automation", calls)
+        self.assertNotIn("Stage:", calls)
+        # A Completed row never creates an issue.
+        self.assertFalse(any(title.startswith("[acme #5]") for title in create))
+
+    def test_agent_only_process_gets_no_run_issue(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        path = self.repo / "process" / "sales.md"
+        old = task(1, "Draft", "- operator\n- reviewer")
+        path.write_text(path.read_text(encoding="utf-8").replace(old, task(1, "Draft", "- operator\n- reviewer", "Agent On Demand"), 1), encoding="utf-8")
+        log, _ = self._fake_gh()
+        result = self._sync()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = log.read_text(encoding="utf-8")
+        self.assertNotIn("[acme #4]", calls)
+        self.assertIn("[acme #2] Lead Qualification: Task 1: Qualify", calls)
+
+    def test_unmirrored_open_run_issue_is_closed_with_a_comment(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        path = self.repo / "process" / "sales.md"
+        old = task(1, "Draft", "- operator\n- reviewer")
+        path.write_text(path.read_text(encoding="utf-8").replace(old, task(1, "Draft", "- operator\n- reviewer", "Code", "None", "`scripts/check.py`"), 1), encoding="utf-8")
+        existing = {"number": 31, "title": "[acme #4] Order Preparation: Stage 1: Draft", "state": "OPEN",
+                    "body": "<!-- ainative-key: run:acme:4 -->\nold", "labels": [{"name": "ai-native"}, {"name": "type:in-flight-run"}]}
+        log, _ = self._fake_gh([existing])
+        result = self._sync()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = log.read_text(encoding="utf-8")
+        self.assertIn("issue comment 31 --repo acme-org/work --body Its process needs no person, so its run is no longer mirrored. Closed by sync-github.py; never deleted.", calls)
+        self.assertIn("issue close 31 --repo acme-org/work", calls)
+        self.assertNotIn("issue delete", calls)
+        self.assertIn("closed   run:acme:4 (process no longer mirrored)", result.stdout)
+
+    def test_stale_role_label_is_removed_and_title_follows_the_task(self) -> None:
+        populate(self.repo)
+        self._enable_work_layer()
+        existing = {"number": 32, "title": "[acme #2] Lead Qualification: Stage 1: Qualify", "state": "OPEN",
+                    "body": "<!-- ainative-key: run:acme:2 -->\nStage: Stage 1: Qualify",
+                    "labels": [{"name": "ai-native"}, {"name": "type:in-flight-run"}, {"name": "role:automation"}, {"name": "role:reviewer"}]}
+        log, _ = self._fake_gh([existing])
+        result = self._sync()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = log.read_text(encoding="utf-8")
+        edit = calls[calls.index("issue edit 32"):]
+        self.assertIn("--title [acme #2] Lead Qualification: Task 1: Qualify", edit)
+        self.assertIn("--add-label role:operator", edit)
+        self.assertIn("--remove-label role:automation", edit)
+        self.assertIn("--remove-label role:reviewer", edit)
 
     def test_dry_run_changes_nothing(self) -> None:
         populate(self.repo)
@@ -1435,49 +1597,199 @@ class CheckTests(unittest.TestCase):
             self.assertNotIn("[acme #9]", calls)
             self.assertNotIn("open:acme", result.stdout)
 
-    def _bind_stage(self, owner: str) -> None:
+    def _add_entries(self, block: str, name: str = "setup-client") -> None:
+        """Append schedule or trigger lines to a skill's front matter."""
+        path = self._skill_path(name)
+        text = path.read_text(encoding="utf-8")
+        end = text.index("\n---\n", 4)
+        path.write_text(text[:end] + "\n" + block.rstrip("\n") + text[end:], encoding="utf-8")
+
+    @staticmethod
+    def _entry(kind: str = "schedule", mode: str = "weekly", detail: str = "Weekly", action: str = "Run", owner: str = "operator") -> str:
+        key = "cadence" if kind == "schedule" else "event"
+        return f"{kind}:\n  - mode: {mode}\n    {key}: {detail}\n    action: {action}\n    owner: {owner}\n"
+
+    def _schedule_task(self, kind: str = "Agent Scheduled", entry: str | None = None) -> str:
+        """Make Lead Qualification -> Task 2: Confirm an unattended task of setup-client in mode `weekly`, with its entry."""
         populate(self.repo)
         path = self.repo / "process" / "sales.md"
-        text = path.read_text(encoding="utf-8")
-        path.write_text(text.replace("#### Owner\nAutomation: On-Demand", f"#### Owner\n{owner}", 1), encoding="utf-8")
+        old = task(2, "Confirm", "- operator", "Agent On Demand")
+        path.write_text(path.read_text(encoding="utf-8").replace(old, task(2, "Confirm", "- operator", kind, "`setup-client` `weekly`"), 1), encoding="utf-8")
+        if entry is None:
+            entry = self._entry("schedule" if kind == "Agent Scheduled" else "trigger", detail="Weekly" if kind == "Agent Scheduled" else "A transcript is saved for a client call")
+        if entry:
+            self._add_entries(entry)
+        return run_check(self.repo).stdout
 
     def _log_runs(self, rows: str) -> str:
         path = self.repo / "system" / "proactive-runs.md"
         text = path.read_text(encoding="utf-8")
-        header = "# Runs\n| # | Date | Process | Stage | Skill | Trigger | Outcome | Proposal |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        header = "# Runs\n| # | Date | Process | Task | Skill | Trigger | Outcome | Proposal |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n"
         path.write_text(text.replace("# Runs\nNone\n", header + rows), encoding="utf-8")
         return run_check(self.repo).stdout
 
-    RUN = "| {n} | {day} | Lead Qualification | Stage 2: Confirm | setup-client | weekly schedule | {outcome} | {proposal} |\n"
+    RUN = "| {n} | {day} | Lead Qualification | Task 2: Confirm | setup-client | weekly schedule | {outcome} | {proposal} |\n"
 
-    def test_on_trigger_owner_is_accepted(self) -> None:
-        self._bind_stage("Automation: On Trigger (new transcript in a client folder)")
-        self.assertNotIn("ERROR", run_check(self.repo).stdout)
+    def test_triggered_task_with_its_run_entry_passes(self) -> None:
+        self.assertIn("0 error(s)", self._schedule_task("Agent Triggered"))
 
-    def test_valid_run_row_passes(self) -> None:
-        self._bind_stage("Automation: Recurring (weekly)")
-        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Proposed", proposal="proactive/setup-client-2026-12-01"))
-        self.assertNotIn("ERROR", out)
+    def test_scheduled_task_without_its_entry_fails(self) -> None:
+        out = self._schedule_task(entry="")
+        self.assertIn(
+            "Task 2: Confirm: an Agent Scheduled task needs a schedule entry in the front matter of 'setup-client' "
+            "with mode 'weekly', action Run, and owner 'operator'",
+            out,
+        )
 
-    def test_run_for_an_on_demand_stage_fails(self) -> None:
+    def test_triggered_task_with_only_a_schedule_entry_fails(self) -> None:
+        out = self._schedule_task("Agent Triggered", self._entry("schedule"))
+        self.assertIn("an Agent Triggered task needs a trigger entry", out)
+        self.assertIn("has action Run but no Agent Scheduled task names this skill", out)
+
+    def test_run_entry_owner_must_be_the_first_owner_role(self) -> None:
+        out = self._schedule_task(entry=self._entry(owner="reviewer"))
+        self.assertIn("an Agent Scheduled task needs a schedule entry", out)
+        self.assertIn("no Agent Scheduled task names this skill in mode 'weekly' with first Owner Role 'reviewer'", out)
+
+    def test_orphan_run_entry_fails(self) -> None:
         populate(self.repo)
-        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Proposed", proposal="branch-1"))
-        self.assertIn("is not a Recurring or On Trigger Automation stage", out)
+        self._add_entries(self._entry())
+        out = run_check(self.repo).stdout
+        self.assertIn("ERROR .agents/skills/setup-client/SKILL.md: schedule entry (mode 'weekly') has action Run but no Agent Scheduled task", out)
 
-    def test_run_row_needs_a_proposal_unless_failed(self) -> None:
-        self._bind_stage("Automation: Recurring (weekly)")
-        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Proposed", proposal="None"))
-        self.assertIn("Proposal cannot be None for a Proposed run", out)
+    def test_run_entry_needs_a_real_mode(self) -> None:
+        populate(self.repo)
+        self._add_entries(self._entry(mode="None"))
+        self.assertIn("a Run entry names a real mode of the skill", run_check(self.repo).stdout)
 
-    def test_failed_run_may_have_no_proposal(self) -> None:
-        self._bind_stage("Automation: Recurring (weekly)")
-        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Failed", proposal="None"))
+    def test_orphan_remind_entry_warns_unless_all_users(self) -> None:
+        populate(self.repo)
+        self._add_entries(self._entry(mode="None", action="Remind", owner="operator"), name="train-me")
+        out = run_check(self.repo).stdout
+        self.assertIn("WARN  .agents/skills/train-me/SKILL.md: schedule entry (mode 'None') has action Remind but no task names this skill", out)
         self.assertNotIn("ERROR", out)
+        path = self._skill_path("train-me")
+        path.write_text(path.read_text(encoding="utf-8").replace("    owner: operator\n", "    owner: All users\n"), encoding="utf-8")
+        out = run_check(self.repo).stdout
+        self.assertNotIn("train-me/SKILL.md: schedule entry", out)
+
+    def test_propose_entry_named_in_a_description_does_not_warn(self) -> None:
+        populate(self.repo)
+        self._add_entries(self._entry(kind="trigger", mode="None", detail="A file lands in a client folder", action="Propose"), name="train-me")
+        self.assertIn("has action Propose but no task names this skill", run_check(self.repo).stdout)
+        out = self._edit("process/sales.md", "#### Description\nDo the work.", "#### Description\nApply the branch `train-me` proposed.")
+        self.assertNotIn("has action Propose but no task names this skill", out)
+
+    def test_all_users_only_on_remind(self) -> None:
+        out = self._schedule_task(entry=self._entry(owner="All users"))
+        self.assertIn("owner 'All users' is allowed only with action Remind", out)
+
+    def test_malformed_entries_fail(self) -> None:
+        cases = [
+            ("schedule:\n  - mode: weekly\n    action: Run\n    cadence: Weekly\n    owner: operator\n", "keys must be mode, cadence, action, owner"),
+            (self._entry(detail="Fortnightly"), "cadence 'Fortnightly' is not one of"),
+            (self._entry(action="Maybe"), "action 'Maybe' is not one of"),
+            (self._entry(owner="nobody"), "owner 'nobody' is not an Active role slug"),
+            (self._entry(kind="trigger", detail="New file: in a folder"), "event must be plain text"),
+            (self._entry(kind="trigger", detail="'Quoted event'"), "event must be plain text"),
+            (self._entry(kind="trigger", detail="Mail from pat@example.com"), "event must be plain text"),
+            ("schedule: Weekly\n", "front matter schedule must be empty"),
+            ("schedule:\n  mode: weekly\n", "malformed schedule entry line"),
+            ("notes:\n  - something\n", "is outside a schedule or trigger list"),
+        ]
+        populate(self.repo)
+        original = self._skill_path("train-me").read_text(encoding="utf-8")
+        for block, message in cases:
+            with self.subTest(message=message):
+                self._skill_path("train-me").write_text(original, encoding="utf-8")
+                self._add_entries(block, name="train-me")
+                out = run_check(self.repo).stdout
+                self.assertIn(message, out)
+                self.assertIn("ERROR .agents/skills/train-me/SKILL.md", out)
+
+    def test_nested_front_matter_keeps_top_level_keys_and_skill_loading(self) -> None:
+        out = self._schedule_task()
+        self.assertNotIn("front matter roles", out)
+        self.assertNotIn("front matter name", out)
+        import importlib.util
+        import sys as _sys
+        _sys.path.insert(0, str(ROOT / "scripts"))
+        spec = importlib.util.spec_from_file_location("setup_scripts", ROOT / "scripts" / "setup-scripts.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.ROOT = self.repo
+        module.SKILLS_SRC = self.repo / ".agents" / "skills"
+        names, problems = module.discover_skills()
+        self.assertIn("setup-client", names)
+        self.assertEqual(problems, [])
+
+    def test_valid_run_rows_pass(self) -> None:
+        self._schedule_task()
+        out = self._log_runs(
+            self.RUN.format(n=1, day="2026-12-01", outcome="Completed", proposal="010145b")
+            + self.RUN.format(n=2, day="2026-12-02", outcome="Failed", proposal="None")
+        )
+        self.assertNotIn("ERROR", out)
+
+    def test_run_for_an_on_demand_task_fails(self) -> None:
+        populate(self.repo)
+        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Completed", proposal="010145b"))
+        self.assertIn("is not an Agent Scheduled or Agent Triggered task", out)
+
+    def test_completed_run_needs_a_commit_hash(self) -> None:
+        self._schedule_task()
+        for proposal in ("None", "proactive/setup-client", "abc"):
+            with self.subTest(proposal=proposal):
+                path = self.repo / "system" / "proactive-runs.md"
+                path.write_text(path.read_text(encoding="utf-8").split("# Runs")[0] + "# Runs\nNone\n", encoding="utf-8")
+                out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Completed", proposal=proposal))
+                self.assertIn("a Completed run's Proposal is the hash of the commit it started from", out)
+
+    def test_failed_run_has_no_proposal(self) -> None:
+        self._schedule_task()
+        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Failed", proposal="010145b"))
+        self.assertIn("a Failed run's Proposal is None", out)
+
+    def test_retired_outcome_only_on_historic_stage_rows(self) -> None:
+        self._schedule_task()
+        out = self._log_runs(self.RUN.format(n=1, day="2026-12-01", outcome="Proposed", proposal="branch-1"))
+        self.assertIn("Outcome 'Proposed' is not Completed or Failed (retired", out)
+        path = self.repo / "system" / "proactive-runs.md"
+        path.write_text(path.read_text(encoding="utf-8").split("# Runs")[0] + "# Runs\nNone\n", encoding="utf-8")
+        historic = "| 1 | 2026-11-01 | Lead Qualification | Stage 2: Confirm | setup-client | weekly schedule | Accepted | branch-1 |\n"
+        out = self._log_runs(historic)
+        self.assertNotIn("ERROR", out)
+
+    def test_historic_stage_row_still_rejects_an_email(self) -> None:
+        self._schedule_task()
+        row = "| 1 | 2026-11-01 | Lead Qualification | Stage 2: Confirm | setup-client | asked by pat@example.com | Proposed | branch-1 |\n"
+        self.assertIn("must not hold a credential or an email address", self._log_runs(row))
 
     def test_run_row_rejects_an_email_in_the_trigger(self) -> None:
-        self._bind_stage("Automation: Recurring (weekly)")
-        row = "| 1 | 2026-12-01 | Lead Qualification | Stage 2: Confirm | setup-client | asked by pat@example.com | Proposed | branch-1 |\n"
+        self._schedule_task()
+        row = "| 1 | 2026-12-01 | Lead Qualification | Task 2: Confirm | setup-client | asked by pat@example.com | Completed | 010145b |\n"
         self.assertIn("must not hold a credential or an email address", self._log_runs(row))
+
+    def test_tasks_view_prints_every_task(self) -> None:
+        self._schedule_task()
+        result = run_check(self.repo, "--tasks")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        lines = result.stdout.splitlines()
+        self.assertIn("process/sales.md | Lead Qualification | Task 1: Qualify | Agent Interactive | operator | setup-client | —", lines)
+        self.assertIn("process/sales.md | Lead Qualification | Task 2: Confirm | Agent Scheduled | operator | setup-client weekly | schedule Weekly Run (operator)", lines)
+        self.assertIn("process/sales.md | Order Preparation | Task 1: Draft | Agent Interactive | operator, reviewer | setup-client | —", lines)
+        self.assertIn(
+            "process/management.md | Billing Review | Task 1: Prepare Billing Review | Agent Interactive | customer-success-manager | "
+            "management-review-billing review | schedule Monthly Remind (customer-success-manager)",
+            lines,
+        )
+        self.assertFalse(any(line.startswith(("ERROR", "WARN")) for line in lines))
+        shutil.rmtree(self.repo / "process")
+        self.assertEqual(run_check(self.repo, "--tasks").returncode, 1)
+
+    def test_tasks_view_shows_code(self) -> None:
+        self._set_task("Agent On Demand", "Code", "None", "`scripts/check.py --tasks`")
+        self.assertIn("| Task 2: Confirm | Code | operator | scripts/check.py --tasks | —", run_check(self.repo, "--tasks").stdout)
 
     def _log_reviews(self, reviews: str, dispositions: str) -> str:
         path = self.repo / "system" / "source-backlog-reviews.md"
@@ -1614,28 +1926,28 @@ class CheckTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("cannot read the source backlog", result.stdout)
 
-    def _eligibility(self, rows: str, today: str) -> str:
-        self._bind_stage("Automation: Recurring (weekly)")
-        self._log_runs(rows)
+    def _proactive(self) -> str:
         return subprocess.run(
-            ["python3", str(ROOT / "scripts" / "proactive-runs.py"), "--root", str(self.repo), "--today", today],
+            ["python3", str(ROOT / "scripts" / "proactive-runs.py"), "--root", str(self.repo)],
             text=True, capture_output=True, check=False,
         ).stdout
 
-    def test_stage_with_three_accepted_runs_is_eligible(self) -> None:
-        rows = "".join(self.RUN.format(n=n, day=f"2026-12-0{n}", outcome="Accepted", proposal=f"branch-{n}") for n in (1, 2, 3))
-        self.assertIn("Eligible     Lead Qualification / Stage 2: Confirm", self._eligibility(rows, "2026-12-10"))
+    def test_proactive_runs_lists_scheduled_tasks_and_recent_runs(self) -> None:
+        self._schedule_task()
+        rows = "".join(self.RUN.format(n=n, day=f"2026-12-0{n}", outcome="Completed", proposal="010145b") for n in range(1, 8))
+        self._log_runs(rows)
+        out = self._proactive()
+        self.assertIn(
+            "Lead Qualification / Task 2: Confirm (Agent Scheduled; owner operator; skill setup-client weekly; schedule Weekly)", out
+        )
+        self.assertIn("#7 2026-12-07 Completed 010145b", out)
+        self.assertIn("#3 2026-12-03 Completed", out)
+        self.assertNotIn("#2 2026-12-02", out)  # only the last 5 runs
+        self.assertNotIn("ligible", out)  # no eligibility verdict
 
-    def test_stage_with_a_corrected_run_is_not_eligible(self) -> None:
-        rows = "".join(self.RUN.format(n=n, day=f"2026-12-0{n}", outcome="Accepted", proposal=f"branch-{n}") for n in (1, 2, 3))
-        rows += self.RUN.format(n=4, day="2026-12-04", outcome="Corrected", proposal="branch-4")
-        out = self._eligibility(rows, "2026-12-10")
-        self.assertIn("Not eligible", out)
-        self.assertIn("was Corrected", out)
-
-    def test_accepted_runs_age_out_of_the_window(self) -> None:
-        rows = "".join(self.RUN.format(n=n, day=f"2026-12-0{n}", outcome="Accepted", proposal=f"branch-{n}") for n in (1, 2, 3))
-        self.assertIn("Not eligible", self._eligibility(rows, "2027-02-01"))
+    def test_proactive_runs_without_unattended_tasks(self) -> None:
+        populate(self.repo)
+        self.assertIn("No Agent Scheduled or Agent Triggered task is defined in process/.", self._proactive())
 
     def test_backlog_dependency_cycle_fails(self) -> None:
         populate(self.repo)
@@ -2085,8 +2397,10 @@ None
         populate(self.repo)
         path = self._add_product(PRODUCT_BODY.replace("Vendor provides guided onboarding. Weekly check-ins included.", "None"))
         self.assertIn("## Specification: is required", run_check(self.repo).stdout)
-        path.write_text(path.read_text(encoding="utf-8").replace("Lead Qualification: Stage 1: Qualify", "Lead Qualification: Stage 9: Nowhere"), encoding="utf-8")
-        self.assertIn("is not a process or process stage in process/", run_check(self.repo).stdout)
+        path.write_text(path.read_text(encoding="utf-8").replace("Lead Qualification: Task 1: Qualify", "Lead Qualification: Task 9: Nowhere"), encoding="utf-8")
+        self.assertIn("is not a process or process task in process/", run_check(self.repo).stdout)
+        path.write_text(path.read_text(encoding="utf-8").replace("Lead Qualification: Task 9: Nowhere", "Lead Qualification: Stage 1: Qualify"), encoding="utf-8")
+        self.assertIn("'Lead Qualification: Stage 1: Qualify' is not a process or process task in process/", run_check(self.repo).stdout)
 
     def test_placeholder_price_warns(self) -> None:
         populate(self.repo)
@@ -2608,34 +2922,32 @@ None
 
     def test_duplicate_process_name_fails(self) -> None:
         populate(self.repo)
-        write(self.repo / "process" / "delivery.md", "# Lifecycle Stage: delivery (version 1)\n\n" + process("Lead Qualification", stage(1, "Deliver", "- operator")))
+        write(self.repo / "process" / "delivery.md", "# Lifecycle Stage: delivery (version 1)\n\n" + process("Lead Qualification", task(1, "Deliver", "- operator")))
         readme = self.repo / "process" / "README.md"
         readme.write_text(readme.read_text(encoding="utf-8") + "| [`delivery.md`](delivery.md) | Lead Qualification | operator | Weekly | Repository Markdown |\n", encoding="utf-8")
         self.assertIn("duplicate process name", run_check(self.repo).stdout)
 
     def test_unknown_owner_role_fails(self) -> None:
         populate(self.repo)
-        out = self._edit("process/sales.md", "#### Owner\n- operator\n- reviewer", "#### Owner\n- operator\n- nobody")
-        self.assertIn("#### Owner: unknown role 'nobody'", out)
+        out = self._edit("process/sales.md", "#### Owner Role\n- operator\n- reviewer", "#### Owner Role\n- operator\n- nobody")
+        self.assertIn("#### Owner Role: unknown role 'nobody'", out)
 
     def test_unknown_supervisor_role_fails(self) -> None:
         populate(self.repo)
         out = self._edit("process/sales.md", "## Supervisor Role\noperator", "## Supervisor Role\nnobody")
         self.assertIn("## Supervisor Role: unknown role 'nobody'", out)
 
-    def test_automation_stage_cannot_be_manual(self) -> None:
-        populate(self.repo)
-        out = self._edit("process/sales.md", "Automation: On-Demand\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n#### Branching and Terminal Paths\nDone: the run completes.\n#### Stage Skill\n`setup-client`", "Automation: On-Demand\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n#### Branching and Terminal Paths\nDone: the run completes.\n#### Stage Skill\nManual (Gap)")
-        self.assertIn("an Automation stage must name a skill, not Manual (Gap)", out)
+    def test_agent_task_cannot_be_manual_gap(self) -> None:
+        out = self._set_task("Agent On Demand", "Agent On Demand", "Manual (Gap)")
+        self.assertIn("'Manual (Gap)' and 'External (...)' are retired", out)
 
-    def test_bad_automation_line_fails(self) -> None:
+    def test_bad_owner_role_line_fails(self) -> None:
         populate(self.repo)
-        out = self._edit("process/sales.md", "Automation: On-Demand", "Automation: Whenever")
-        self.assertIn("#### Owner: must be a bullet list of role slugs", out)
+        out = self._edit("process/sales.md", "#### Owner Role\n- operator\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n#### Branching and Terminal Paths\nDone: the run completes.\n#### Skill\n`setup-client`\n### Task 2", "#### Owner Role\noperator\n#### Description\nDo the work.\n#### Graduation Criteria\ncheck.py passes.\n#### Branching and Terminal Paths\nDone: the run completes.\n#### Skill\n`setup-client`\n### Task 2")
+        self.assertIn("#### Owner Role: must be a bullet list of role slugs", out)
 
-    def test_recurring_automation_passes(self) -> None:
-        populate(self.repo)
-        out = self._edit("process/sales.md", "Automation: On-Demand", "Automation: Recurring (every Monday 09:00 America/New_York)")
+    def test_scheduled_task_with_its_run_entry_passes(self) -> None:
+        out = self._schedule_task()
         self.assertIn("0 error(s)", out)
 
     def test_role_process_reference_uses_process_name(self) -> None:
@@ -2645,30 +2957,39 @@ None
         out = self._edit("system/user-roles.md", "- Lead Qualification", "- sales")
         self.assertIn("unknown reference 'sales'", out)
 
-    def test_in_flight_unknown_stage_fails(self) -> None:
+    def test_in_flight_unknown_task_fails(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/process-runs.md", "Stage 1: Qualify", "Stage 9: Qualify")
-        self.assertIn("unknown stage 'Stage 9: Qualify'", out)
+        out = self._edit("clients/acme/process-runs.md", "Task 1: Qualify", "Task 9: Qualify")
+        self.assertIn("unknown task 'Task 9: Qualify'", out)
 
     def test_in_flight_unknown_process_fails(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/process-runs.md", "| Lead Qualification | Stage 1", "| Lead Scoring | Stage 1")
+        out = self._edit("clients/acme/process-runs.md", "| Lead Qualification | Task 1", "| Lead Scoring | Task 1")
         self.assertIn("unknown process 'Lead Scoring'", out)
 
     def test_in_flight_responsible_must_be_owning_role(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/process-runs.md", "| Stage 1: Qualify | operator |", "| Stage 1: Qualify | reviewer |")
-        self.assertIn("Responsible 'reviewer' is not the owning role", out)
+        out = self._edit("clients/acme/process-runs.md", "| Task 1: Qualify | operator |", "| Task 1: Qualify | reviewer |")
+        self.assertIn("Responsible 'reviewer' is not the first Owner Role", out)
 
     def test_in_flight_responsible_email_must_be_user(self) -> None:
         populate(self.repo)
         out = self._edit("clients/acme/process-runs.md", "| operator@example.com |", "| ghost@example.com |")
         self.assertIn("Responsible 'ghost@example.com' is not in system/users.md", out)
 
-    def test_in_flight_automation_only_on_automation_stage(self) -> None:
+    def test_in_flight_agent_only_on_a_task_no_person_works_on(self) -> None:
         populate(self.repo)
-        out = self._edit("clients/acme/process-runs.md", "| Stage 1: Qualify | operator |", "| Stage 1: Qualify | Automation |")
-        self.assertIn("is Automation but 'Stage 1: Qualify' is role-owned", out)
+        out = self._edit("clients/acme/process-runs.md", "| Task 1: Qualify | operator |", "| Task 1: Qualify | Agent |")
+        self.assertIn("is Agent but 'Task 1: Qualify' is a person task (Agent Interactive)", out)
+
+    def test_in_flight_agent_task_is_never_a_role_or_email(self) -> None:
+        populate(self.repo)
+        for value in ("operator", OPERATOR, "Automation"):
+            with self.subTest(value=value):
+                path = self.repo / "clients" / "acme" / "process-runs.md"
+                text = path.read_text(encoding="utf-8")
+                path.write_text(re.sub(r"\| Task 2: Confirm \| [^|]+ \|", f"| Task 2: Confirm | {value} |", text), encoding="utf-8")
+                self.assertIn("Responsible must be Agent for 'Task 2: Confirm'", run_check(self.repo).stdout)
 
     def test_process_runs_id_space_is_shared(self) -> None:
         populate(self.repo)
@@ -2752,13 +3073,13 @@ None
         out = self._append_skill_line(f"- Follow `formats/system/users.md` (version {version}) exactly.")
         self.assertNotIn("cites system/users", out)
 
-    def test_numbered_stage_citation_warns(self) -> None:
-        out = self._append_skill_line("- Hand over at Stage 3 of the sales process.")
-        self.assertIn("cite a stage by name, not by number", out)
+    def test_numbered_task_citation_warns(self) -> None:
+        out = self._append_skill_line("- Hand over at Task 3 of the sales process.")
+        self.assertIn("cite a task by name, not by number", out)
 
-    def test_stage_one_and_heading_syntax_do_not_warn(self) -> None:
-        out = self._append_skill_line("- A run starts at Stage 1.\n### Stage 2: Example heading")
-        self.assertNotIn("cite a stage by name", out)
+    def test_task_one_and_heading_syntax_do_not_warn(self) -> None:
+        out = self._append_skill_line("- A run starts at Task 1.\n### Task 2: Example heading\n- Lifecycle Stage 3 and Stage 4 are not task citations.")
+        self.assertNotIn("cite a task by name", out)
 
     # --- client-issues.py: client issues live only in GitHub --------------------------------------
 

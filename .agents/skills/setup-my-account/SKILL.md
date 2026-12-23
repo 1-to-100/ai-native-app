@@ -18,7 +18,8 @@ Use this skill when one person sets up their own account, or at any time afterwa
 - **Fully set up.** The check finds nothing missing. Say in one line that the account is fully set up, and stop with nothing written.
 - **Blocked.** A system is `Planned`, so shared administration is unfinished. Do not invent a connection; point the operator to `setup-application`.
 - **No user.** The email is not an `Active` user in `system/users.md`. Stop and point the operator to `setup-user`.
-- **Scheduled run.** This skill is never itself scheduled. A scheduled task it creates runs a stage skill under the no-questions rule below.
+- **Scheduled run.** This skill is never itself scheduled. A scheduled task it creates runs, proposes for, or reminds about a skill under the rules of its entry's action below.
+- **Triggers.** A `trigger` entry is carried by the agent environment, not by a scheduled task. List each one due to the user; the user confirms the environment carries it (`done`) or it is recorded `blocked`.
 
 ## Inputs
 
@@ -31,7 +32,8 @@ Use this skill when one person sets up their own account, or at any time afterwa
 
 - `formats/system/external-systems.md` and `system/external-systems.md`.
 - `formats/system/users.md`, `system/users.md`, and `system/user-roles.md`.
-- `formats/system/process.md`, `process/README.md`, and every lifecycle stage file in `process/`.
+- The `schedule` and `trigger` entries in the front matter of every skill in `.agents/skills/` (their shape is in `.agents/skills/AGENTS.md`).
+- `formats/system/process.md`, `process/README.md`, and every lifecycle stage file in `process/`, for each process's Default Cadence and task names.
 - The user's live scheduled tasks, through the agent environment's scheduled-task tool.
 - `system/AGENTS.md`.
 
@@ -41,12 +43,17 @@ Use this skill when one person sets up their own account, or at any time afterwa
 2. **Build the required list.** From the repository, list what this user owes:
    - **Connections.** Every `Active` system's `## User Connection`. `Planned` systems are listed as blocked; `Retired` systems are left out.
    - **User Setup steps.** Every row of `## User Setup` in an `Active` system whose `Roles` is `All` or names any role the user holds, with the field it `Fills`. A step is listed once however many of the user's roles it names.
-   - **Scheduled tasks.** Every `Automation: Recurring (<schedule>)` stage in a process whose `## Supervisor Role` is a role the user holds, run on its written schedule over the user's assigned clients; and every Management process in `process/management.md` with a stage owned by a role the user holds, as a reminder at its `## Default Cadence` to run its Process Skill, or the Stage Skill of its first stage when it names no `## Process Skill`. A process whose `## Default Cadence` is `On Demand`, and an `Automation: On-Demand` or `Automation: On Trigger` stage, is never scheduled. The default time is 09:00 in the user's time zone: Daily on business days, Weekly on Monday, and Monthly, Quarterly, and Annually on the first business day of the period. Each task is named `<repository folder>: <Process Name> — <Stage Name>` for a Recurring stage, or `<repository folder>: <Process Name> — reminder` for a Management process. Each task is required once, however many of the user's roles call for it; list the primary role's items first.
-3. **Check first.** For each connection and step, check it with the user (the step's `Check` column), and check that each field it fills is not `None`. List the user's live scheduled tasks and match them by name against the required tasks. Mark each item `done` or `missing`. When nothing is missing, say in one line that the account is fully set up, and stop.
+   - **Scheduled tasks.** Every `schedule` entry in any skill's front matter whose `owner` is a role the user holds, or `All users`. The default time is 09:00 in the user's time zone: Daily on business days, Weekly on Monday, and Monthly, Quarterly, and Annually on the first business day of the period. Each task is named `<repository folder>: <skill>[ <mode>] — <run|proposal|reminder>` (`run` for action `Run`, `proposal` for `Propose`, `reminder` for `Remind`; the mode is left out when it is `None`). A live task with an earlier name, `<repository folder>: <Process Name> — reminder` or `<repository folder>: <Process Name> — <the name of a process step>`, is the same duty: offer to replace it with the new name. Each task is required once, however many of the user's roles call for it; list the primary role's items first.
+   - **Triggers.** Every `trigger` entry whose `owner` is a role the user holds, or `All users`, listed with its event, skill, mode, and action.
+3. **Check first.** For each connection and step, check it with the user (the step's `Check` column), and check that each field it fills is not `None`. List the user's live scheduled tasks and match them by name against the required tasks, treating an earlier name of the same duty as a match to replace. Mark each item `done` or `missing`. When nothing is missing, say in one line that the account is fully set up, and stop.
 4. **Walk only what is missing.** One item at a time:
    - **Connection.** Follow `## User Connection` with the user. If the user pastes a token, password, or key, do not write it down; tell them to keep it in the agent environment's own credential store.
    - **Step.** Walk the step with the user, then confirm it by its `Check`. For the Google Calendar booking-page step, have the user create the 15, 30, and 60 minute pages and give each URL, and write each into `## Booking Links` (a Google Calendar booking page URL, or `None` if the user skips that length). Update the header of `system/users.md`. Walk the `gmail` signature-footer step after the booking-page step, since it uses those links.
-   - **Scheduled task.** Create it in the agent environment at the default time unless the user changes it. The task's prompt names the repository, the process and stage (or, for a reminder, the skill to run), and the user's email. A Recurring stage's task also carries the rule: "Never ask a question. Where the skill would ask, skip that client and say why in the proposed change's description, naming the client by slug only. Propose results for review; never edit a governed record unreviewed. Log the run in system/proactive-runs.md, as Skipped if every client was skipped." A Management reminder carries no such rule: it only reminds the user to run that skill, asks no question, and changes no record.
+   - **Scheduled task.** Create it in the agent environment at the default time unless the user changes it. The task's prompt names the repository, the skill and its mode, the action, and the user's email, and carries the rule for its action:
+     - `Run`: "Never ask a question or skip a client for lack of input; complete the task, commit the result and its system/proactive-runs.md row in the same commit; on failure log Failed and raise the Open Item." A client-process `Run` works over the user's assigned clients and acts only on the `process-runs.md` rows sitting on its task, so a run by several holders of the role is harmless. A `Run` for a process that is not client-scoped does nothing when its task already has a `Completed` row in `system/proactive-runs.md` for the current cadence period.
+     - `Propose`: "Never ask a question; leave a branch; never edit a governed record on main." The `Agent Interactive` task whose Description names this skill applies the branch; a `Propose` run is not logged in `system/proactive-runs.md`.
+     - `Remind`: a reminder only; it asks no question and changes no record.
+   - **Trigger.** Show the trigger entry and ask the user to confirm the agent environment carries it with the same rule for its action; record it `done`, or `blocked` with a short note.
    Record each item as `done`, `skipped`, or `blocked`, with a short non-secret note.
 5. **Close the scheduling check.** List the user's live scheduled tasks again against the required list. Continue until every required task is present, or the user declined it and the report names it.
 6. **Report.** Write `tmp/setup-my-account-<email-slug>.md` (the email with `@` and `.` replaced by `-`) with the date and each item's outcome. When `system/users.md` changed, run `python3 scripts/check.py` and fix every error.
@@ -69,5 +76,5 @@ The account is fully set up at the check, with nothing written. Or every missing
 - Never edit the vendor's permission settings (`.claude/settings.json`) to add or remove a grant; grants come only from `system/external-systems.md` through `setup-application`.
 - Never write a field of `system/users.md` other than the user's own `## Booking Links`.
 - Never record a booking link that is not a Google Calendar appointment booking page.
-- Never create a scheduled task that asks a question or edits a governed record unreviewed.
+- Never create a scheduled task that asks a question. Only a `Run` task commits to a governed record, and only under its rule; a `Propose` task leaves a branch and a `Remind` task changes nothing.
 - Never work for an email that is not an `Active` user.

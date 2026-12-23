@@ -16,7 +16,7 @@ Use this skill when `system/question-journal.md` has `# Open` rows, or when the 
 
 This skill covers `system/question-journal.md` and the handoff of an approved remedy to `improve-process`. It does not close a question because the operator answered it in the session. Missing client facts belong in `review-open-issues`, not in this journal.
 
-- **Entry.** The operator invokes this skill, and `# Open` contains at least one row. Each row names the question, the skill or `—`, the process or `—`, the stage, and the model that asked.
+- **Entry.** The operator invokes this skill, and `# Open` contains at least one row. Each row names the question, the skill or `—`, the process or `—`, the task or `—`, and the model that asked.
 - **Graduation.** Every presented row was approved and closed by a recorded change, or explicitly left open. `python3 scripts/check.py` passes with zero errors. A closed row cites the change that absorbed it.
 - **Absorbed.** The approved remedy was applied through `improve-process`, and the journal row moved to `# Closed`.
 - **Left open.** The operator rejects the remedy or defers it. The row stays on `# Open`.
@@ -33,15 +33,15 @@ This skill covers `system/question-journal.md` and the handoff of an approved re
 ## Reads
 
 - `formats/system/question-journal.md` and `system/question-journal.md`.
-- The skill, process, and stage named on each open row.
+- The skill, process, and task named on each open row.
 - `.agents/skills/improve-process/SKILL.md`.
 
 ## Procedure
 
 1. **Read `# Open`.** If it is `None`, stop. There is nothing to review.
 2. **Review one row at a time.** State why the process or skill could not answer the question from the record. Propose one remedy:
-   - **Process change** — a missing field, vocabulary value, stage, branch, or check, so the information is in the record before the stage begins.
-   - **Prompting change** — the skill should have asked for this at the start instead of mid-stage.
+   - **Process change** — a missing field, vocabulary value, task, branch, or check, so the information is in the record before the task begins.
+   - **Prompting change** — the skill should have asked for this at the start instead of mid-task.
 3. **Write the proposal.** Append the analysis to `tmp/review-question-journal-proposal.md` and present it. Wait for an explicit approval before any mechanism edit.
 4. **On approval.** Invoke `improve-process` with that remedy. Do not move the journal row yet. After `improve-process` has applied the change and `python3 scripts/check.py` passes, move the row from `# Open` to `# Closed`. Keep the original question text. Set `Closed` to today and `Change` to the process, format, skill, or script change that absorbed it.
 5. **On rejection or deferral.** Leave the row on `# Open`.

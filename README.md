@@ -1,6 +1,6 @@
 # ai-native-app
 
-The base factory repository for building and running any AI-native application. People and agents read and write the same structured Markdown documents under explicit contracts—global context (`AGENTS.md`), stage-by-stage business processes (`process/`), document schemas (`formats/system/` and `formats/clients/`), shared application data (`system/`), procedural skills (`.agents/skills/`), and deterministic verification scripts (`scripts/`).
+The base factory repository for building and running any AI-native application. People and agents read and write the same structured Markdown documents under explicit contracts—global context (`AGENTS.md`), task-by-task business processes (`process/`), document schemas (`formats/system/` and `formats/clients/`), shared application data (`system/`), procedural skills (`.agents/skills/`), and deterministic verification scripts (`scripts/`).
 
 Read [`docs/build-any-ai-application.md`](docs/build-any-ai-application.md) for the complete blueprint behind this repository.
 
@@ -9,7 +9,7 @@ Read [`docs/build-any-ai-application.md`](docs/build-any-ai-application.md) for 
 ```text
 AGENTS.md            the Global Context and repository contract (read first)
 docs/                general repository documentation, including build-any-ai-application.md; README.md is the inventory
-process/             lifecycle stage files holding the business processes, each stage owned by a role or an Automation; shipped skills carry their own stage rules; README.md is the inventory
+process/             lifecycle stage files holding the business processes, each task typed and owned by a role; shipped skills carry their own task rules; README.md is the inventory
 formats/             format contracts split into system/ and clients/; README.md holds shared conventions and the inventory
 system/              application-wide shared records (users and their assigned clients, roles, external systems, backlog, management checklist, work layer, proactive runs, question journal)
 clients/<slug>/      one isolated folder per client or entity
@@ -45,7 +45,7 @@ tmp/                 git-ignored working folder for interstitial agent files, pr
 | --- | --- |
 | How the overall AI-native application framework works | `docs/build-any-ai-application.md` |
 | The global scope, target AI environment, and universal repository rules | `AGENTS.md` |
-| How the business runs its workflows stage by stage, and which role or Automation owns each stage | `process/` |
+| How the business runs its workflows task by task, and which role owns each task and its Type | `process/` |
 | What goes in the header and body of every governed document | `formats/README.md` and the namespaced contract under `formats/system/`, `formats/clients/`, or `formats/external/` |
 | Which people, assigned clients, roles, external systems, and backlog items are shared | `system/` |
 | What procedures an agent can execute | `.agents/skills/README.md` |

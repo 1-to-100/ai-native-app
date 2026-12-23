@@ -1,4 +1,4 @@
-# Format: system/global-context (version 6)
+# Format: system/global-context (version 7)
 
 ## Purpose
 

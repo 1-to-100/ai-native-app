@@ -75,7 +75,8 @@ def discover_skills() -> tuple[list[str], list[str]]:
             continue
         fields: dict[str, str] = {}
         for line in match.group(1).splitlines():
-            if ":" in line:
+            # Indented lines belong to a schedule or trigger list (.agents/skills/AGENTS.md); only top-level keys count.
+            if ":" in line and not line[:1].isspace():
                 k, _, v = line.partition(":")
                 fields[k.strip()] = v.strip()
         if fields.get("name") != folder.name:

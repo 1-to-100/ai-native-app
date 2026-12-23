@@ -1,14 +1,14 @@
-# AGENTS.md — global context (version 6)
+# AGENTS.md — global context (version 7)
 
 # Application Overview
 This repository is an AI-native application built on the 1 to 100 repeatable factory framework defined in `docs/build-any-ai-application.md`. People and agents read and write the same structured Markdown documents under explicit process contracts (`process/`), document schemas (`formats/`), procedural skills (`.agents/skills/`), and deterministic verification scripts (`scripts/`). Shared application data lives in `system/`. Client-specific data lives in `clients/<slug>/`. In its starting state, this repository is ready for the operator to run `setup-application` to configure it, or to run `setup-client` and `improve-process` directly.
 
 # Scope and Out of Scope
 ## In Scope
-- Defining and running stage-by-stage business processes in `process/`, grouped into lifecycle stage files governed by `formats/system/process.md`, where every stage is owned by a role from `system/user-roles.md` or by an Automation.
+- Defining and running task-by-task business processes in `process/`, grouped into lifecycle stage files governed by `formats/system/process.md`, where every task is typed (how much human attention it takes) and owned by a role from `system/user-roles.md`.
 - Enforcing structured Markdown schemas in `formats/system/` and `formats/clients/`, and holding the contracts for documents in external systems in `formats/external/`.
 - Storing people (with their assigned clients), roles, external-system guidance, the optional catalog of products the organization sells, the operating organization's identity (`system/organization.md`), the standard legal document set (the Master Subscription Agreement and the policies it incorporates, in `system/legal/`), the application backlog, and the question journal in `system/`.
-- Executing repeatable stage workflows through skills in `.agents/skills/` and verifying every change with `scripts/check.py`.
+- Executing repeatable process tasks through skills in `.agents/skills/` and verifying every change with `scripts/check.py`.
 - Evolving the application's mechanisms atomically through `improve-process`, and upgrading the repository to the current template paradigm through `upgrade-app`.
 
 ## Out of Scope
@@ -28,8 +28,8 @@ Invoke skills in Claude Code as `/<skill-name>` (exposed via `.claude/skills/<sk
 Optimized for Claude Code slash commands, fresh-context subagents for verification and research, and Claude Artifacts when generating client-facing decks or review drafts from repository data.
 
 # Before You Act
-1. Read `process/README.md`. When a process in a lifecycle stage file in `process/` governs the work, read that process section for its stages, each stage's owner, entry criteria, graduation criteria, branching paths, and where a stage stops. The skills that ship with this template carry those rules themselves.
-2. Read `.agents/skills/README.md` to see the inventory of skills before executing one. If a skill covers the stage, invoke it by name (`/setup-application`, `/setup-client`, `/improve-process`) rather than improvising the procedure by hand.
+1. Read `process/README.md`. When a process in a lifecycle stage file in `process/` governs the work, read that process section for its tasks, each task's Type and Owner Role, graduation criteria, branching paths, and where a task stops. The skills that ship with this template carry those rules themselves.
+2. Read `.agents/skills/README.md` to see the inventory of skills before executing one. If a skill covers the task, invoke it by name (`/setup-application`, `/setup-client`, `/improve-process`) rather than improvising the procedure by hand.
 3. Read `formats/README.md` and the governing format contract in `formats/system/`, `formats/clients/`, or `formats/external/` for every document you will write or edit. The format contract is the single source of truth for that document's header, sections, and vocabularies.
 4. Read the nearest subtree `AGENTS.md` before editing files in that directory. During client-specific work, follow `system/AGENTS.md`: read users, roles, and external-system guidance, and treat a user's `## Assigned Clients` as the clients that user may serve.
 5. Read `scripts/README.md` before running a script.
@@ -47,7 +47,7 @@ Optimized for Claude Code slash commands, fresh-context subagents for verificati
 - Every month subfolder, in this repository and in Google Drive, is named `YYYY-MM`.
 - Interstitial working files, drafts, proposals, and setup reports go in `tmp/` (which is git-ignored) and are never committed. Upgrade plans written for `upgrade-app` go in `docs/upgrades/`.
 - When a skill and a format disagree, the format wins; fix the skill. When a process and a skill disagree, the process states the business intent and the skill is brought to it—unless the format forbids it, in which case the format changes first or the process yields.
-- A skill carries out only a stage a process in `process/` defines, work such a stage calls for, or a shipped procedure that carries its own stage rules. A new or changed skill that conflicts with a current process is not added or changed until the process changes first through `improve-process`; a wanted change to what a stage does goes to the process before the skill.
+- A skill carries out only a process task a process in `process/` defines, work such a task calls for, or a shipped procedure that carries its own task rules. A new or changed skill that conflicts with a current process (it contradicts a task's Type, Owner Role, graduation criteria, branches, records, or the process's rules) is not added or changed until the process changes first through `improve-process`; a wanted change to what a task does goes to the process before the skill.
 
 # Never
 - Never delete a client folder, a catalog item, a prior plan, a built deliverable, a user, a role, a backlog item, a journal row, or a closed issue. Retire a client folder by moving it to `archive/<slug>/` with an `ARCHIVED.md` note. Retire a person or role by status. Remove a client slug from a user's assigned clients to end that access.

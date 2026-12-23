@@ -1,8 +1,8 @@
-# Format: system/product (version 5)
+# Format: system/product (version 6)
 
 ## Purpose
 
-One product the organization operating this application sells, in one file: the client-facing Description, the Specification wording an order form carries, how it is priced, how far that price may bend, the discounts it carries by default, and whether it is the price of a convenience-exit right, what the client receives, what the client must do, the limits and exclusions that make it enforceable, what its purchase starts, and the internal notes behind it. The catalog is optional; when the application sells nothing from a fixed catalog, `system/products/` holds no product. A client's `contracted-products.md` names a product by its exact Name. Version 1 replaced the retired single-file catalog. Version 2 added the approved price options, the price floor, and its approver. Version 3 added the Contract Category an order form groups its lines by. Version 4 added the Default Discounts an order form applies when their condition holds, and the included product, priced at `0.00`, that an order form carries at no charge. Version 5 added the Convenience Exit Flexibility mark on the one product whose price is the policy price of a right to end a subscription early for convenience.
+One product the organization operating this application sells, in one file: the client-facing Description, the Specification wording an order form carries, how it is priced, how far that price may bend, the discounts it carries by default, and whether it is the price of a convenience-exit right, what the client receives, what the client must do, the limits and exclusions that make it enforceable, what its purchase starts, and the internal notes behind it. The catalog is optional; when the application sells nothing from a fixed catalog, `system/products/` holds no product. A client's `contracted-products.md` names a product by its exact Name. Version 1 replaced the retired single-file catalog. Version 2 added the approved price options, the price floor, and its approver. Version 3 added the Contract Category an order form groups its lines by. Version 4 added the Default Discounts an order form applies when their condition holds, and the included product, priced at `0.00`, that an order form carries at no charge. Version 5 added the Convenience Exit Flexibility mark on the one product whose price is the policy price of a right to end a subscription early for convenience. Version 6 names an Onboarding entry point by task (`<Process Name>: Task N: <Task Name>`).
 
 ## Location
 
@@ -10,7 +10,7 @@ One product the organization operating this application sells, in one file: the 
 
 ## Header
 
-The system header defined in `formats/README.md` with `format: system/product`, `format_version: 5`, and `title` equal to the product's Name. No `client` key.
+The system header defined in `formats/README.md` with `format: system/product`, `format_version: 6`, and `title` equal to the product's Name. No `client` key.
 
 ## Body
 
@@ -71,7 +71,7 @@ No
 - One excluded item per bullet, or None.
 
 ## Onboarding
-- The process, or the process stage, a purchase of the product starts, or None.
+- The process, or the process task, a purchase of the product starts, or None.
 
 ## Internal Notes
 Text never shown to a client, or None.
@@ -91,7 +91,7 @@ Text never shown to a client, or None.
 - **Convenience Exit Flexibility** is `Yes` or `No`. `Yes` marks the convenience-exit flexibility product: its Standard Price is the policy price of letting a client end a Subscription Software or Subscription Services line before the end of its Subscription Term for convenience, and its Price Options may hold a second tier (such as a dated opt-out against an exit at any time on notice). On it the Standard Price is a set amount (not `None`, a placeholder, or `0.00`), the Price Floor and the Floor Approver are set, and Default Discounts is `None`. At most one product in `system/products/` is `Yes`; a retired product in `archive/products/` is not counted.
 - **Deliverables** is `None` or a table with one row per item the client receives. `Item` names the item or, when the item is another product, that product's slug in backticks (the product bundles it). `Frequency` is a Display Name from Frequencies. `Quantity` is a whole number of units at that frequency, or `—` when the frequency implies one. `Definition` says what one unit is.
 - **Client Responsibilities**, **Service Limits**, and **Exclusions** are `None` or one bullet per entry.
-- **Onboarding** is `None` or one bullet per entry, each the exact `# <Process Name>` heading of a process in `process/`, or `<Process Name>: Stage N: <Stage Name>` naming one of its stages. When a signed order form first adds the product for a client, `update-contracted-products` opens one run in that client's `process-runs.md` per entry, at `Stage 1` or at the stage the entry names.
+- **Onboarding** is `None` or one bullet per entry, each the exact `# <Process Name>` heading of a process in `process/`, or `<Process Name>: Task N: <Task Name>` naming one of its tasks. When a signed order form first adds the product for a client, `update-contracted-products` opens one run in that client's `process-runs.md` per entry, at Task 1 or at the task the entry names, with `Responsible` set as `formats/clients/process-runs.md` says for that task's Type and Owner Role.
 - **Internal Notes** is free text never shown to a client, or `None`.
 
 ## Rules
@@ -147,7 +147,7 @@ Frequencies:
 
 ## Checks
 
-- System header with `format: system/product`, `format_version: 5`, and `title` equal to the `#` heading.
+- System header with `format: system/product`, `format_version: 6`, and `title` equal to the `#` heading.
 - One `#` heading, followed by `## Slug`, `## Description`, `## Specification`, `## Pricing Model`, `## Contract Category`, `## Pricing Unit`, `## Standard Price`, `## Price Options`, `## Price Floor`, `## Floor Approver`, `## Default Discounts`, `## Convenience Exit Flexibility`, `## Deliverables`, `## Client Responsibilities`, `## Service Limits`, `## Exclusions`, `## Onboarding`, and `## Internal Notes` in that order.
 - `## Slug` equals the filename and is lowercase kebab-case. Names (ignoring case) and slugs are unique across `system/products/` and `archive/products/`.
 - `## Description` and `## Specification` are not `None`; `## Specification` is one line with no pipe character.
@@ -158,5 +158,5 @@ Frequencies:
 - `## Default Discounts` is `None` or a table with exactly the columns `Condition` and `Discount`; each Condition matches `Term of at least <N> months` with N a whole number of at least 1 and is unique; each Discount matches `<N>%` with N from 1 to 99. It is `None` when `## Standard Price` is `None`.
 - `## Convenience Exit Flexibility` is `Yes` or `No`. When `Yes`, `## Standard Price` is a set amount that is not a placeholder or `0.00`, `## Price Floor` is not `None`, and `## Default Discounts` is `None`. At most one file in `system/products/` is `Yes`.
 - `## Deliverables` is `None` or a table with exactly the columns `Item`, `Frequency`, `Quantity`, and `Definition`, each Frequency a Display Name and each backticked Item the slug of a product in `system/products/` or `archive/products/`.
-- Each `## Onboarding` bullet names a process in `process/`, or one of its stages.
+- Each `## Onboarding` bullet names a process in `process/`, or one of its tasks.
 - `system/products/README.md` lists exactly the product files in `system/products/`, by Slug and Name.

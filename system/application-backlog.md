@@ -3687,7 +3687,7 @@ Feature
 ## Owner
 springer@1to100.com
 ## Status
-Proposed
+Done
 ## Opened
 2026-12-15
 ## Request
@@ -3789,7 +3789,9 @@ Make a process a flat, ordered list of **tasks**, replacing stages.
 - `sync-github.py`: task titles, owner assignment, and the mirror rule.
 - `proactive-runs.py` and `management-checklist.py`: read tasks.
 - Tests and `scripts/README.md`.
+- **Later changes.** The change also covers what APP-0035 to APP-0048 added after this item was written: Billing Review in `process/management.md`, the skill-groups rule (the lifecycle stage grouping keeps its name), the process-first and overlap-and-conformance wording that names a skill's process stage, users with several roles and the onboarding role, and the onboarding runs `update-contracted-products` opens from a product's `## Onboarding`.
 ### Out of Scope
+- Per-task hours for capacity calibration by role (a handoff comment or sub-issues); a possible later item.
 - A sub-issue per task: runs keep one issue.
 - Changing client issue (`client-issues.py`) or Backlog Item issue models.
 - New GitHub project fields.
@@ -3807,6 +3809,7 @@ Make a process a flat, ordered list of **tasks**, replacing stages.
 - **Scripts:** `scripts/check.py`, `sync-github.py`, `proactive-runs.py`, `management-checklist.py`, `scripts/tests/`, and `scripts/README.md`.
 - **Data and docs:** every client's and practice client's `process-runs.md`; the headers of `system/question-journal.md`, `system/proactive-runs.md`, and `system/work-layer.md`; practice and training seeds; `docs/build-any-ai-application.md`.
 ### Constraints
+- **Migration order.** Each downstream application converts on its next template upgrade (`upgrade-app`); applications whose processes still carry `#### Implementing Skills` convert straight to tasks.
 - **One change.** The format, every process, every skill, the scripts, and all active data move together. A version bump requires migrating active documents and updating `check.py` in the same change.
 - **No lost conditions.** No condition carried by a dropped Entry Criteria may be lost.
 - **One home for schedules and triggers.** Each lives only in its skill's front matter, never in a process.
@@ -3817,16 +3820,36 @@ Make a process a flat, ordered list of **tasks**, replacing stages.
 ### Why Held
 None
 ### Open Points
-- **Per-task hours.** Whether a later item should add per-task hours (a handoff comment, or sub-issues) for capacity calibration by role.
-- **Later changes.** Written 2026-12-15 against the repository as it stood before APP-0035 to APP-0048, on another branch, and renumbered from APP-0035 on adding. The plan accounts for those items: Billing Review in process/management.md, the stage group in the skill-groups rule, the process-first wording that names a skill's process stage, users with several roles and the onboarding role, and the onboarding runs that update-contracted-products opens.
-- **Migration order.** Each downstream application migrates on its next template upgrade (`upgrade-app`). Applications whose processes still carry `#### Implementing Skills` convert straight to tasks.
+None
 ## Refined Requirement
-None
+A process is an ordered list of tasks (`## Tasks`, `### Task N: <Name>`) with the fields Type, Owner Role, Description, Graduation Criteria, Branching and Terminal Paths, Skill, and Code on Code tasks only; the stage fields are retired and are errors. The Task Types are Manual, Agent Interactive, Agent On Demand, Agent Scheduled, Agent Triggered, Agent Review, and Code. A task starts when the one before it graduates; every former entry condition moves into the Cadence, a Description, or the Branching. Schedules and triggers live only in skill front matter as `schedule` and `trigger` entries (mode, cadence or event, action Run, Propose, or Remind, owner role), from which `setup-my-account` schedules duties. Unattended tasks are fully trusted: their skill never asks and never skips for lack of input, and commits its result and its proactive-run row in the same commit, recording the hash of the commit the run started from; a failure logs Failed and raises one Open Item (a Gap client issue for a client run; for a non-client run, the environment's failure notice and a listing in the next Application Health Review). Responsible on non-person tasks, Code included, is `Agent`. Propose entries remain for work a person applies in an Agent Interactive task and are not logged as proactive runs. A Run entry no task names is an error. Run issues are mirrored only for processes with a Manual or Agent Interactive task, titled by the current task and labelled with its first Owner Role. `check.py --tasks` prints every task. The skill-group rule keeps the stage group name and reads the task Skill field. Both Management processes become two Agent Interactive tasks. Decisions D1 to D23 are in the working plan.
 ## Acceptance Criteria
-None
+1. The process format (version 11) defines the task template, the Task Types vocabulary, and the rules for Types, Owner Role, unattended tasks, how a task starts, run issues, the task view, and converting a stage-based process; no Automation Modes remain.
+2. `check.py` reports errors for missing, misordered, or empty task fields, every retired stage field or heading, an unknown Type, a Skill or Code field that does not fit the Type, a Code path that does not exist, a scheduled or triggered task without a matching Run entry owned by its first Owner Role, a Run entry no task names, a malformed entry, and a Management process with other than one skill; it warns on an unused Propose or Remind entry and on a task role missing from the skill's roles.
+3. Skill front matter is the only home for schedules and triggers, with its shape defined in `.agents/skills/AGENTS.md`.
+4. `process/management.md` (version 6) holds both Management processes as two Agent Interactive tasks each, with no former entry condition lost, and both Management skills carry a Monthly Remind entry owned by their task's role.
+5. process-runs (version 4), question-journal (version 4), proactive-runs (version 2), work-layer (version 6), and product (version 6) are bumped and their documents migrated.
+6. Unattended skills never ask or skip; `setup-my-account` schedules from front-matter entries for the roles a user holds; a failed run logs Failed and raises one Open Item; `proactive-runs.py` lists scheduled and triggered tasks and recent runs with no eligibility verdict.
+7. `sync-github.py` mirrors a run only for a process with a Manual or Agent Interactive task, titled by the current task and labelled with its first Owner Role, and an agent-only process gets no issue.
+8. `python3 scripts/check.py --tasks` prints every task with its Type, Owner Role, Skill or Code, and any schedule or trigger.
+9. `update-contracted-products` opens onboarding runs at Task 1 or a named task.
+10. The skill-group, process-first, and overlap-and-conformance wording names process tasks; root `AGENTS.md` is version 7.
+11. `improve-process` and `upgrade-app` convert stage-based processes straight to tasks.
+12. No stage wording remains outside history, the conversion rule, and the retired-field checks.
+13. No per-task hours, sub-issues, new GitHub fields, or client-issue or backlog-issue model change; client isolation and every Never rule hold.
+14. setup-scripts --check, check.py --all, and run-tests.py --full pass, and a fresh-context review, including a pass for lost entry conditions, finds no miss.
 ## Plan
-None
+1. Global context: root `AGENTS.md` version 7 and `formats/system/global-context.md` version 7.
+2. Process: `process/management.md` version 6 and `process/README.md`.
+3. Formats: process 11, process-runs 4, question-journal 4, proactive-runs 2, work-layer 6, product 6; prose in user-roles, users, external-systems, and `formats/README.md`.
+4. Data: the three practice process-runs.md headers, `system/question-journal.md`, `system/proactive-runs.md`, `system/work-layer.md`, `system/README.md`.
+5. Subtree AGENTS.md: `process/AGENTS.md`, `clients/AGENTS.md`, `system/AGENTS.md`.
+6. Skills: `.agents/skills/AGENTS.md`, `.agents/skills/README.md`, find-next-steps, setup-my-account, improve-process, setup-application, add-to-backlog, upgrade-app, list-my-skills, train-me, report-client-status, remove-user, update-client-owner, update-contracted-products, update-product, review-question-journal, review-application-health, management-review-billing.
+7. Scripts: `scripts/check.py`, `scripts/setup-scripts.py`, `scripts/sync-github.py`, `scripts/proactive-runs.py`, scripts/tests/test_check.py, `scripts/README.md`.
+8. Docs: `docs/build-any-ai-application.md` and the root `README.md`.
+
+Finalised 2026-12-23; the operator accepted decisions R1 to R5 as recommended. Working file tmp/backlog-plan-APP-0049.md (untracked).
 ## Dependencies
 None
 ## Resolution
-None
+Done 2026-12-23. A process is now an ordered list of typed tasks: `formats/system/process.md` version 11 defines `## Tasks` with Type, Owner Role, Description, Graduation Criteria, Branching and Terminal Paths, Skill, and Code, the Task Types vocabulary, and the rule for converting a stage-based process; the stage fields are retired and `scripts/check.py` reports them as errors. `process/management.md` (version 6) holds both Management processes as two Agent Interactive tasks each, with every former entry condition kept in the Cadence or a Description. Schedules and triggers live only in skill front matter (`.agents/skills/AGENTS.md`); review-application-health and management-review-billing carry Monthly Remind entries, and setup-my-account schedules from them. Unattended tasks commit their result and proactive-run row together or log Failed and raise one Open Item. Formats bumped and documents migrated: process-runs 4, question-journal 4, proactive-runs 2, work-layer 6, product 6, global-context 7, with root `AGENTS.md` version 7. `scripts/check.py` gains the task checks, front-matter entry checks, and `--tasks`; `scripts/sync-github.py` mirrors runs only where a person may act; `scripts/proactive-runs.py` is rewritten; `scripts/setup-scripts.py` ignores nested front matter; tests in scripts/tests/test_check.py. find-next-steps, setup-my-account, update-contracted-products, upgrade-app, improve-process, and the other skills naming stages, the AGENTS files, READMEs, and `docs/build-any-ai-application.md` follow. The fresh-context review converted leftover stage wording in four files, fixed a cross-reference in the build guide, and added two tests; it confirmed no former entry condition was lost.

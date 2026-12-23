@@ -4,13 +4,18 @@ description: Run the monthly Billing Review management process for the coming mo
 roles: customer-success-manager
 group: management
 summary: Draft the monthly Billing Review for finance, client by client and with no amounts, then log the completion in the management checklist.
+schedule:
+  - mode: review
+    cadence: Monthly
+    action: Remind
+    owner: customer-success-manager
 ---
 
 # management-review-billing
 
 ## When to use
 
-Use this skill when `python3 scripts/management-checklist.py` shows the Billing Review as due, or when the owner wants it run now, such as after a late change order, pause, or exit. It completes the Billing Review process in `process/management.md`: it tells finance which contracted lines start, continue, stop, or change in the coming month, which fee changes were recorded, which auto-renewals have a notice deadline coming up, and which pauses and exits affect billing. In `practice` mode it runs over the fictional practice folders for training.
+Use this skill when `python3 scripts/management-checklist.py` shows the Billing Review as due, or when the owner wants it run now, such as after a late change order, pause, or exit. It completes both tasks of the Billing Review process in `process/management.md` in its `review` mode, and its monthly reminder is the `schedule` entry in this skill's front matter (mode `review`, action `Remind`, owner `customer-success-manager`), which `setup-my-account` schedules for each user who holds that role; the review needs the owner, so it is never run unattended. The review tells finance which contracted lines start, continue, stop, or change in the coming month, which fee changes were recorded, which auto-renewals have a notice deadline coming up, and which pauses and exits affect billing. In `practice` mode it runs over the fictional practice folders for training.
 
 ## Boundaries
 

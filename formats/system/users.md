@@ -41,7 +41,7 @@ Operational context that is not a secret, or `None`.
 
 - The record heading is the person's email address and is unique in this file.
 - `## Roles` names role headings, not display names. A user holds every role in the list; the first is their primary role.
-- The primary role leads wherever one role is shown first: `train-me`, `list-my-skills`, and `find-next-steps` start with it, and reporting that names one role per user (the backlog owner's role label in `scripts/sync-github.py`) uses it. Everything a role is due, such as stage offers, `## User Setup` steps, scheduled duties, and the skills a user can use, reaches the user for every role they hold. The order never decides who owns a stage or a client issue.
+- The primary role leads wherever one role is shown first: `train-me`, `list-my-skills`, and `find-next-steps` start with it, and reporting that names one role per user (the backlog owner's role label in `scripts/sync-github.py`) uses it. Everything a role is due, such as task offers, `## User Setup` steps, scheduled duties, and the skills a user can use, reaches the user for every role they hold. The order never decides who owns a task or a client issue.
 - A person who does the work of two roles holds both; the list is not a list of job titles. A role is added to or removed from the list through `setup-user`.
 - An `Active` user holds only `Active` roles. A `Retired` user keeps its last list and is not deleted.
 - Migration from version 3: a record's `## Primary Role` value becomes a one-bullet `## Roles` (`- <that role heading>`).

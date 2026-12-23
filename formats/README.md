@@ -94,7 +94,7 @@ A format may add `status` only when its Header section says so. Actor values (`c
 
 - The body starts at heading level one (`#`). A **single-record** document's sections are `#` headings in the exact order its format lists. Fields under a section are `##` headings, with the value as the section's text, and `None` where there is no value.
 - A **multi-record** document uses `#` for each record's name and shifts the format's sections down one heading level. When the registry has no records, the body is the single line `None`.
-- No headings beyond those the format lists, except where the format says a heading is a record's or stage's own name.
+- No headings beyond those the format lists, except where the format says a heading is a record's or task's own name.
 - A required section with nothing to say holds the single line `None`. Never delete a required section.
 - Short repeated items use a Markdown table with the exact column headers the format gives. An empty table cell is `—`.
 - A table cell may hold a literal pipe written as `\|`; only an unescaped `|` separates columns, and the cell's value holds a plain `|`.
@@ -106,19 +106,19 @@ A format may add `status` only when its Header section says so. Actor values (`c
 - **A file** is referenced by its slug (the filename without `.md`) when the format says to use a slug. Paths are written out when the format asks for a repository path.
 - **A record inside a multi-record file** is referenced by its heading text exactly. User records are referenced by email. Role records are referenced by slug. Backlog items are referenced by `APP-NNNN`.
 - **A vocabulary value** is written as the Display Name exactly as the governing format's table lists it.
-- **A process stage** is cited by its name, never by its number, because stages are renumbered. `Stage 1` and the heading syntax `### Stage N: <Name>` are structural and allowed.
-- **A format's version** is cited only where a document must pin it, and the citation must equal that format's own `format_version`. The format's own title line stays authoritative. `scripts/check.py` warns on a citation that disagrees or on a numbered stage citation.
+- **A process task** is cited by its name, never by its number, because tasks are renumbered. `Task 1` and the heading syntax `### Task N: <Name>` are structural and allowed.
+- **A format's version** is cited only where a document must pin it, and the citation must equal that format's own `format_version`. The format's own title line stays authoritative. `scripts/check.py` warns on a citation that disagrees or on a numbered task citation.
 - Client business documents never reference another client folder. `system/users.md` may store a client slug in a user's `## Assigned Clients` as routing metadata and nothing else about that client.
 
 ## What `scripts/check.py` enforces everywhere
 
 - Root `AGENTS.md` conforms to `formats/system/global-context.md`.
-- Every lifecycle stage file in `process/` conforms to `formats/system/process.md`, including unique process names, stage structure, stage owners, and skill references.
+- Every lifecycle stage file in `process/` conforms to `formats/system/process.md`, including unique process names, task structure, task owners, and skill references.
 - Every format contract under `formats/system/`, `formats/clients/`, and `formats/external/` is discovered, and its title identifier matches its relative path.
 - Every governed data document has a complete, typed YAML header whose `format` names a contract here and whose `format_version` matches that contract's current version.
 - System documents omit `client`. Client documents include `client`.
 - Body headings match the governing format in order and heading level.
 - Vocabulary values match Display Names from the governing format's tables.
-- References among users, roles, assigned clients, clients, processes, stages, stage owners, skills, external-system owners, backlog dependencies, in-flight items, issues, and decisions resolve.
+- References among users, roles, assigned clients, clients, processes, tasks, task owners, skills, external-system owners, backlog dependencies, in-flight items, issues, and decisions resolve.
 - Directory inventories (`docs/README.md`, `process/README.md`, `formats/README.md`, `system/README.md`, `.agents/skills/README.md`, `scripts/README.md`) match the files on disk in both directions.
 - In a staged git diff (`--staged`), `updated` and `updated_by` changed on every modified governed data document.

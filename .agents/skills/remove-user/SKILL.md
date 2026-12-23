@@ -27,7 +27,7 @@ This skill covers `system/users.md`, the `## Owner` of records in `system/extern
 
 - The user email. Ask if it was not supplied, and list `Active` emails from `system/users.md` rather than guessing.
 - Operator email address, asked once if it is not known.
-- Approval of the impact summary, and the operator's choice of successor for each owned external system and each in-flight stage.
+- Approval of the impact summary, and the operator's choice of successor for each owned external system and each in-flight task.
 - For each external system, the operator's confirmation of the account outcome.
 
 ## Reads
@@ -35,7 +35,7 @@ This skill covers `system/users.md`, the `## Owner` of records in `system/extern
 - `formats/system/users.md`, `formats/system/external-systems.md`, and `formats/clients/process-runs.md`.
 - `system/users.md`, `system/user-roles.md`, `system/external-systems.md`, and `system/AGENTS.md`.
 - For each slug in the user's `## Assigned Clients`, that client's `process-runs.md`, to find rows where `Responsible` is the user's email, and that client's `client.md` `## Owner Role` and `## Team` only. No other client folder is read.
-- `process/` stage files, to find the owning role slug of a stage a row is in.
+- The lifecycle stage files in `process/`, to find the Type and first Owner Role of the task a row is in.
 
 ## Procedure
 
@@ -45,14 +45,14 @@ This skill covers `system/users.md`, the `## Owner` of records in `system/extern
    - each external system whose `## Owner` is this user;
    - each assigned client's `## Team` row that names the user;
    - each assigned client the user owns as its account owner (the client's `## Team` row for its `## Owner Role` names the user, or, with no such row, the user holds the Owner Role in any position), with a warning that the client will have no account owner and that `check.py` will warn until `setup-user` assigns a successor with that role. Read only the user's own assigned slugs. The handover of the account itself is not part of this skill: once `setup-user` assigns the successor, the successor runs `update-client-owner` for that client;
-   - each `# In Flight` row in an assigned client's `process-runs.md` whose `Responsible` is this email, with its process, stage, and the stage's owning role slug (or `Automation`);
+   - each `# In Flight` row in an assigned client's `process-runs.md` whose `Responsible` is this email, with its process, task, and the task's first Owner Role;
    - each `Planned`, `Active`, or `Retired` external system, with the account and access this user probably holds, derived from its `## Purpose`, `## Coordination Guidance`, `## User Connection`, and the user's roles and clients.
-3. **Get approval and choices.** Present the summary. Ask the operator to approve the removal and to choose, for each owned system, an `Active` user from `system/users.md` or `None` as the new owner. Each in-flight row returns to its stage's owning role slug, or `Automation` for an automation stage; the operator may instead name an `Active` user to take it. Do not write anything before approval. For each client the user owns, name the `Active` users who hold the Owner Role and could be assigned through `setup-user`, or say there are none.
+3. **Get approval and choices.** Present the summary. Ask the operator to approve the removal and to choose, for each owned system, an `Active` user from `system/users.md` or `None` as the new owner. Each in-flight row returns to its task's first Owner Role; the operator may instead name an `Active` user to take it. A row naming the user on a task no person works on (not `Manual` or `Agent Interactive`) is wrong by the format and returns to `Agent`. Do not write anything before approval. For each client the user owns, name the `Active` users who hold the Owner Role and could be assigned through `setup-user`, or say there are none.
 4. **Walk the external accounts.** For each external system, one at a time, tell the operator which account and access to remove or disable (for example "remove the user from the workspace and revoke their API access"), then ask for the outcome: `removed`, `not applicable` (the user never had an account), or `pending` (the operator will finish it). Never ask for, accept, or write a password, token, or key. If one is pasted, ignore it.
 5. **Retire the record.** In `system/users.md` set the user's `## Status` to `Retired`, `## Assigned Clients` to `None`, and add one line to `## Notes` that records the removal date (`Removed YYYY-MM-DD`) and, if any account is `pending`, that it is pending. Keep `## Roles` as it is. Update the file header's `updated` and `updated_by`.
 6. **Remove Team rows.** In each assigned client's `client.md`, remove every `## Team` row that names the user (an emptied table becomes `None`) and update that file's header. Do this in the same change as step 5: `check.py` errors on a Team row naming a user who is not an `Active` assigned holder of the role. A Team change writes no `decision-log.md` row. Edit only the user's rows, only in that user's assigned clients.
 7. **Hand over ownership.** For each system the user owned, set `## Owner` to the operator's choice (an `Active` user's email heading, or `None`) and update that file's header.
-8. **Hand back in-flight work.** For each approved row, set `Responsible` to the owning role slug, `Automation`, or the named `Active` user's email, set `Updated` to today, and update that client file's header. Edit only the user's rows, only in that user's assigned clients.
+8. **Hand back in-flight work.** For each approved row, set `Responsible` to the task's first Owner Role, `Agent` on a task no person works on, or the named `Active` user's email, set `Updated` to today, and update that client file's header. Edit only the user's rows, only in that user's assigned clients.
 9. **Report and verify.** Write `tmp/remove-user-<email-slug>.md` (the email with `@` and `.` replaced by `-`) with the user email, the date, each Team row removed, each owner change, each in-flight change, and one account outcome per system. Run `python3 scripts/check.py` and fix every error before reporting done. Tell the operator about any `pending` account.
 
 ## Writes

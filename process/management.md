@@ -1,4 +1,4 @@
-# Lifecycle Stage: management (version 5)
+# Lifecycle Stage: management (version 6)
 
 # Application Health Review
 ## Purpose
@@ -14,7 +14,7 @@ Management
 system-administrator
 
 ## Cadence
-Once each calendar month, and whenever the operator suspects the application has drifted.
+Once each calendar month, and whenever the operator suspects the application has drifted. Task 1 starts when `python3 scripts/management-checklist.py` shows the period due, or when the operator asks for the review.
 
 ## Default Cadence
 Monthly
@@ -31,31 +31,31 @@ Repository Markdown
 - `system/application-backlog.md` and `system/question-journal.md`.
 - `system/management-checklist.md`.
 
-## Stages
-### Stage 1: Review Application Health
-#### Entry Criteria
-The period is due according to `python3 scripts/management-checklist.py`, or the operator asks for the review.
+## Tasks
+### Task 1: Review Application Health
+#### Type
+Agent Interactive
 
-#### Owner
+#### Owner Role
 - system-administrator
 
 #### Description
-Run the full check and the tests, list backlog items and question-journal rows that are open past a reasonable age, and list in-flight runs that have not changed for the period. For each exception, decide with the operator whether to fix it now, add it to the backlog, or accept it, and record the decision.
+Run the full check and the tests, list backlog items and question-journal rows that are open past a reasonable age, list in-flight runs that have not changed for the period, and list every `Failed` run in `system/proactive-runs.md` since the last checklist row of this process. For each exception, decide with the operator whether to fix it now, add it to the backlog, or accept it, and record the decision.
 
 #### Graduation Criteria
 Every exception has a recorded resolution, `python3 scripts/check.py --all` exits 0, and the operator confirms the review is complete.
 
 #### Branching and Terminal Paths
-Exceptions found: each is resolved or added to the backlog, then the stage advances. Nothing found: the stage advances directly to the next stage.
+Exceptions found: each is resolved or added to the backlog, then the task advances. Nothing found: the task advances directly to the next task.
 
-#### Stage Skill
+#### Skill
 `review-application-health`
 
-### Stage 2: Record Completion
-#### Entry Criteria
-Stage 1 graduated for the period.
+### Task 2: Record Completion
+#### Type
+Agent Interactive
 
-#### Owner
+#### Owner Role
 - system-administrator
 
 #### Description
@@ -67,7 +67,7 @@ The checklist row exists and `python3 scripts/check.py` passes.
 #### Branching and Terminal Paths
 Done: the review is complete for the period and the run ends.
 
-#### Stage Skill
+#### Skill
 `review-application-health`
 
 ## Outputs
@@ -78,7 +78,7 @@ Done: the review is complete for the period and the run ends.
 - The review reports facts the checks and records show. It never edits a client folder and never records a client fact.
 - A repeat review of a period is a new checklist row, never an edit of an earlier one.
 - Never skip an exception: each ends resolved, on the backlog, or accepted with the operator's word.
-- The review needs the operator, so it is never run as a scheduled task. `setup-my-account` schedules it, for each user who holds a role that owns a stage, only as a reminder at the `## Default Cadence` to run `review-application-health`; the reminder asks no question and changes no record.
+- The review needs the operator, so it is never run as a scheduled task. Its reminder is the `schedule` entry in the front matter of `review-application-health` (action `Remind`, cadence `Monthly`, owner `system-administrator`), which `setup-my-account` schedules for each user who holds that role; the reminder asks no question and changes no record.
 
 ## Related
 - `system/management-checklist.md`, `scripts/management-checklist.py`, `scripts/check.py`, `scripts/run-tests.py`
@@ -102,7 +102,7 @@ Management
 customer-success-manager
 
 ## Cadence
-Once each calendar month, for the coming month, and again whenever a late change order, pause, or exit must reach finance before the month starts.
+Once each calendar month, for the coming month, and again whenever a late change order, pause, or exit must reach finance before the month starts. Task 1 starts when `python3 scripts/management-checklist.py` shows the period due, or when the owner asks for the review.
 
 ## Default Cadence
 Monthly
@@ -119,31 +119,31 @@ Repository Markdown
 - The Billing Email in `system/organization.md`.
 - `system/management-checklist.md` and the output of `python3 scripts/management-checklist.py`.
 
-## Stages
-### Stage 1: Prepare Billing Review
-#### Entry Criteria
-The period is due according to `python3 scripts/management-checklist.py`, or the owner asks for the review, and the Billing Email in `system/organization.md` is not `None`.
+## Tasks
+### Task 1: Prepare Billing Review
+#### Type
+Agent Interactive
 
-#### Owner
+#### Owner Role
 - customer-success-manager
 
 #### Description
-Read each client folder in its own pass, in client-name order, and build one section per client from that folder alone. An `Internal` folder gets the single line "Internal, not billed". For a `Client` folder, list every contracted line that starts billing (by its Bills From), continues, stops, or changes in the coming month, by product and order form with its dates; each `On Confirmation` line as not yet billable until a `Billing starts` decision row records the date; each `Fee change:` and `Third-party cost approved:` decision row dated in the review month; each `Auto-Renew` line whose notice deadline falls between today and the end of the coming month; and each pause and exit with its dates and Billing position or last day of service. Anything the records leave unclear, such as a `None` date, is listed as an exception and resolved with the owner. The result is one Gmail draft to the Billing Email and the same content as one private Claude artifact, with no amount anywhere.
+Runs only when the Billing Email in `system/organization.md` is not `None`; otherwise it stops as its Branching says. Read each client folder in its own pass, in client-name order, and build one section per client from that folder alone. An `Internal` folder gets the single line "Internal, not billed". For a `Client` folder, list every contracted line that starts billing (by its Bills From), continues, stops, or changes in the coming month, by product and order form with its dates; each `On Confirmation` line as not yet billable until a `Billing starts` decision row records the date; each `Fee change:` and `Third-party cost approved:` decision row dated in the review month; each `Auto-Renew` line whose notice deadline falls between today and the end of the coming month; and each pause and exit with its dates and Billing position or last day of service. Anything the records leave unclear, such as a `None` date, is listed as an exception and resolved with the owner. The result is one Gmail draft to the Billing Email and the same content as one private Claude artifact, with no amount anywhere.
 
 #### Graduation Criteria
 Every exception has a recorded resolution, the owner confirmed the content, the draft is in Gmail unsent, and the artifact is published privately.
 
 #### Branching and Terminal Paths
-Exceptions found: each is resolved, opened as a client issue for that client, or accepted with the owner's word, then the stage advances. No billable change: the draft says so for each client and the stage advances. Billing Email is `None`: stop; it is filled through `update-legal-documents` or `setup-application` before the review runs.
+Exceptions found: each is resolved, opened as a client issue for that client, or accepted with the owner's word, then the task advances. No billable change: the draft says so for each client and the task advances. Billing Email is `None`: stop; it is filled through `update-legal-documents` or `setup-application` before the review runs.
 
-#### Stage Skill
-`management-review-billing`
+#### Skill
+`management-review-billing` `review`
 
-### Stage 2: Record Completion
-#### Entry Criteria
-Stage 1 graduated for the period.
+### Task 2: Record Completion
+#### Type
+Agent Interactive
 
-#### Owner
+#### Owner Role
 - customer-success-manager
 
 #### Description
@@ -155,8 +155,8 @@ The checklist row exists and `python3 scripts/check.py` passes.
 #### Branching and Terminal Paths
 Done: the review is complete for the period and the run ends. A person sends the draft to finance.
 
-#### Stage Skill
-`management-review-billing`
+#### Skill
+`management-review-billing` `review`
 
 ## Outputs
 - One unsent Gmail draft to the Billing Email and one private Claude artifact with the same content.
@@ -170,7 +170,7 @@ Done: the review is complete for the period and the run ends. A person sends the
 - An `On Confirmation` line is not billable until a `Billing starts` decision row records the date billing starts.
 - An `Internal` folder is listed only as "Internal, not billed": no line, renewal, pause, or exit of it is listed.
 - A person sends the draft; the agent never sends it. A repeat review of a period is a new checklist row.
-- The review needs the owner, so it is never run as a scheduled task. `setup-my-account` schedules it, for each user who holds a role that owns a stage, only as a reminder at the `## Default Cadence` to run `management-review-billing`; the reminder asks no question and changes no record.
+- The review needs the owner, so it is never run as a scheduled task. Its reminder is the `schedule` entry in the front matter of `management-review-billing` (mode `review`, action `Remind`, cadence `Monthly`, owner `customer-success-manager`), which `setup-my-account` schedules for each user who holds that role; the reminder asks no question and changes no record.
 
 ## Related
 - `clients/contracted-products`, `clients/decision-log`, `clients/client`, `system/organization`, `system/management-checklist`

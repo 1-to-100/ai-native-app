@@ -6,6 +6,7 @@ Usage:
   python3 scripts/check.py <client-slug>    # one client folder
   python3 scripts/check.py --staged         # require updated/updated_by changes on staged data docs
   python3 scripts/check.py --root <path>    # lint another checkout (used by tests)
+  python3 scripts/check.py --tasks          # print every process task, one line each, and run no check
 
 Scope: with no argument it checks the framework and only the client folders changed since the remote main branch (all clients when an input every client lints against changed, or when git cannot say). `--all` checks everything, `--framework` checks no client folder, and a client slug checks that folder only.
 Reports findings as ERROR or WARN; never edits a file. Exit code 1 on any ERROR.
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import zoneinfo
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = ROOT / "docs"
@@ -236,16 +238,41 @@ VERSION_CITATION_RE = re.compile(
     r"(?:formats/(?P<path>(?:system|clients|external)/[a-z0-9-]+)(?:\.md)?|`(?P<id>(?:system|clients|external)/[a-z0-9-]+)`)"
     r"[\s`(,]{0,4}(?:format_)?version (?P<ver>\d+)"
 )
-STAGE_HEADING_LINE_RE = re.compile(r"^### Stage \d+: \S")
-STAGE_CITATION_RE = re.compile(r"(?<![\w#])Stage ([2-9]|\d{2,})(?![\w])")
+TASK_HEADING_LINE_RE = re.compile(r"^### Task \d+: \S")
+TASK_CITATION_RE = re.compile(r"(?<![\w#])Task ([2-9]|\d{2,})(?![\w])")
 STALE_ISSUES_RE = re.compile(r"(?<![\w-])open-issues(?:\.md|(?= #\d))")
 STALE_OPEN_ITEMS_RE = re.compile(r"(?<![\w-])open-items(?:\.md|(?= #\d))")
 # The retired client order-form record; the external layout contract `external/order-form.md` is current.
 STALE_ORDER_FORM_RE = re.compile(r"(?<![\w-])(?:(?<!external/)order-form\.md|order-form\.pdf|products-and-services\.md|clients/order-form|system/products-and-services)")
 ISSUE_SOURCE_RE = re.compile(r"issue #([1-9]\d*)")
 LIFECYCLE_TITLE_RE = re.compile(r"^# Lifecycle Stage: ([a-z0-9-]+) \(version (\d+)\)$")
-STAGE_HEADING_RE = re.compile(r"^Stage (\d+): \S.*$")
-AUTOMATION_RE = re.compile(r"^Automation: (?:On-Demand|Recurring \((?P<schedule>.+)\)|On Trigger \((?P<trigger>.+)\))$")
+TASK_HEADING_RE = re.compile(r"^Task (\d+): \S.*$")
+TASK_TYPES = [
+    "Manual", "Agent Interactive", "Agent On Demand", "Agent Scheduled", "Agent Triggered", "Agent Review", "Code",
+]
+PERSON_TYPES = {"Manual", "Agent Interactive"}  # a person does the work or takes its decisions
+NO_SKILL_TYPES = {"Manual", "Code"}
+ENTRY_TYPES = {"Agent Scheduled": "schedule", "Agent Triggered": "trigger"}  # the front-matter entry that runs the task
+AGENT_RESPONSIBLE = "Agent"
+SKILL_VALUE_RE = re.compile(r"^`(?P<skill>[a-z0-9-]+)`(?: `(?P<mode>[a-z0-9-]+)`)?$")
+CODE_VALUE_RE = re.compile(
+    r"^`(?:(?P<script>scripts/[A-Za-z0-9_.-]+\.py)(?: [^`\s][^`]*)?|(?P<workflow>\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml))`$"
+)
+# Retired stage structure (formats/system/process.md, Converting a stage-based process); each is an ERROR.
+RETIRED_PROCESS_SECTION = "Stages"
+RETIRED_TASK_FIELDS = ["Entry Criteria", "Owner", "Stage Skill", "Implementing Skills"]
+RETIRED_HEADING_RE = re.compile(r"^Stage \d+:")
+RETIRED_OWNER_RE = re.compile(r"^\s*(?:- )?Automation:", re.M)
+RETIRED_SKILL_RE = re.compile(r"Manual \(Gap\)|External \(")
+# Schedule and trigger entries in skill front matter (.agents/skills/AGENTS.md).
+ENTRY_KINDS = {"schedule": "cadence", "trigger": "event"}
+ENTRY_CADENCES = {"Daily", "Weekly", "Monthly", "Quarterly", "Annually"}
+ENTRY_ACTIONS = {"Run", "Propose", "Remind"}
+ALL_USERS = "All users"
+ENTRY_FIRST_RE = re.compile(r"^  - mode: (?P<value>.*)$")
+ENTRY_FIELD_RE = re.compile(r"^    (?P<key>[a-z]+): (?P<value>.*)$")
+ENTRY_MODE_RE = re.compile(r"^(?:None|[a-z0-9]+(?:-[a-z0-9]+)*)$")
+YAML_LEADING = set("'\"[]{}&*!|>%@`#,?-:")
 TARGET_SCOPES = {"Client", "Prospect", "Management", "Application"}
 DEFAULT_CADENCES = {"On Demand", "Daily", "Weekly", "Monthly", "Quarterly", "Annually"}
 MANAGEMENT_FILE = "management.md"
@@ -260,14 +287,13 @@ WORK_LAYER_TYPES = ["Client Issue", "In Flight Run", "Backlog Item"]
 PROJECT_RE = re.compile(r"^[A-Za-z0-9_.-]+/\d+$")
 WORK_LAYER_COLUMNS = ["Type", "Source", "Title Format", "Closes When"]
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
-RUN_OUTCOMES = {"Proposed", "Accepted", "Corrected", "Rejected", "Failed", "Skipped"}
-RUN_COLUMNS = ["#", "Date", "Process", "Stage", "Skill", "Trigger", "Outcome", "Proposal"]
+RUN_OUTCOMES = {"Completed", "Failed"}
+RETIRED_RUN_OUTCOMES = {"Proposed", "Accepted", "Corrected", "Rejected", "Skipped"}  # rows logged before version 2
+RUN_COLUMNS = ["#", "Date", "Process", "Task", "Skill", "Trigger", "Outcome", "Proposal"]
 SOURCE_REVIEW_COLUMNS = ["#", "Date", "Application", "Rows Read", "Rows Offered", "Rows Unparsed"]
 SOURCE_DISPOSITION_COLUMNS = ["Review", "Application", "Source Heading", "Source Status", "Fingerprint", "Verdict", "Reference"]
 SOURCE_VERDICTS = {"Adopt", "Not Applicable", "Already Covered", "Defer"}
 FINGERPRINT_RE = re.compile(r"^[0-9a-f]{12}$")
-ELIGIBLE_WINDOW_DAYS = 30
-ELIGIBLE_MIN_ACCEPTED = 3
 CHECKLIST_COLUMNS = ["#", "Process", "Period", "Completed", "Completed By", "Report"]
 PROCESS_SECTIONS = [
     "Purpose",
@@ -278,23 +304,23 @@ PROCESS_SECTIONS = [
     "Default Cadence",
     "System of Record",
     "Inputs",
-    "Stages",
+    "Tasks",
     "Outputs",
     "Rules",
     "Related",
 ]
 OPTIONAL_PROCESS_SECTION = "Process Skill"
 REPORTING_SECTION = "Reporting"
-STAGE_SECTIONS = [
-    "Entry Criteria",
-    "Owner",
+TASK_SECTIONS = [
+    "Type",
+    "Owner Role",
     "Description",
     "Graduation Criteria",
     "Branching and Terminal Paths",
-    "Stage Skill",
+    "Skill",
 ]
-LEGACY_STAGE_SKILL = "Implementing Skills"
-IN_FLIGHT_COLUMNS = ["#", "Opened", "Process", "Stage", "Responsible", "Updated", "Status Notes"]
+CODE_SECTION = "Code"
+IN_FLIGHT_COLUMNS = ["#", "Opened", "Process", "Task", "Responsible", "Updated", "Status Notes"]
 COMPLETED_COLUMNS = ["#", "Opened", "Completed", "Process", "Outcome", "Status Notes"]
 SECRET_RE = re.compile(
     r"(?i)\b(password|api[_-]?key|secret|access[_-]?token|token)\b\s*[:=]\s*\S+"
@@ -314,7 +340,9 @@ def configure(root: Path) -> None:
     SYSTEM_DIR = ROOT / "system"
     SKILLS_DIR = ROOT / ".agents" / "skills"
     SCRIPTS_DIR = ROOT / "scripts"
+    process_sections.cache_clear()
     process_map.cache_clear()
+    skill_entries.cache_clear()
     gitignored.cache_clear()
 
 
@@ -531,15 +559,37 @@ def check_global_context(versions: dict[str, int], findings: list[str]) -> int:
     return 1
 
 
-def parse_owner(value: str) -> tuple[str, list[str]]:
-    """Classify a stage's #### Owner as ('Automation', []), ('Roles', [slugs]), or ('Invalid', [])."""
-    text = value.strip()
-    if AUTOMATION_RE.match(text):
-        return "Automation", []
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
+class Task(NamedTuple):
+    """One parsed `### Task N: <Name>` of a process. Fields missing from the text are empty."""
+    name: str
+    type: str
+    roles: list[str]
+    skill: str
+    mode: str
+    code: str
+    description: str
+
+
+def parse_roles(value: str) -> list[str] | None:
+    """A task's #### Owner Role as role slugs, or None when it is not a bullet list."""
+    lines = [line.strip() for line in value.strip().splitlines() if line.strip()]
     if lines and all(line.startswith("- ") for line in lines):
-        return "Roles", [line[2:].strip() for line in lines]
-    return "Invalid", []
+        return [line[2:].strip() for line in lines]
+    return None
+
+
+def parse_task(name: str, body: str) -> Task:
+    h4 = dict(parse_sections(body, 4))
+    match = SKILL_VALUE_RE.match(h4.get("Skill", "").strip())
+    return Task(
+        name=name,
+        type=h4.get("Type", "").strip(),
+        roles=parse_roles(h4.get("Owner Role", "")) or [],
+        skill=match.group("skill") if match else "",
+        mode=(match.group("mode") or "") if match else "",
+        code=h4.get(CODE_SECTION, "").strip().strip("`"),
+        description=h4.get("Description", ""),
+    )
 
 
 def lifecycle_files() -> list[Path]:
@@ -549,17 +599,39 @@ def lifecycle_files() -> list[Path]:
 
 
 @functools.lru_cache(maxsize=None)
-def process_map() -> dict[str, dict[str, tuple[str, list[str]]]]:
-    """Every process name under process/ mapped to its stage headings and parsed owners. Reports nothing."""
-    processes: dict[str, dict[str, tuple[str, list[str]]]] = {}
+def process_sections() -> tuple[tuple[Path, str, str], ...]:
+    """Every (lifecycle file, process name, process body) under process/. Reports nothing."""
+    found: list[tuple[Path, str, str]] = []
     for path in lifecycle_files():
         lines = path.read_text(encoding="utf-8").splitlines()
         for name, body in parse_sections("\n".join(lines[1:]), 1):
-            stages: dict[str, tuple[str, list[str]]] = {}
-            for stage_name, stage_body in parse_sections(dict(parse_sections(body, 2)).get("Stages", ""), 3):
-                stages[stage_name] = parse_owner(dict(parse_sections(stage_body, 4)).get("Owner", ""))
-            processes.setdefault(name, stages)
+            found.append((path, name, body))
+    return tuple(found)
+
+
+def process_tasks(body: str) -> list[Task]:
+    return [parse_task(name, text) for name, text in parse_sections(dict(parse_sections(body, 2)).get("Tasks", ""), 3)]
+
+
+@functools.lru_cache(maxsize=None)
+def process_map() -> dict[str, dict[str, Task]]:
+    """Every process name under process/ mapped to its task headings and parsed tasks. Reports nothing."""
+    processes: dict[str, dict[str, Task]] = {}
+    for _, name, body in process_sections():
+        processes.setdefault(name, {task.name: task for task in process_tasks(body)})
     return processes
+
+
+def mirrored(tasks: dict[str, Task]) -> bool:
+    """The mirror rule: a process's runs are mirrored to GitHub only when a person may act in it."""
+    return any(task.type in PERSON_TYPES for task in tasks.values())
+
+
+def responsible_default(task: Task) -> str:
+    """The Responsible value of a run that has just entered a task (formats/clients/process-runs.md)."""
+    if task.type in PERSON_TYPES:
+        return task.roles[0] if task.roles else ""
+    return AGENT_RESPONSIBLE
 
 
 def role_statuses() -> dict[str, str]:
@@ -582,36 +654,191 @@ def check_process_skill(slug: str, where: str, findings: list[str]) -> None:
             findings.append(f"ERROR {where}: Process Skill {slug!r} '## Modes' must name `{mode}`")
 
 
-def stage_skill_owners() -> dict[str, list[tuple[str, list[str]]]]:
-    """Each skill named by a stage, mapped to (stage heading, owning role slugs) pairs. Reports nothing."""
-    found: dict[str, list[tuple[str, list[str]]]] = {}
-    for path in lifecycle_files():
-        lines = path.read_text(encoding="utf-8").splitlines()
-        for _, body in parse_sections("\n".join(lines[1:]), 1):
-            for stage_name, stage_body in parse_sections(dict(parse_sections(body, 2)).get("Stages", ""), 3):
-                h4 = dict(parse_sections(stage_body, 4))
-                value = h4.get("Stage Skill", h4.get(LEGACY_STAGE_SKILL, ""))
-                _, owners = parse_owner(h4.get("Owner", ""))
-                for skill in re.findall(r"`([a-z0-9-]+)`", value):
-                    found.setdefault(skill, []).append((stage_name, owners))
+def task_skill_owners() -> dict[str, list[tuple[str, str, list[str]]]]:
+    """Each skill named in a task's #### Skill, mapped to (process, task heading, Owner Role slugs). Reports nothing."""
+    found: dict[str, list[tuple[str, str, list[str]]]] = {}
+    for name, tasks in process_map().items():
+        for task in tasks.values():
+            if task.skill:
+                found.setdefault(task.skill, []).append((name, task.name, task.roles))
     return found
 
 
-def skill_stage_files() -> dict[str, set[str]]:
-    """Each skill named as a Stage Skill or Process Skill, mapped to the slugs of the lifecycle stage files naming it."""
+def skill_task_files() -> dict[str, set[str]]:
+    """Each skill named as a Task Skill (#### Skill) or Process Skill, mapped to the lifecycle stage files naming it."""
     found: dict[str, set[str]] = {}
-    for path in lifecycle_files():
-        lines = path.read_text(encoding="utf-8").splitlines()
-        for _, body in parse_sections("\n".join(lines[1:]), 1):
-            sections = dict(parse_sections(body, 2))
-            values = [sections.get(OPTIONAL_PROCESS_SECTION, "")]
-            for _, stage_body in parse_sections(sections.get("Stages", ""), 3):
-                h4 = dict(parse_sections(stage_body, 4))
-                values.append(h4.get("Stage Skill", h4.get(LEGACY_STAGE_SKILL, "")))
-            for value in values:
-                for skill in re.findall(r"`([a-z0-9-]+)`", value):
-                    found.setdefault(skill, set()).add(path.stem)
+    for path, _, body in process_sections():
+        process_skill = dict(parse_sections(body, 2)).get(OPTIONAL_PROCESS_SECTION, "")
+        named = re.findall(r"`([a-z0-9-]+)`", process_skill) + [task.skill for task in process_tasks(body) if task.skill]
+        for skill in named:
+            found.setdefault(skill, set()).add(path.stem)
     return found
+
+
+def parse_front_matter(text: str) -> tuple[dict[str, str], list[dict[str, str]], list[str]] | None:
+    """A skill's front matter: its top-level keys, its schedule and trigger entries, and malformed-entry problems.
+
+    Top-level keys are the unindented `key: value` lines; indented lines belong only to a `schedule:` or `trigger:`
+    list in the strict shape of .agents/skills/AGENTS.md. Returns None when there is no front matter.
+    """
+    match = FRONT_MATTER_RE.match(text)
+    if not match:
+        return None
+    fields: dict[str, str] = {}
+    entries: list[dict[str, str]] = []
+    problems: list[str] = []
+    kind = ""
+    current: dict[str, str] | None = None
+    for line in match.group(1).splitlines():
+        if not line.strip():
+            continue
+        if not line[0].isspace():
+            key, sep, value = line.partition(":")
+            if sep:
+                fields[key.strip()] = value.strip()
+            kind, current = "", None
+            if key.strip() in ENTRY_KINDS:
+                if value.strip():
+                    problems.append(f"front matter {key.strip()} must be empty, with its entries on the indented lines below")
+                else:
+                    kind = key.strip()
+            continue
+        if not kind:
+            problems.append(f"indented front matter line {line.strip()!r} is outside a schedule or trigger list")
+            continue
+        first = ENTRY_FIRST_RE.match(line)
+        if first:
+            current = {"kind": kind, "keys": "mode", "mode": first.group("value").strip()}
+            entries.append(current)
+            continue
+        field = ENTRY_FIELD_RE.match(line)
+        if field and current is not None:
+            current["keys"] += "," + field.group("key")
+            current[field.group("key")] = field.group("value").strip()
+            continue
+        problems.append(f"malformed {kind} entry line {line.strip()!r}")
+    return fields, entries, problems
+
+
+def front_fields(text: str) -> dict[str, str]:
+    parsed = parse_front_matter(text)
+    return parsed[0] if parsed else {}
+
+
+@functools.lru_cache(maxsize=None)
+def skill_entries() -> tuple[tuple[str, dict[str, str]], ...]:
+    """Every well-shaped schedule or trigger entry in skill front matter, as (skill, entry). Reports nothing."""
+    found: list[tuple[str, dict[str, str]]] = []
+    if not SKILLS_DIR.is_dir():
+        return ()
+    for folder in sorted(path for path in SKILLS_DIR.iterdir() if path.is_dir()):
+        path = folder / "SKILL.md"
+        parsed = parse_front_matter(path.read_text(encoding="utf-8")) if path.is_file() else None
+        for entry in parsed[1] if parsed else []:
+            if entry["keys"] == f"mode,{ENTRY_KINDS[entry['kind']]},action,owner":
+                found.append((folder.name, entry))
+    return tuple(found)
+
+
+def entry_label(entry: dict[str, str]) -> str:
+    return f"{entry['kind']} {entry[ENTRY_KINDS[entry['kind']]]} {entry['action']} ({entry['owner']})"
+
+
+def entry_matches_task(entry: dict[str, str], task: Task) -> bool:
+    """The entry runs, proposes for, or reminds about this task's skill in the task's mode."""
+    return entry["mode"] == (task.mode or "None") or (entry["mode"] == "None" and not task.mode)
+
+
+def check_entries(roles: dict[str, str], findings: list[str]) -> None:
+    """The schedule and trigger entries in skill front matter against each other and the tasks in process/."""
+    tasks = [(rel(path), name, task) for path, name, body in process_sections() for task in process_tasks(body)]
+    management = management_processes()
+    management_skills: dict[str, set[str]] = {}
+    for _, name, task in tasks:
+        if name in management and task.skill:
+            management_skills.setdefault(task.skill, set()).add(management[name])
+    described = {skill for _, _, task in tasks for skill in re.findall(r"`([a-z0-9-]+)`", task.description)}
+    named = {task.skill for _, _, task in tasks if task.skill} | described
+    if not SKILLS_DIR.is_dir():
+        return
+    for folder in sorted(path for path in SKILLS_DIR.iterdir() if path.is_dir()):
+        path = folder / "SKILL.md"
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        parsed = parse_front_matter(text)
+        if parsed is None:
+            continue
+        where = rel(path)
+        _, entries, problems = parsed
+        for problem in problems:
+            findings.append(f"ERROR {where}: {problem}")
+        for entry in entries:
+            kind = entry["kind"]
+            detail_key = ENTRY_KINDS[kind]
+            expected = f"mode,{detail_key},action,owner"
+            label = f"{kind} entry (mode {entry.get('mode', '')!r})"
+            if entry["keys"] != expected:
+                findings.append(f"ERROR {where}: malformed {label}: keys must be {expected.replace(',', ', ')} in that order")
+                continue
+            mode, detail, action, owner = entry["mode"], entry[detail_key], entry["action"], entry["owner"]
+            if not ENTRY_MODE_RE.match(mode):
+                findings.append(f"ERROR {where}: malformed {label}: mode must be a mode of the skill or None")
+            elif mode != "None" and f"`{mode}`" not in text.split("\n---\n", 1)[-1]:
+                findings.append(f"WARN  {where}: {label} names mode {mode!r}, which the skill never names in backticks")
+            if kind == "schedule" and detail not in ENTRY_CADENCES:
+                findings.append(f"ERROR {where}: malformed {label}: cadence {detail!r} is not one of {sorted(ENTRY_CADENCES)}")
+            if kind == "trigger" and (
+                not detail or ": " in detail or " #" in detail or detail[0] in YAML_LEADING
+                or has_secret(detail) or CONTACT_EMAIL_RE.search(detail)
+            ):
+                findings.append(
+                    f"ERROR {where}: malformed {label}: event must be plain text with no ': ', no ' #', no leading quote or "
+                    "YAML indicator, and no credential or email address"
+                )
+            if action not in ENTRY_ACTIONS:
+                findings.append(f"ERROR {where}: malformed {label}: action {action!r} is not one of {sorted(ENTRY_ACTIONS)}")
+            if owner == ALL_USERS:
+                if action != "Remind":
+                    findings.append(f"ERROR {where}: malformed {label}: owner 'All users' is allowed only with action Remind")
+            elif roles.get(owner) != "Active":
+                findings.append(f"ERROR {where}: malformed {label}: owner {owner!r} is not an Active role slug or 'All users'")
+            if action == "Run":
+                if mode == "None":
+                    findings.append(f"ERROR {where}: malformed {label}: a Run entry names a real mode of the skill")
+                task_type = next(name for name, entry_kind in ENTRY_TYPES.items() if entry_kind == kind)
+                if not any(
+                    task.type == task_type and task.skill == folder.name and task.mode == mode and task.roles[:1] == [owner]
+                    for _, _, task in tasks
+                ):
+                    findings.append(
+                        f"ERROR {where}: {label} has action Run but no {task_type} task names this skill in mode {mode!r} "
+                        f"with first Owner Role {owner!r}"
+                    )
+            elif owner != ALL_USERS and folder.name not in named:
+                findings.append(f"WARN  {where}: {label} has action {action} but no task names this skill")
+            if action == "Remind" and kind == "schedule" and folder.name in management_skills:
+                cadences = management_skills[folder.name]
+                if detail not in cadences:
+                    findings.append(
+                        f"ERROR {where}: {label} reminds about a Management process whose Default Cadence is "
+                        f"{' or '.join(sorted(cadences))}, not {detail!r}"
+                    )
+    entries = skill_entries()
+    for file, name, task in tasks:
+        kind = ENTRY_TYPES.get(task.type)
+        if not kind or not task.skill:
+            continue
+        owner = task.roles[0] if task.roles else ""
+        if not any(
+            skill == task.skill and entry["kind"] == kind and entry["mode"] == task.mode
+            and entry["action"] == "Run" and entry["owner"] == owner
+            for skill, entry in entries
+        ):
+            findings.append(
+                f"ERROR {file} -> # {name} -> ### {task.name}: an {task.type} task needs a {kind} entry in the front matter of "
+                f"{task.skill!r} with mode {task.mode or 'None'!r}, action Run, and owner {owner!r}"
+            )
 
 
 def skill_groups(roles: dict[str, str]) -> tuple[list[str], list[str]]:
@@ -642,7 +869,7 @@ def check_skill_group(
         if group in stage_groups:
             for other in sorted(named_in - {group}):
                 findings.append(
-                    f"{level} {where}: in stage group {group!r} but named as a Stage Skill or Process Skill by process/{other}.md"
+                    f"{level} {where}: in stage group {group!r} but named as a Task Skill or Process Skill by process/{other}.md"
                 )
         elif group in role_groups:
             if group not in skill_roles:
@@ -754,40 +981,14 @@ def lint_work_layer(body: str, findings: list[str], where: str) -> None:
         findings.append(f"ERROR {where}: must not contain a credential")
 
 
-def proactive_stages() -> dict[tuple[str, str], tuple[str, str, str]]:
-    """Automation stages bound to a schedule or trigger: (process, stage) -> (mode, detail, skill). Reports nothing."""
-    found: dict[tuple[str, str], tuple[str, str, str]] = {}
-    for path in lifecycle_files():
-        lines = path.read_text(encoding="utf-8").splitlines()
-        for name, body in parse_sections("\n".join(lines[1:]), 1):
-            for stage_name, stage_body in parse_sections(dict(parse_sections(body, 2)).get("Stages", ""), 3):
-                h4 = dict(parse_sections(stage_body, 4))
-                match = AUTOMATION_RE.match(h4.get("Owner", "").strip())
-                if not match or (not match.group("schedule") and not match.group("trigger")):
-                    continue
-                value = h4.get("Stage Skill", h4.get(LEGACY_STAGE_SKILL, ""))
-                skills = re.findall(r"`([a-z0-9-]+)`", value)
-                mode = "Recurring" if match.group("schedule") else "On Trigger"
-                found[(name, stage_name)] = (mode, match.group("schedule") or match.group("trigger"), skills[0] if skills else "")
-    return found
-
-
-def stage_eligibility(rows: list[list[str]], process_name: str, stage_name: str, day: dt.date) -> tuple[bool, str]:
-    """Whether a stage may run proactively: enough Accepted runs in the window and no Corrected, Rejected, or Failed run."""
-    start = day - dt.timedelta(days=ELIGIBLE_WINDOW_DAYS)
-    accepted = 0
-    for _, run_day, process, stage, _, _, outcome, _ in rows:
-        if process != process_name or stage != stage_name or not valid_date(run_day):
-            continue
-        if not start < dt.date.fromisoformat(run_day) <= day:
-            continue
-        if outcome in {"Corrected", "Rejected", "Failed"}:
-            return False, f"a run in the last {ELIGIBLE_WINDOW_DAYS} days was {outcome}"
-        if outcome == "Accepted":
-            accepted += 1
-    if accepted < ELIGIBLE_MIN_ACCEPTED:
-        return False, f"{accepted} of {ELIGIBLE_MIN_ACCEPTED} accepted runs in the last {ELIGIBLE_WINDOW_DAYS} days"
-    return True, f"{accepted} accepted runs in the last {ELIGIBLE_WINDOW_DAYS} days and none corrected, rejected, or failed"
+def proactive_tasks() -> dict[tuple[str, str], Task]:
+    """Agent Scheduled and Agent Triggered tasks: (process, task heading) -> task. Reports nothing."""
+    return {
+        (name, task.name): task
+        for name, tasks in process_map().items()
+        for task in tasks.values()
+        if task.type in ENTRY_TYPES
+    }
 
 
 def lint_proactive_runs(body: str, findings: list[str], where: str) -> None:
@@ -798,9 +999,9 @@ def lint_proactive_runs(body: str, findings: list[str], where: str) -> None:
     rows = parse_table(secs[0][1], RUN_COLUMNS, findings, f"{where} -> # Runs")
     if not rows:
         return
-    stages = proactive_stages()
+    tasks = proactive_tasks()
     seen: set[int] = set()
-    for number_text, day, process_name, stage_name, skill, trigger, outcome, proposal in rows:
+    for number_text, day, process_name, task_name, skill, trigger, outcome, proposal in rows:
         try:
             number = int(number_text)
             if number <= 0 or number in seen:
@@ -810,20 +1011,22 @@ def lint_proactive_runs(body: str, findings: list[str], where: str) -> None:
             findings.append(f"ERROR {where}: # {number_text!r} is duplicate or not a positive integer")
         if not valid_date(day):
             findings.append(f"ERROR {where}: Date must be YYYY-MM-DD")
-        bound = stages.get((process_name, stage_name))
-        if bound is None:
-            findings.append(f"ERROR {where}: {process_name!r} / {stage_name!r} is not a Recurring or On Trigger Automation stage")
-        elif bound[2] != skill:
-            findings.append(f"ERROR {where}: Skill {skill!r} is not the skill {bound[2]!r} named by {stage_name!r}")
-        if outcome not in RUN_OUTCOMES:
-            findings.append(f"ERROR {where}: Outcome {outcome!r} is not a run outcome")
-        if " " in proposal:
-            findings.append(f"ERROR {where}: Proposal must have no spaces")
-        if proposal == "None" and outcome not in {"Failed", "Skipped"}:
-            findings.append(f"ERROR {where}: Proposal cannot be None for a {outcome} run")
         if has_secret(" ".join([trigger, proposal])) or CONTACT_EMAIL_RE.search(trigger) or CONTACT_EMAIL_RE.search(proposal):
             findings.append(f"ERROR {where}: a run row must not hold a credential or an email address")
-
+        if task_name.startswith("Stage "):
+            continue  # a row logged before version 2 is frozen history
+        bound = tasks.get((process_name, task_name))
+        if bound is None:
+            findings.append(f"ERROR {where}: {process_name!r} / {task_name!r} is not an Agent Scheduled or Agent Triggered task")
+        elif bound.skill != skill:
+            findings.append(f"ERROR {where}: Skill {skill!r} is not the skill {bound.skill!r} named by {task_name!r}")
+        if outcome not in RUN_OUTCOMES:
+            retired = " (retired: valid only on rows logged before version 2)" if outcome in RETIRED_RUN_OUTCOMES else ""
+            findings.append(f"ERROR {where}: Outcome {outcome!r} is not Completed or Failed{retired}")
+        elif outcome == "Completed" and not COMMIT_RE.match(proposal):
+            findings.append(f"ERROR {where}: a Completed run's Proposal is the hash of the commit it started from (7 to 40 hex)")
+        elif outcome == "Failed" and proposal != "None":
+            findings.append(f"ERROR {where}: a Failed run's Proposal is None")
 
 
 def lint_source_backlog_reviews(body: str, backlog_headings: set[str], findings: list[str], where: str) -> None:
@@ -985,59 +1188,89 @@ def check_processes(findings: list[str]) -> int:
                 findings.append(f"ERROR {where} -> ### Mode: {mode!r} is not a system-of-record mode")
             if mode == "External System" and "https://" not in sor_map.get("Location", ""):
                 findings.append(f"ERROR {where} -> ### Location: External System must include an https:// link")
-            stages = parse_sections(sec_map.get("Stages", ""), 3)
-            process_stage_skills: set[str] = set()
-            if not stages:
-                findings.append(f"ERROR {where} -> ## Stages: at least one stage is required")
-            for index, (stage_name, stage_body) in enumerate(stages, start=1):
-                stage_where = f"{where} -> ### {stage_name}"
-                if not stage_name.startswith(f"Stage {index}: ") or not STAGE_HEADING_RE.match(stage_name):
-                    findings.append(f"ERROR {where} -> ## Stages: expected 'Stage {index}: <Name>', got {stage_name!r}")
-                h4 = parse_sections(stage_body, 4)
+            if RETIRED_PROCESS_SECTION in sec_map:
+                findings.append(
+                    f"ERROR {where} -> ## {RETIRED_PROCESS_SECTION}: retired; convert the process to '## Tasks' "
+                    "(formats/system/process.md, Converting a stage-based process)"
+                )
+            tasks = parse_sections(sec_map.get("Tasks", ""), 3)
+            process_skills: set[str] = set()
+            if "Tasks" in sec_map and not tasks:
+                findings.append(f"ERROR {where} -> ## Tasks: at least one task is required")
+            for index, (task_name, task_body) in enumerate(tasks, start=1):
+                task_where = f"{where} -> ### {task_name}"
+                if RETIRED_HEADING_RE.match(task_name):
+                    findings.append(f"ERROR {task_where}: '### Stage N:' is retired; write '### Task {index}: <Name>'")
+                elif not task_name.startswith(f"Task {index}: ") or not TASK_HEADING_RE.match(task_name):
+                    findings.append(f"ERROR {where} -> ## Tasks: expected 'Task {index}: <Name>', got {task_name!r}")
+                h4 = parse_sections(task_body, 4)
                 h4_names = [heading for heading, _ in h4]
-                legacy = h4_names == STAGE_SECTIONS[:-1] + [LEGACY_STAGE_SKILL]
-                if legacy:
-                    findings.append(
-                        f"WARN  {stage_where}: '#### {LEGACY_STAGE_SKILL}' is deprecated; use '#### Stage Skill' with exactly one skill"
-                    )
-                elif h4_names != STAGE_SECTIONS:
-                    findings.append(f"ERROR {stage_where}: #### sections must be {STAGE_SECTIONS}")
+                for retired in RETIRED_TASK_FIELDS:
+                    if retired in h4_names:
+                        findings.append(f"ERROR {task_where}: '#### {retired}' is retired (formats/system/process.md, Converting a stage-based process)")
                 h4_map = dict(h4)
+                task_type = h4_map.get("Type", "").strip()
+                expected = TASK_SECTIONS + ([CODE_SECTION] if task_type == "Code" else [])
+                if h4_names != expected:
+                    findings.append(f"ERROR {task_where}: #### sections must be {expected}, got {h4_names}")
                 for heading, value in h4:
                     if not value.strip():
-                        findings.append(f"ERROR {stage_where} -> #### {heading}: section is empty")
-                kind, owner_roles = parse_owner(h4_map.get("Owner", ""))
-                if "Owner" in h4_map and kind == "Invalid":
-                    findings.append(
-                        f"ERROR {stage_where} -> #### Owner: must be a bullet list of role slugs, "
-                        "'Automation: On-Demand', or 'Automation: Recurring (<schedule>)'"
-                    )
+                        findings.append(f"ERROR {task_where} -> #### {heading}: section is empty")
+                if "Type" in h4_map and task_type and task_type not in TASK_TYPES:
+                    findings.append(f"ERROR {task_where} -> #### Type: {task_type!r} is not a task type")
+                if task_type != "Code" and CODE_SECTION in h4_map:
+                    findings.append(f"ERROR {task_where} -> #### {CODE_SECTION}: only a Code task has '#### Code'")
+                owner_value = h4_map.get("Owner Role", "")
+                if RETIRED_OWNER_RE.search(owner_value):
+                    findings.append(f"ERROR {task_where} -> #### Owner Role: an 'Automation:' owner is retired; a task is owned by a role")
+                owner_roles = parse_roles(owner_value)
+                if "Owner Role" in h4_map and owner_value.strip() and owner_roles is None:
+                    findings.append(f"ERROR {task_where} -> #### Owner Role: must be a bullet list of role slugs")
+                owner_roles = owner_roles or []
                 if len(set(owner_roles)) != len(owner_roles):
-                    findings.append(f"ERROR {stage_where} -> #### Owner: duplicate role slug")
+                    findings.append(f"ERROR {task_where} -> #### Owner Role: duplicate role slug")
                 for slug in owner_roles:
                     if not SLUG_RE.match(slug):
-                        findings.append(f"ERROR {stage_where} -> #### Owner: {slug!r} is not a role slug")
+                        findings.append(f"ERROR {task_where} -> #### Owner Role: {slug!r} is not a role slug")
                     else:
-                        active_role(slug, f"{stage_where} -> #### Owner")
-                skills_label = LEGACY_STAGE_SKILL if legacy else "Stage Skill"
-                skills_value = h4_map.get(skills_label, "").strip()
-                if kind == "Automation" and skills_value.startswith("Manual (Gap)"):
-                    findings.append(
-                        f"ERROR {stage_where} -> #### {skills_label}: an Automation stage must name a skill, not Manual (Gap)"
-                    )
-                stage_skills = re.findall(r"`([a-z0-9-]+)`", skills_value)
-                if kind == "Automation" and not stage_skills:
-                    findings.append(f"ERROR {stage_where} -> #### {skills_label}: an Automation stage must name a skill")
-                if not skills_value.startswith(("Manual (Gap)", "External (")):
-                    if len(stage_skills) > 1 and not legacy:
-                        findings.append(f"ERROR {stage_where} -> #### Stage Skill: name exactly one skill, got {stage_skills}")
-                    process_stage_skills.update(stage_skills)
-                    for skill in stage_skills:
-                        if not (SKILLS_DIR / skill / "SKILL.md").is_file():
-                            findings.append(f"ERROR {stage_where} -> #### {skills_label}: unknown skill {skill!r}")
-            if target_scope == "Management" and len(process_stage_skills) != 1:
+                        active_role(slug, f"{task_where} -> #### Owner Role")
+                skill_value = h4_map.get("Skill", "").strip()
+                if RETIRED_SKILL_RE.search(skill_value):
+                    findings.append(f"ERROR {task_where} -> #### Skill: 'Manual (Gap)' and 'External (...)' are retired; use Type Manual and Skill None")
+                elif "Skill" in h4_map and skill_value:
+                    skill_match = SKILL_VALUE_RE.match(skill_value)
+                    if task_type in NO_SKILL_TYPES:
+                        if skill_value != "None":
+                            findings.append(f"ERROR {task_where} -> #### Skill: a {task_type} task names no skill; write None")
+                    elif skill_value == "None" or not skill_match:
+                        findings.append(
+                            f"ERROR {task_where} -> #### Skill: an {task_type or 'Agent'} task names exactly one skill in backticks, "
+                            "optionally followed by its mode in backticks"
+                        )
+                    else:
+                        skill, mode = skill_match.group("skill"), skill_match.group("mode")
+                        process_skills.add(skill)
+                        skill_path = SKILLS_DIR / skill / "SKILL.md"
+                        if not skill_path.is_file():
+                            findings.append(f"ERROR {task_where} -> #### Skill: unknown skill {skill!r}")
+                        elif mode and f"`{mode}`" not in skill_path.read_text(encoding="utf-8").split("\n---\n", 1)[-1]:
+                            findings.append(f"WARN  {task_where} -> #### Skill: mode {mode!r} does not appear in backticks in {skill}/SKILL.md")
+                        if task_type in ENTRY_TYPES and not mode:
+                            findings.append(f"ERROR {task_where} -> #### Skill: an {task_type} task names its skill's mode")
+                if task_type == "Code":
+                    code_value = h4_map.get(CODE_SECTION, "").strip()
+                    code_match = CODE_VALUE_RE.match(code_value)
+                    if code_value and not code_match:
+                        findings.append(
+                            f"ERROR {task_where} -> #### Code: must be `scripts/<file>.py <subcommand>` or `.github/workflows/<file>.yml`"
+                        )
+                    elif code_match and not (ROOT / (code_match.group("script") or code_match.group("workflow"))).is_file():
+                        findings.append(
+                            f"ERROR {task_where} -> #### Code: {code_match.group('script') or code_match.group('workflow')!r} does not exist"
+                        )
+            if target_scope == "Management" and len(process_skills) != 1:
                 findings.append(
-                    f"ERROR {where} -> ## Stages: a Management process is completed by exactly one skill, got {sorted(process_stage_skills)}"
+                    f"ERROR {where} -> ## Tasks: a Management process is completed by exactly one skill, got {sorted(process_skills)}"
                 )
     return count
 
@@ -1123,8 +1356,8 @@ def check_skills(findings: list[str]) -> int:
         findings.append("ERROR .agents/skills/: directory missing")
         return 0
     roles = role_statuses()
-    stage_owners = stage_skill_owners()
-    stage_files = skill_stage_files()
+    task_owners = task_skill_owners()
+    task_files = skill_task_files()
     groups = skill_groups(roles)
     for folder in sorted(path for path in SKILLS_DIR.iterdir() if path.is_dir()):
         path = folder / "SKILL.md"
@@ -1137,11 +1370,7 @@ def check_skills(findings: list[str]) -> int:
         if not match:
             findings.append(f"ERROR {rel(path)}: missing YAML front matter")
             continue
-        fields: dict[str, str] = {}
-        for line in match.group(1).splitlines():
-            if ":" in line:
-                key, _, value = line.partition(":")
-                fields[key.strip()] = value.strip()
+        fields = front_fields(text)  # unindented keys only; schedule and trigger entries are checked in check_entries
         if fields.get("name") != folder.name:
             findings.append(f"ERROR {rel(path)}: front matter name must be {folder.name!r}")
         group = fields.get("group", "")
@@ -1167,16 +1396,18 @@ def check_skills(findings: list[str]) -> int:
                 findings.append(f"ERROR {rel(path)}: front matter roles names unknown role {slug!r}")
             elif roles[slug] != "Active":
                 findings.append(f"ERROR {rel(path)}: front matter roles names role {slug!r}, which is not Active")
-        check_skill_group(folder.name, fields, skill_roles, stage_files.get(folder.name, set()), groups, rel(path), findings)
-        for stage_name, owners in stage_owners.get(folder.name, []):
-            if owners and not set(owners) & set(skill_roles):
-                findings.append(
-                    f"WARN  {rel(path)}: implements {stage_name!r} but none of the stage owners {owners} is in its roles"
-                )
+        check_skill_group(folder.name, fields, skill_roles, task_files.get(folder.name, set()), groups, rel(path), findings)
+        for process_name, task_name, owners in task_owners.get(folder.name, []):
+            for owner in owners:
+                if owner not in skill_roles:
+                    findings.append(
+                        f"WARN  {rel(path)}: {process_name} -> {task_name!r} names it, but its Owner Role {owner!r} is not in its roles"
+                    )
         headings = [heading for heading, _ in parse_sections(match.group(2), 2)]
         for required in SKILL_SECTIONS:
             if required not in headings:
                 findings.append(f"ERROR {rel(path)}: missing '## {required}' section")
+    check_entries(roles, findings)
     return count
 
 
@@ -1186,7 +1417,7 @@ def check_cross_references(path: Path, text: str, versions: dict[str, int], find
         if line.lstrip().startswith("```"):
             in_fence = not in_fence
             continue
-        if in_fence or number == 1 or STAGE_HEADING_LINE_RE.match(line):
+        if in_fence or number == 1 or TASK_HEADING_LINE_RE.match(line):
             continue
         for match in VERSION_CITATION_RE.finditer(line):
             identifier = match.group("path") or match.group("id")
@@ -1194,8 +1425,8 @@ def check_cross_references(path: Path, text: str, versions: dict[str, int], find
                 findings.append(
                     f"WARN  {rel(path)}:{number}: cites {identifier} version {match.group('ver')}, but its format_version is {versions[identifier]}"
                 )
-        if STAGE_CITATION_RE.search(line):
-            findings.append(f"WARN  {rel(path)}:{number}: cite a stage by name, not by number")
+        if TASK_CITATION_RE.search(line):
+            findings.append(f"WARN  {rel(path)}:{number}: cite a task by name, not by number")
 
 
 def check_stale_references(versions: dict[str, int], findings: list[str]) -> None:
@@ -1909,9 +2140,9 @@ def lint_product_catalog(versions: dict[str, int], findings: list[str], headers:
         for field in ("Client Responsibilities", "Service Limits", "Exclusions"):
             bullets(got[field], findings, f"{where} -> ## {field}")
         for entry in bullets(got["Onboarding"], findings, f"{where} -> ## Onboarding") or []:
-            process, _, stage = entry.partition(": ")
-            if process not in processes or (stage and stage not in processes[process]):
-                findings.append(f"ERROR {where} -> ## Onboarding: {entry!r} is not a process or process stage in process/")
+            process, _, task = entry.partition(": ")
+            if process not in processes or (task and task not in processes[process]):
+                findings.append(f"ERROR {where} -> ## Onboarding: {entry!r} is not a process or process task in process/")
     if len(flexibility) > 1:
         findings.append(f"ERROR {rel(folder)}: at most one product may have ## Convenience Exit Flexibility Yes, got {', '.join(flexibility)}")
     return len(files)
@@ -2335,9 +2566,9 @@ def lint_journal(body: str, findings: list[str], where: str) -> None:
     seen: set[int] = set()
     for name, value in secs:
         columns = (
-            ["#", "Asked", "Question", "Skill", "Process", "Stage", "LLM"]
+            ["#", "Asked", "Question", "Skill", "Process", "Task", "LLM"]
             if name == "Open"
-            else ["#", "Asked", "Closed", "Question", "Skill", "Process", "Stage", "LLM", "Change"]
+            else ["#", "Asked", "Closed", "Question", "Skill", "Process", "Task", "LLM", "Change"]
         )
         rows = parse_table(value, columns, findings, f"{where} -> # {name}")
         if not rows:
@@ -2637,14 +2868,8 @@ def skill_front_roles(name: str) -> set[str]:
     path = SKILLS_DIR / name / "SKILL.md"
     if not path.is_file():
         return set()
-    match = FRONT_MATTER_RE.match(path.read_text(encoding="utf-8"))
-    if not match:
-        return set()
-    for line in match.group(1).splitlines():
-        key, _, value = line.partition(":")
-        if key.strip() == "roles":
-            return {slug.strip() for slug in value.split(",") if slug.strip()}
-    return set()
+    value = front_fields(path.read_text(encoding="utf-8")).get("roles", "")
+    return {slug.strip() for slug in value.split(",") if slug.strip()}
 
 
 def allowed_owner_roles() -> list[str]:
@@ -2710,27 +2935,30 @@ def validate_process_runs(body: str, findings: list[str], where: str, user_email
             if not valid_date(row[1]):
                 findings.append(f"ERROR {table_where}: Opened must be YYYY-MM-DD")
             if name == "In Flight":
-                _, _, process, stage, responsible, updated, _ = row
+                _, _, process, task_name, responsible, updated, _ = row
                 if not valid_date(updated):
                     findings.append(f"ERROR {table_where}: Updated must be YYYY-MM-DD")
                 if process not in processes:
                     findings.append(f"ERROR {table_where}: row {number} names unknown process {process!r}")
                     continue
-                if stage not in processes[process]:
-                    findings.append(f"ERROR {table_where}: row {number} names unknown stage {stage!r} of {process!r}")
+                if task_name not in processes[process]:
+                    findings.append(f"ERROR {table_where}: row {number} names unknown task {task_name!r} of {process!r}")
                     continue
-                kind, owner_roles = processes[process][stage]
-                if responsible == "Automation":
-                    if kind != "Automation":
-                        findings.append(f"ERROR {table_where}: row {number} is Automation but {stage!r} is role-owned")
+                task = processes[process][task_name]
+                if task.type not in PERSON_TYPES:
+                    if responsible != AGENT_RESPONSIBLE:
+                        findings.append(
+                            f"ERROR {table_where}: row {number} Responsible must be {AGENT_RESPONSIBLE} for {task_name!r}, "
+                            f"a {task.type} task no person works on"
+                        )
+                elif responsible == AGENT_RESPONSIBLE:
+                    findings.append(f"ERROR {table_where}: row {number} is {AGENT_RESPONSIBLE} but {task_name!r} is a person task ({task.type})")
                 elif EMAIL_RE.match(responsible):
                     if user_emails is not None and responsible not in user_emails:
                         findings.append(f"ERROR {table_where}: row {number} Responsible {responsible!r} is not in system/users.md")
-                elif kind == "Automation":
-                    findings.append(f"ERROR {table_where}: row {number} Responsible must be Automation for {stage!r}")
-                elif not owner_roles or responsible != owner_roles[0]:
+                elif not task.roles or responsible != task.roles[0]:
                     findings.append(
-                        f"ERROR {table_where}: row {number} Responsible {responsible!r} is not the owning role of {stage!r}"
+                        f"ERROR {table_where}: row {number} Responsible {responsible!r} is not the first Owner Role of {task_name!r}"
                     )
             else:
                 if not valid_date(row[2]):
@@ -3003,9 +3231,30 @@ def changed_clients(all_clients: list[str]) -> tuple[set[str] | None, str]:
     return slugs & set(all_clients), "changed since the remote main branch"
 
 
+def print_tasks() -> int:
+    """The task view (formats/system/process.md): one pipe-separated line per task. Runs no check."""
+    if not PROCESS_DIR.is_dir():
+        print("ERROR process/: directory missing")
+        return 1
+    entries = skill_entries()
+    for path, name, body in process_sections():
+        for task in process_tasks(body):
+            if task.type == "Code":
+                runs = task.code or "None"
+            elif task.skill:
+                runs = f"{task.skill} {task.mode}".strip()
+            else:
+                runs = "None"
+            found = [entry_label(entry) for skill, entry in entries if skill == task.skill and entry_matches_task(entry, task)]
+            print(" | ".join([rel(path), name, task.name, task.type, ", ".join(task.roles), runs, "; ".join(found) or EM_DASH]))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     root, args, flags = parse_args(argv)
     configure(root)
+    if "--tasks" in flags:
+        return print_tasks()
     global TODAY_OVERRIDE
     try:
         for flag in flags:

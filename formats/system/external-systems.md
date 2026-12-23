@@ -38,7 +38,7 @@ How the data objects of this application map into the concepts of this external 
 - **Repository to system.** For each system or client data object that crosses the boundary, name the source (a format identifier and its section, field, table column, or vocabulary, such as `clients/process-runs` `# In Flight`), the external concept it becomes (object type, field, status, label, folder, and so on), and how each field and vocabulary value translates.
 - **System to repository.** For each external concept the application reads back, name the repository destination the same way and how each external value translates into a repository value.
 - **Identity and links.** The key that ties one repository record to one external record (for example an `APP-NNNN` or `#` identifier held in an external field, or an external ID held in a named repository field), and where that key is stored.
-- **Authority and timing.** Which side wins for each mapped concept on conflict, and when the mapping is applied (on a stage graduation, on request, or on a schedule).
+- **Authority and timing.** Which side wins for each mapped concept on conflict, and when the mapping is applied (on a task graduation, on request, or on a schedule).
 - **Unmapped concepts.** Repository concepts with no external counterpart, and external concepts the application ignores.
 Mappings are written by format field, never by client value: client facts are not copied into this file. Write `None` until the operator supplies it. Never include a secret value.
 

@@ -2,10 +2,14 @@
 """Keep GitHub issues equal to the repository's work items, one way, from files to issues.
 
 Reads system/work-layer.md. When its Status is Disabled it does nothing. When Enabled it builds one
-mirrored issue per process run (clients/<slug>/process-runs.md) and backlog item, then creates, edits, closes, and reopens
-issues through the `gh` CLI (your own login, or GH_TOKEN in a workflow). It never deletes an issue and
-never writes to a repository file. An issue holds only a title, a status or stage, an area or process,
-the row's file path and id, and role and type labels, never a credential or a personal contact detail.
+mirrored issue per process run (clients/<slug>/process-runs.md) of a process with at least one Manual or Agent
+Interactive task (the mirror rule), and one per backlog item, then creates, edits, closes, and reopens
+issues through the `gh` CLI (your own login, or GH_TOKEN in a workflow). A run issue is titled
+`[<slug> #<id>] <Process>: Task N: <Name>` and labelled with the current task's first Owner Role; a stale role label
+is removed, and an open run issue whose process is no longer mirrored is closed with a comment. A Completed row never
+creates an issue. It never deletes an issue and never writes to a repository file. An issue holds only a title, a
+status or task, an area or process, the row's file path and id, and role and type labels, never a credential or a
+personal contact detail.
 Client issues are native to GitHub and written only by scripts/client-issues.py; this sync never touches them.
 Practice clients (clients/practice-*, used by train-me practice) are skipped: nothing of theirs reaches GitHub.
 
@@ -30,6 +34,7 @@ CONTACT_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+|\+?\d[\d\s().-]{8,}\d")
 DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 BASE_LABEL = "ai-native"
 OPEN_BACKLOG = {"Proposed", "Ready", "In Progress"}
+UNMIRRORED_COMMENT = "Its process needs no person, so its run is no longer mirrored. Closed by sync-github.py; never deleted."
 
 
 def contact_detail(text: str) -> bool:
@@ -48,10 +53,14 @@ def primary_roles() -> dict[str, str]:
     return roles
 
 
-def work_items() -> tuple[list[dict], list[str]]:
-    """Return (items, skipped). Each item: key, title, body, labels, open (bool)."""
+def work_items() -> tuple[list[dict], list[str], set[str]]:
+    """Return (items, skipped, unmirrored). Each item: key, title, body, labels, open (bool).
+
+    unmirrored holds the keys of In Flight rows whose process has no person task, so they get no issue.
+    """
     items: list[dict] = []
     skipped: list[str] = []
+    unmirrored: set[str] = set()
     processes = check.process_map()
     roles = primary_roles()
 
@@ -80,17 +89,23 @@ def work_items() -> tuple[list[dict], list[str]]:
             for name, cols in columns.items():
                 for row in check.parse_table(tables.get(name, "None"), cols, [], "") or []:
                     number = row[0]
-                    if name in ("In Flight", "Completed"):
-                        process, stage = (row[2], row[3]) if name == "In Flight" else (row[3], "")
-                        label = "role:automation"
-                        owners = processes.get(process, {}).get(stage, ("", []))
-                        if name == "In Flight":
-                            label = "role:automation" if owners[0] == "Automation" else (f"role:{owners[1][0]}" if owners[1] else "")
-                        title = f"[{folder.name} #{number}] {process}: {stage}" if name == "In Flight" else f"[{folder.name} #{number}] {process}"
-                        status = f"Stage: {stage}" if name == "In Flight" else f"Completed: {row[4]}"
-                        add(f"run:{folder.name}:{number}", title,
-                            ["Type: In Flight Run", status, f"Process: {process}", f"File: {rel_path} (# {name}, row {number})"],
-                            ["type:in-flight-run"] + ([label] if label and name == "In Flight" else []), name == "In Flight")
+                    key = f"run:{folder.name}:{number}"
+                    if name == "In Flight":
+                        process, task_name = row[2], row[3]
+                        tasks = processes.get(process, {})
+                        if tasks and not check.mirrored(tasks):
+                            unmirrored.add(key)
+                            continue
+                        task = tasks.get(task_name)
+                        label = f"role:{task.roles[0]}" if task and task.roles else ""
+                        add(key, f"[{folder.name} #{number}] {process}: {task_name}",
+                            ["Type: In Flight Run", f"Task: {task_name}", f"Process: {process}", f"File: {rel_path} (# {name}, row {number})"],
+                            ["type:in-flight-run"] + ([label] if label else []), True)
+                    else:
+                        process = row[3]
+                        add(key, f"[{folder.name} #{number}] {process}",
+                            ["Type: In Flight Run", f"Completed: {row[4]}", f"Process: {process}", f"File: {rel_path} (# {name}, row {number})"],
+                            ["type:in-flight-run"], False)
 
     backlog = check.read_system_body("application-backlog.md")
     for heading, subs in (check.records(backlog, [], "") or {}).items() if backlog else []:
@@ -106,7 +121,7 @@ def work_items() -> tuple[list[dict], list[str]]:
         add(f"backlog:{heading}", title,
             ["Type: Backlog Item", f"Status: {status}", f"File: system/application-backlog.md ({heading})"],
             labels, status in OPEN_BACKLOG)
-    return items, skipped
+    return items, skipped, unmirrored
 
 
 class Gh:
@@ -135,7 +150,7 @@ class Gh:
         return found
 
 
-def sync(items: list[dict], gh: Gh, skipped_keys: frozenset[str] = frozenset()) -> list[str]:
+def sync(items: list[dict], gh: Gh, skipped_keys: frozenset[str] = frozenset(), unmirrored: frozenset[str] = frozenset()) -> list[str]:
     log: list[str] = []
     existing = gh.existing()
     made_labels: set[str] = set()
@@ -161,11 +176,17 @@ def sync(items: list[dict], gh: Gh, skipped_keys: frozenset[str] = frozenset()) 
         number = str(issue["number"])
         have = {label["name"] for label in issue.get("labels", [])}
         missing = [label for label in item["labels"] if label not in have]
-        if issue["title"] != item["title"] or (issue.get("body") or "") != item["body"] or missing:
+        stale = sorted(
+            label for label in have
+            if item["key"].startswith("run:") and label.startswith("role:") and label not in item["labels"]
+        )
+        if issue["title"] != item["title"] or (issue.get("body") or "") != item["body"] or missing or stale:
             ensure_labels(missing)
             args = ["issue", "edit", number, "--repo", gh.repo, "--title", item["title"], "--body", item["body"]]
             for label in missing:
                 args += ["--add-label", label]
+            for label in stale:
+                args += ["--remove-label", label]
             gh.run(*args, mutate=True)
             log.append(f"updated  {item['key']}")
         is_open = issue["state"].upper() == "OPEN"
@@ -180,6 +201,11 @@ def sync(items: list[dict], gh: Gh, skipped_keys: frozenset[str] = frozenset()) 
         if key in wanted or issue.get("state", "").upper() != "OPEN":
             continue
         number = str(issue["number"])
+        if key in unmirrored:
+            gh.run("issue", "comment", number, "--repo", gh.repo, "--body", UNMIRRORED_COMMENT, mutate=True)
+            gh.run("issue", "close", number, "--repo", gh.repo, mutate=True)
+            log.append(f"closed   {key} (process no longer mirrored)")
+            continue
         gh.run("issue", "comment", number, "--repo", gh.repo, "--body",
                "Its source row is no longer in the repository (for example, its client was archived). Closed by sync-github.py; never deleted.",
                mutate=True)
@@ -212,10 +238,10 @@ def main(argv: list[str]) -> int:
     if not check.REPO_RE.match(repo):
         print("ERROR system/work-layer.md must name the repository as owner/name")
         return 1
-    items, skipped = work_items()
+    items, skipped, unmirrored = work_items()
     try:
         skipped_keys = frozenset(line.split()[1].rstrip(":") for line in skipped if line.startswith("SKIP "))
-        log = sync(items, Gh(repo, dry_run), skipped_keys)
+        log = sync(items, Gh(repo, dry_run), skipped_keys, frozenset(unmirrored))
     except (RuntimeError, OSError, json.JSONDecodeError) as exc:
         print(f"ERROR {exc}")
         return 1
