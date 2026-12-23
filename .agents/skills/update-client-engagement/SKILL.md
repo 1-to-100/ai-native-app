@@ -1,6 +1,6 @@
 ---
 name: update-client-engagement
-description: Put a client's pause, resume, or exit on the record: pause under recorded terms that force a decision at the resume date, decide at that date, or exit with who initiated it, the client's stated reason from a fixed list, the real last day of service, and an archived folder.
+description: Put a client's pause, resume, or exit on the record. Pause under recorded terms that force a decision at the resume date, decide at that date, or exit with who initiated it, the client's stated reason from a fixed list, the real last day of service, and an archived folder.
 roles: customer-success-manager, system-administrator
 summary: Pause, resume, or exit one client, with the terms, the stated reason, and every save concession on the record.
 ---

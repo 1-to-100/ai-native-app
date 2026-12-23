@@ -1,9 +1,9 @@
 ---
 name: remove-user
-description: Remove a user fully from the system, the complement of setup-user: retire the record, clear assigned clients and client Team rows, hand over ownership and in-flight work, and have the operator confirm the user's external accounts are removed.
+description: Remove a user fully from the system, the complement of setup-user. It retires the record, clears assigned clients and client Team rows, hands over ownership and in-flight work, and has the operator confirm the user's external accounts are removed.
 roles: system-administrator
 group: system-administrator
-summary: Remove a user fully: retire the record, clear assigned clients, hand over owned work, and confirm external accounts are closed.
+summary: Remove a user fully. Retire the record, clear assigned clients, hand over owned work, and confirm external accounts are closed.
 ---
 
 # remove-user

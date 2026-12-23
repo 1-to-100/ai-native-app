@@ -1,6 +1,6 @@
 ---
 name: update-client-owner
-description: Hand one client account to a new account owner end to end, in seven steps that each must graduate: assignment, in-flight work, a handover brief, the open client issues, a drafted client notice, external access, and an optional Owner Role change.
+description: Hand one client account to a new account owner end to end, in seven steps that each must graduate (assignment, in-flight work, a handover brief, the open client issues, a drafted client notice, external access, and an optional Owner Role change).
 roles: customer-success-manager, system-administrator
 summary: Take over a client account from its previous owner, end to end, without leaving any step to memory.
 ---
